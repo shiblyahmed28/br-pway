@@ -4,6 +4,13 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.8 Purchase requisition with CE step
+- The SSAE starts it. The page offers every item below its reorder level with stock, level, monthly use, what is asked already and a suggested quantity, which can be changed.
+- A missing rate is shown as "দর নেই" and sends the requisition to the CE after the DEN, like a value above the set amount.
+- Each requisition shows its steps with date, person and days. The list shows where it is and for how long.
+- Fixed: the form to change a draft opened once per item.
+- After the update: `migrate`. The keeper can no longer start a purchase requisition.
+
 ### 13.7 Returns, old material, damage, category move, count
 - Unused items are stock again only when the SSAE agrees, or the AEN/SAEN when the SSAE wrote it (CO-249). They go back to the category and condition they left from and no longer count in the monthly limit.
 - A return asked on the phone is the same paper. The person sees the answer there, corrects or takes it back.

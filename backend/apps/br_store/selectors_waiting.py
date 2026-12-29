@@ -174,10 +174,11 @@ def _purchase(organization: Organization, pk: uuid.UUID) -> Found | None:
     pr = PurchaseRequisition.objects.filter(organization=organization, pk=pk).first()
     if pr is None:
         return None
-    total = f"৳{money(pr.est_total)}"
     rows = pr.lines.select_related("item__base_uom", "pool").order_by("line_no")
-    return [*_fact("reason", pr.justification), *_fact("est_total", bn_digits(total), total)], [
-        _line(x.item, x.qty, pool=x.pool, unit_cost=x.est_rate) for x in rows[:LINE_LIMIT]
+    total_bn, total = selectors_inbox.purchase_total(pr.est_total, [x.est_rate for x in rows])
+    return [*_fact("reason", pr.justification), *_fact("est_total", total_bn, total)], [
+        _line(x.item, x.qty if x.approved_qty is None else x.approved_qty, pool=x.pool, unit_cost=x.est_rate)
+        for x in rows[:LINE_LIMIT]
     ]
 
 

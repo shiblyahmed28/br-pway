@@ -294,7 +294,7 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
 }) => {
   const why = `Clips for the winter work ${Date.now().toString().slice(-6)}`;
   const store = await as(browser, 'ssae.rb', '/br/pr');
-  await store.getByRole('button', { name: 'New requisition' }).click();
+  await store.getByRole('button', { name: 'Ask for other items' }).click();
   const form = store.getByRole('dialog');
   await form.getByLabel('Why is it needed').fill(why);
   await pickItem(form, ERC);

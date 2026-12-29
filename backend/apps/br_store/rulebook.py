@@ -131,12 +131,14 @@ def steps(
     by_incharge: bool = False,
     over: Iterable[str] = (),
     value: Decimal | None = None,
+    unpriced: bool = False,
     switch: str = "",
     rules: Mapping[str, Any] | None = None,
 ) -> list[Step]:
     """Who approves this paper, one step after the other. `over`: the steps for lines above a limit (`above_limit`).
-    `value`: what a purchase is worth. `switch`: the transaction type of this very paper (each kind of stock in has its
-    own). `rules`: the settings the paper was sent with, when it is already under way."""
+    `value`: what a purchase is worth. `unpriced`: a rate is missing, so nobody can say what it is worth and the CE
+    decides as well. `switch`: the transaction type of this very paper (each kind of stock in has its own). `rules`: the settings the paper was sent with, when it is already under way.
+    """
     paper = PAPERS[code]
     asked = [c for c in ORDER if c in set(over)]
     chain = asked or list(paper.plan)
@@ -145,8 +147,7 @@ def steps(
     if (
         code == "purchase"
         and ZONE not in chain
-        and value is not None
-        and value > Decimal(int(_rule(CE_RULE, office, rules)))
+        and (unpriced or (value is not None and value > Decimal(int(_rule(CE_RULE, office, rules)))))
     ):
         chain.append(ZONE)  # fmt: skip
     asks_nobody = False
@@ -200,6 +201,7 @@ def prepare(
     written_by: Collection[Any],
     over: Iterable[str] = (),
     value: Decimal | None = None,
+    unpriced: bool = False,
     switch: str = "",
     rules: Mapping[str, Any] | None = None,
 ) -> list[Step]:
@@ -207,7 +209,7 @@ def prepare(
     nobody."""
     paper = PAPERS[code]
     own = by_incharge(office, written_by)
-    found = steps(code, office, by_incharge=own, over=over, value=value, switch=switch, rules=rules)
+    found = steps(code, office, by_incharge=own, over=over, value=value, unpriced=unpriced, switch=switch, rules=rules)
     if found:
         chains.ensure_workflow(actor, organization, paper.types[0], office, [s.resolver for s in found], paper.name_bn)
     return found

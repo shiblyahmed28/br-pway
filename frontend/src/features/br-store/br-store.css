@@ -423,6 +423,15 @@
   text-align: left;
   vertical-align: top;
 }
+.br-pr-norate {
+  color: var(--red-600);
+}
+.br-pr-box {
+  width: 130px;
+}
+.br-scroll {
+  overflow-x: auto;
+}
 .br-table .num {
   text-align: right;
 }

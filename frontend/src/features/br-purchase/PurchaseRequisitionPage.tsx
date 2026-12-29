@@ -9,6 +9,7 @@ import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { localizeDigits } from '@/i18n/digits';
 import { formatNumber } from '@/features/br-common/format';
+import { LowItems } from './LowItems';
 import { BR_PURCHASE_NS, registerBrPurchaseStrings } from './i18n';
 import '../br-store/br-store.css';
 
@@ -28,18 +29,39 @@ export default function PurchaseRequisitionPage() {
   const can = useCan();
   const list = usePrList();
   const [form, setForm] = useState(false);
+  const mayWrite = can('br.pr.create');
+  const stores = useStores(mayWrite);
+  const [chosen, setChosen] = useState<string>();
+  const office = chosen ?? stores.data?.[0]?.key;
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
   return (
     <div className="br-page br-out">
       <h1>{t('title')}</h1>
       <p>{t('subtitle')}</p>
-      {can('br.pr.create') && (
-        <Button type="primary" onClick={() => setForm(true)}>
-          {t('new')}
-        </Button>
+      {mayWrite && office && (
+        <section className="br-out-card" aria-label={t('low.title')}>
+          <h2>{t('low.title')}</h2>
+          {(stores.data?.length ?? 0) > 1 && (
+            <Select
+              aria-label={t('form.office')}
+              value={office}
+              onChange={setChosen}
+              options={stores.data?.map((s) => ({
+                value: s.key,
+                label: bn ? s.name_bn : s.name_en,
+              }))}
+            />
+          )}
+          <LowItems key={office} office={office} />
+          <p>
+            <Button onClick={() => setForm(true)}>{t('new')}</Button>{' '}
+            <span className="br-out-hint">{t('low.other')}</span>
+          </p>
+        </section>
       )}
-      <section className="br-out-card">
+      <section className="br-out-card" aria-label={t('list.title')}>
+        <h2>{t('list.title')}</h2>
         {(list.data?.results.length ?? 0) === 0 ? (
           <p className="br-out-hint">{t('list.none')}</p>
         ) : (
@@ -51,6 +73,7 @@ export default function PurchaseRequisitionPage() {
                 <th>{t('list.why')}</th>
                 <th className="num">{t('list.total')}</th>
                 <th>{t('list.status')}</th>
+                <th>{t('list.waits')}</th>
                 <th>{t('list.received')}</th>
                 <th />
               </tr>
@@ -61,9 +84,21 @@ export default function PurchaseRequisitionPage() {
                   <td>{r.no}</td>
                   <td>{bn ? r.office.name_bn : r.office.name_en}</td>
                   <td>{r.justification}</td>
-                  <td className="num">{formatNumber(Number(r.est_total), i18n.language, 2)}</td>
+                  <td className="num">
+                    {formatNumber(Number(r.est_total), i18n.language, 2)}
+                    {r.missing_rates > 0 && (
+                      <div className="br-pr-norate">
+                        {t('rate.missing', { n: num(r.missing_rates) })}
+                      </div>
+                    )}
+                  </td>
                   <td>
                     <Tag>{t(`status.${r.status}`)}</Tag>
+                  </td>
+                  <td>
+                    {r.waiting
+                      ? `${t(`step.${r.waiting.step}.now`)} · ${t('step.days', { n: num(r.waiting.days) })}`
+                      : '—'}
                   </td>
                   <td style={{ minWidth: 120 }}>
                     <Progress

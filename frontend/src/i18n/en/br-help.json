@@ -52,8 +52,8 @@
     "purchase": {
       "title": "Purchase requisition",
       "steps": [
-        "Enter the items, quantities, estimated rates and the reason, then send.",
-        "The AEN/SAEN approves, then the DEN.",
+        "The SSAE starts it: the list shows what runs short. Change the quantities, write the reason, then send.",
+        "The AEN/SAEN approves, then the DEN. The CE decides too above the set amount or when a rate is missing.",
         "When the items arrive, choose \"Against purchase requisition\" in Stock in."
       ]
     },

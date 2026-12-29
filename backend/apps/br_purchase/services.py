@@ -3,11 +3,13 @@
 
 Draft -> submit (chain `br.chain.pr`, plus `zone` above the CE threshold) -> approved, awaiting supply -> stock in against
 it (the 4.4 hook updates `qty_received`) -> closed when every line is received. The DEN can close or cancel it with a
-reason. Approvers may reduce a quantity; the approved quantity is the ceiling for receipts."""
+reason. Approvers may reduce a quantity; the approved quantity is the ceiling for receipts. The Store In-Charge writes it
+(docs/WORKFLOW.md). A line without a rate has no value, so the CE is asked as well (13.8)."""
 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -132,6 +134,7 @@ def _lines(organization: Organization, rows: Any) -> list[dict[str, Any]]:
                 est = None if rate in (None, "") else Decimal(str(rate)).quantize(Decimal("0.01"))
                 if est is not None and (not est.is_finite() or est < 0):
                     raise InvalidOperation
+                est = est or None  # nothing costs nothing: 0 says that the rate is not known
             except InvalidOperation:
                 field, est = "est_rate", None
             if (item.pk, pool.pk) in seen:
@@ -162,6 +165,17 @@ def _write_lines(actor: User, organization: Organization, pr: PurchaseRequisitio
         ]
     )
     pr.est_total = sum(((x["est_rate"] or ZERO) * x["qty"] for x in rows), ZERO).quantize(Decimal("0.01"))
+
+
+def value_of(lines: Iterable[PrLine]) -> Decimal | None:
+    """What the requisition is worth, or None while a rate is missing."""
+    worth = ZERO
+    for line in lines:
+        qty = line.qty if line.approved_qty is None else line.approved_qty
+        if line.est_rate is None and qty > 0:
+            return None
+        worth += qty * (line.est_rate or ZERO)
+    return worth
 
 
 def _justification(data: dict[str, Any]) -> str:
@@ -207,7 +221,7 @@ def cancel_draft(actor: User, organization: Organization, pk: uuid.UUID) -> Purc
     pr = _own(actor, organization, pk, CREATE)
     if pr.status != PrStatus.DRAFT:
         raise InvalidState()
-    pr.status, pr.updated_by = PrStatus.CANCELLED, actor
+    pr.status, pr.closed_at, pr.updated_by = PrStatus.CANCELLED, timezone.now(), actor
     pr.save()
     _record(actor, "cancelled", pr, organization)
     return pr
@@ -225,8 +239,9 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> PurchaseRe
         _held_there(line.item, line.pool, allowed, n)
     pr.status, pr.note, pr.updated_by = PrStatus.IN_APPROVAL, "", actor
     pr.save()
+    worth = value_of(lines)
     instance = rulebook.ask(
-        actor, organization, "purchase", pr.office, pr.pk, written_by=_writers(pr), value=pr.est_total
+        actor, organization, "purchase", pr.office, pr.pk, written_by=_writers(pr), value=worth, unpriced=worth is None
     )
     assert instance is not None  # a purchase requisition always has a step
     _record(actor, "submitted", pr, organization, est_total=str(pr.est_total))
@@ -332,7 +347,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
     nothing = all((x.approved_qty or ZERO) == 0 for x in lines)
     pr.status, pr.updated_by = (PrStatus.CANCELLED if nothing else PrStatus.APPROVED_AWAITING_SUPPLY), actor
     if nothing:
-        pr.closed_reason = "Nothing was approved."
+        pr.closed_reason, pr.closed_at = "Nothing was approved.", timezone.now()
     pr.save()
     _record(actor, "approved", pr, organization)
     emit("br.pr.approved", office=pr.office, actor=actor, ref=("br_purchase.pr", str(pr.pk)),
@@ -341,7 +356,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
 
 def _on_rejected(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     pr = PurchaseRequisition.objects.select_for_update().get(pk=pk)
-    pr.status, pr.note, pr.updated_by = PrStatus.REJECTED, comment[:500], actor
+    pr.status, pr.note, pr.closed_at, pr.updated_by = PrStatus.REJECTED, comment[:500], timezone.now(), actor
     pr.save()
     _record(actor, "rejected", pr, organization, comment=comment)
 
@@ -465,6 +480,7 @@ def on_receipt_undone(info: BrReceiptInfo, actor: User | None) -> None:
         return
     left = any(x.qty_received > 0 for x in pr.lines.all())
     pr.status, pr.updated_by = PrStatus.PARTLY_RECEIVED if left else PrStatus.APPROVED_AWAITING_SUPPLY, actor
+    pr.closed_at = None
     pr.save()
     _record(actor, "receipt_reversed", pr, pr.organization, receipt=info.document.number)
 
@@ -479,6 +495,7 @@ def _settle(pr: PurchaseRequisition, actor: User | None) -> None:
     status = PrStatus.CLOSED if full else PrStatus.PARTLY_RECEIVED
     if pr.status != status:
         pr.status, pr.updated_by = status, actor
+        pr.closed_at = timezone.now() if full else None
         pr.save()
         _record(actor, "closed" if full else "partly_received", pr, pr.organization)
 
@@ -493,7 +510,7 @@ def close(actor: User, organization: Organization, pk: uuid.UUID, reason: str) -
         raise _invalid("reason", "Say why.", "কারণ লিখুন।", "required")
     got = any(x.qty_received > 0 for x in pr.lines.all())
     pr.status = PrStatus.CLOSED if got else PrStatus.CANCELLED
-    pr.closed_reason, pr.updated_by = reason.strip()[:300], actor
+    pr.closed_reason, pr.closed_at, pr.updated_by = reason.strip()[:300], timezone.now(), actor
     pr.save()
     _record(actor, "stopped", pr, organization, status=pr.status, reason=reason)
     return pr

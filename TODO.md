@@ -233,6 +233,10 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.7 (D-BR-134): photos of damage are offered, not required. The expected quantity of old material is the issued quantity when the keeper wrote none.
 - 13.7 (D-BR-134): when a count finds less than is free, the newest hold for a requisition or stock out ends first, and the sheet names it.
 - 13.7 (D-BR-134): requests from the phone to return items that nobody had answered go back to the person who wrote them, with a note.
+- 13.8 (D-BR-135): the suggested quantity counts what was used in the last 90 days, without transfers to other stores. Drafts are not counted as asked for.
+- 13.8 (D-BR-135): a rate of 0 is treated as a missing rate, so the CE decides too. If the AEN or DEN cuts a large requisition below 20 lakh, the CE is still asked.
+- 13.8 (D-BR-135): one reason is written for the whole purchase requisition; the mockup has one per item.
+- 13.8 (D-BR-135): the keeper can no longer start a purchase requisition, only the SSAE.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

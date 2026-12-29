@@ -75,11 +75,12 @@ def requisition(org, w):
 
 def purchase(org, w):
     lines = [{"item": str(w.store.item.pk), "pool": "IMP", "qty": "5", "est_rate": "50"}]
+    ssae = client_for(w.incharge, org)
     pk = send(
-        w.sk, "post", "/purchase-requisitions/", {"office": CML, "justification": "দরকার", "lines": lines}
+        ssae, "post", "/purchase-requisitions/", {"office": CML, "justification": "দরকার", "lines": lines}
     ).json()["id"]
-    assert send(w.sk, "post", f"/purchase-requisitions/{pk}/submit/").status_code == 200
-    return pk, w.keeper
+    assert send(ssae, "post", f"/purchase-requisitions/{pk}/submit/").status_code == 200
+    return pk, w.incharge
 
 
 def damage(org, w):

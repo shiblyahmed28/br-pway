@@ -140,6 +140,9 @@ The owner fills in the VM.
 ## Updating an install made before 11.2
 The database got a new name. It is written into the data at the first start, so **a running install keeps its own**: leave the lines `COMPOSE_PROJECT_NAME`, `POSTGRES_*` and `DATABASE_URL` of its `.env` as they are, and do not copy the new ones from `.env.example`. If one of these lines is missing, add it with the value the install was started with **before** the update. Then `make up`, `make migrate` and `make br-setup` (it switches off the permissions of the removed parts).
 
+## Updating an install made before 13.8
+`make migrate`. It takes the right to start a purchase requisition away from the keeper roles; roles an admin changed by hand lose it too. The SSAE starts it now. Drafts stay and the SSAE can send them. No command after it.
+
 ## Updating an install made before 13.3
 1. `make migrate`, then restart `beat` and `worker`: `beat` sends the daily list of all stock out at 07:30.
 2. From now on the code of a stock out goes to the SSAE of the store. Every store needs an SSAE with a mobile number or an e-mail address, or a person who acts for them. If the setting `br.otp.direct_out_recipient` was changed by hand before, look at it under Master settings.

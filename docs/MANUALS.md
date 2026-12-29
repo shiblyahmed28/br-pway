@@ -269,16 +269,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A[SSAE: New requisition, category, quantity, rate] --> B[Save draft]
+  A[SSAE: Items to buy, change the quantities, write why] --> B[Keep as a draft]
+  A --> D
   B --> C[Send for approval]
   C --> D[AEN / SAEN step 1]
   D --> E[DEN step 2]
   E --> F[Awaiting supply]
+  E -->|above 20 lakh, or a rate is missing| E2[CE step 3]
+  E2 --> F
   F --> G[Keeper: Stock in, Against purchase requisition, attach contract papers]
   G --> H[Store In-Charge checks]
   H --> HA[AEN / SAEN approves]
   HA --> I[Stock goes up, requisition Closed]
 ```
+
+**Items to buy** lists what lies below its reorder level. The quantity is a suggestion: three months of use plus the reorder level, minus the stock and what is asked already. Change it, or empty the box to leave the item out. **Ask for other items** is for what is not on the list. A rate nobody knows stays empty; it is shown as "No rate" and the CE decides too. The keeper reads the requisitions and receives the items, but does not start one.
 
 An item can be asked for only in a category where the store holds it (for example Imprest is refused for the clips).
 

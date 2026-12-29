@@ -203,3 +203,15 @@ Decision:
 - The writer of a count may be the keeper or the SSAE; opening stock stays as it was built, and a mistake after the lock is corrected by a count.
 Why: one paper for one thing, and the stock figure is never higher than what the team found.
 Consequences: the addresses `/br/return-requests/…` and the table behind them are gone. Items that came back before this step lie in the state "returned"; see CO-253.
+
+### D-BR-135: What a store is offered to buy, and when the CE decides  (2026-12-29) · Status: accepted
+Context: 13.8. `docs/WORKFLOW.md` says the SSAE starts a purchase requisition and the CE decides above BDT 20 lakh; the prompt gives the formula of the suggestion. These details were not written there.
+Decision:
+- Use is what left the store in the last 90 days by stock out, less what came back unused. Transfers to other stores are not use. Monthly use is a third of it.
+- Stock is what is free. U/S material does not count, S/H does.
+- "Already asked" is what waits for an answer or for supply; a draft does not count, so two drafts can ask for the same.
+- The rate offered is that of the last receipt with a rate, in any store. Without one the box stays empty. A rate of 0 is a missing rate.
+- At exactly the amount the CE is not asked, only above it. The steps are fixed when the requisition is sent: when the AEN or DEN cuts it afterwards, the CE is still asked.
+- One reason is written for the whole requisition, not one per item as in the mockup, because that is what is stored.
+- The keeper loses the right to start one, in existing installs too. Drafts a keeper wrote stay and the SSAE sends them.
+Why: the suggestion never hides a missing fact, and a large purchase cannot slip past the CE.

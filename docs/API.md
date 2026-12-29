@@ -153,9 +153,10 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/transfer-requests/{id}/ | One request with its lines, the orders made from it, `asked` (the office it waits for, and the posts that answer there) and `next` (where the caller may send it on to) | `br.stock.view` | 5.1, 13.6 | |
 | POST | /br/transfer-requests/{id}/pass-on/ | Send the request on to the next officer: AEN/SAEN to DEN, DEN to CE, CE to the CE of the other zone. Only by the officer it waits for; 409 when nobody is left to ask | `br.transfer.order` | 13.6 | |
 | POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |
-| GET, POST | /br/purchase-requisitions/ | List (own reach, `?status=`, `?office=`) / write a draft `{office, justification, lines[{item, pool, qty, est_rate?}]}` | GET `br.pr.view`; POST `br.pr.create` | 5.3 | |
-| GET, PATCH | /br/purchase-requisitions/{id}/ | One requisition with lines (asked, approved, received), timeline, `can_approve` / edit a draft | GET `br.pr.view`; PATCH `br.pr.create` | 5.3 | |
-| POST | /br/purchase-requisitions/{id}/submit/ | Send a draft up the chain `br.chain.pr` (+ zone above `br.pr.ce_threshold`) | `br.pr.create` | 5.3 | |
+| GET, POST | /br/purchase-requisitions/ | List (own reach, `?status=`, `?office=`) with `missing_rates` and `waiting {step, since, days}` / write a draft `{office, justification, lines[{item, pool, qty, est_rate?}]}` | GET `br.pr.view`; POST `br.pr.create` | 5.3 | |
+| GET, PATCH | /br/purchase-requisitions/{id}/ | One requisition with lines (asked, approved, received), `steps [{key, state, since, at, days, by, reason}]`, timeline, `can_approve` / edit a draft | GET `br.pr.view`; PATCH `br.pr.create` | 5.3 | |
+| GET | /br/purchase-requisitions/low-items/?office= | Items of a store below their reorder level: `stock`, `reorder_level`, `monthly_use`, `asked`, `suggested`, `last_rate` (null when no receipt had one) | `br.pr.create` | 13.8 | |
+| POST | /br/purchase-requisitions/{id}/submit/ | Send a draft up the chain `br.chain.pr` (+ zone above `br.pr.ce_threshold` or when a rate is missing) | `br.pr.create` | 5.3 | |
 | POST | /br/purchase-requisitions/{id}/cancel/ | Cancel a draft | `br.pr.create` | 5.3 | |
 | POST | /br/purchase-requisitions/{id}/approve/ | Approve `{quantities{line_no: qty}, comment}`; a smaller quantity is the receipt ceiling; 400 `over_asked` | `br.pr.approve` | 5.3 | |
 | POST | /br/purchase-requisitions/{id}/send-back/ | Back to a draft `{comment}` (required) | `br.pr.approve` | 5.3 | |

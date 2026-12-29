@@ -343,11 +343,12 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
   browser,
 }) => {
   const keeper = await at(browser, 'sk.rb');
+  const store = await at(browser, 'ssae.rb'); // the In-Charge starts it, the keeper receives
   const officer = await at(browser, 'aen.rb');
   const den = await at(browser, 'den1.pey');
   const draft = async () =>
     ok(
-      await call<Pr>(keeper, 'post', '/purchase-requisitions/', {
+      await call<Pr>(store, 'post', '/purchase-requisitions/', {
         office: RB,
         justification: `Rows ${Date.now()}`,
         lines: [{ item: f.clip, pool: 'PET', qty: '100', est_rate: '50' }],
@@ -358,9 +359,11 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
   const read = async (id: string) =>
     ok(await call<Pr>(keeper, 'get', `/purchase-requisitions/${id}/`));
 
+  const own = { office: RB, justification: 'x', lines: [] };
+  expect((await call(keeper, 'post', '/purchase-requisitions/', own)).status).toBe(403);
   const pr = await draft();
   expect([pr.status, Number(pr.est_total)]).toEqual(['DRAFT', 5000]);
-  expect(ok(await act(keeper, pr.id, 'submit')).status).toBe('IN_APPROVAL');
+  expect(ok(await act(store, pr.id, 'submit')).status).toBe('IN_APPROVAL');
   ok(await act(officer, pr.id, 'approve', { quantities: { '1': '80' } }));
   const approved = ok(await act(den, pr.id, 'approve'));
   expect(approved.status).toBe('APPROVED_AWAITING_SUPPLY');
@@ -407,10 +410,10 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
   await expect(keeper.getByRole('row', { name: new RegExp(pr.no) })).toContainText('100');
 
   const second = await draft();
-  ok(await act(keeper, second.id, 'submit'));
+  ok(await act(store, second.id, 'submit'));
   const back = ok(await act(officer, second.id, 'send-back', { comment: 'The rate is too low' }));
   expect([back.status, back.note]).toEqual(['DRAFT', 'The rate is too low']);
-  ok(await act(keeper, second.id, 'submit'));
+  ok(await act(store, second.id, 'submit'));
   ok(await act(officer, second.id, 'approve'));
   ok(await act(den, second.id, 'approve'));
   expect((await act(officer, second.id, 'close', { reason: 'x' })).status).toBe(403);
@@ -419,4 +422,56 @@ test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent b
   const other = await at(browser, 'sk.kst'); // the keeper of another store
   expect((await call(other, 'get', `/purchase-requisitions/${pr.id}/`)).status).toBe(404);
   expect((await call(other, 'get', '/purchase-requisitions/')).text).not.toContain(pr.no);
+});
+
+test('TC-PR-8 to 10: what runs short is offered, a missing rate goes to the CE, each step has its age', async ({
+  browser,
+}) => {
+  const store = await as(browser, 'ssae.rb', '/br/pr');
+  const code = facts<string>(`
+from apps.masterdata.models import Item
+import json
+print("E2E", json.dumps(Item.objects.get(pk="${f.clip}").code))`);
+  const wanted = store.getByLabel(`Ask for ${code}`);
+  await expect(wanted).not.toHaveValue('');
+  await shot(store, 'rows-pr-low');
+  // only the clips: every other box is emptied
+  const boxes = store.getByLabel(/^Ask for /);
+  await expect(boxes.first()).toBeVisible();
+  for (let n = 0; n < (await boxes.count()); n++) await boxes.nth(n).fill('');
+  await wanted.fill('25');
+  await store.getByLabel(`Rate ${code}`).fill('');
+  await expect(store.getByText(/1 item\(s\) have no rate/)).toBeVisible();
+  const why = `No rate known ${Date.now()}`;
+  await store.getByLabel('Why buy these').fill(why);
+  await store.getByRole('button', { name: 'Send to AEN/SAEN' }).click();
+  await expect(store.getByText('Waits for the AEN/SAEN')).toBeVisible();
+  await expect(store.getByText('No rate', { exact: true })).toBeVisible();
+  await expect(store.getByText('Next: CE')).toBeVisible();
+  const link = new URL(store.url()).pathname;
+  for (const [user, next] of [
+    ['aen.rb', 'Waits for the DEN'],
+    ['den1.pey', 'Waits for the CE'],
+    ['ce.west', 'Waits for supply'],
+  ] as const) {
+    const officer = await as(browser, user, link);
+    await officer.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(officer.getByText(next)).toBeVisible();
+  }
+  await store.goto('/br/pr');
+  const row = store.getByRole('row', { name: new RegExp(why) });
+  await expect(row).toContainText('No rate: 1 item(s)');
+  await expect(row).toContainText('Waits for supply · 0 day(s)');
+  await row.getByText('Open').click();
+  await expect(store.getByText('CE approved')).toBeVisible();
+  await shot(store, 'rows-pr-steps');
+  // the clips that were asked for are taken off the next suggestion
+  const low = ok(
+    await call<{ results: { item: string; asked: number }[] }>(
+      store,
+      'get',
+      `/purchase-requisitions/low-items/?office=${encodeURIComponent(RB)}`,
+    ),
+  );
+  expect(low.results.find((x) => x.item === f.clip)?.asked).toBeGreaterThanOrEqual(25);
 });

@@ -106,7 +106,7 @@ _STORE_WORK = (
     "br.reversal.ask",
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.items.view",
-    "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
+    "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue", "br.req.raise_for",
 )  # fmt: skip
@@ -164,6 +164,7 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed(
         "SSAE", "SSAEWAY", "Store In-Charge", "স্টোর ইনচার্জ", "INCHARGE",
         (*_VIEW, *_STORE_WORK, *_REQ_APPROVE, "br.store.approve", "br.opening.approve", "br.return.submit",
+         "br.pr.create",  # the In-Charge writes it, not the keeper (docs/WORKFLOW.md)
          "br.return.check",  # only in a store without a keeper (`br_reports/services.py`)
          "br.transfer.inspect"),
         role_type="END_USER", scope="SELF",

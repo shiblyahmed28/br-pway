@@ -4383,6 +4383,24 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/purchase-requisitions/low-items/:
+    get:
+      operationId: v1_br_purchase_requisitions_low_items_retrieve
+      description: 'What a store should ask for: its items below the reorder level,
+        with a suggested quantity.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/purchase-requisitions/open-lines/:
     get:
       operationId: v1_br_purchase_requisitions_open_lines_retrieve

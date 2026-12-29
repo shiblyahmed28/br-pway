@@ -58,6 +58,14 @@ def _lines_text(lines: list[Any], reason: str) -> Text | None:
     )
 
 
+def purchase_total(total: Decimal, rates: list[Decimal | None]) -> Text:
+    """The estimate of a purchase requisition, and how many items have no rate and are not in it."""
+    taka = f"৳{money(total)}"
+    if missing := sum(1 for x in rates if x is None):  # the CE is asked for this reason, whatever the others cost
+        return f"{bn_digits(taka)}, দর নেই: {bn_digits(str(missing))}টি মাল", f"{taka}, no rate: {missing}"
+    return bn_digits(taka), taka
+
+
 def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, Text]:
     """What each document is about, in both languages: one query per document type, not per row (review 4 N3). The
     audit type still counts differences per sheet, as that needs the lines of each. Other types show their number."""
@@ -175,9 +183,11 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
     if purchases := ids.get("br_pr", []):
         from apps.br_purchase.models import PurchaseRequisition
 
-        for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases):
-            taka = f"৳{money(pr.est_total)}"
-            out[pr.pk] = (f"{pr.justification} · {bn_digits(taka)}", f"{pr.justification} · {taka}")
+        for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases).prefetch_related(
+            "lines"
+        ):
+            taka_bn, taka = purchase_total(pr.est_total, [x.est_rate for x in pr.lines.all()])
+            out[pr.pk] = (f"{pr.justification} · {taka_bn}", f"{pr.justification} · {taka}")
     issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
     for issue in (
         BrIssueInfo.objects.filter(organization=organization, document_id__in=issues)
