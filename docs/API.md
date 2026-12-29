@@ -85,7 +85,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET, POST, PATCH | /br/store-settings/work-types/ (+ `{id}/`) | Work types | `br.settings.manage`, Admin only | 4.1 | |
 | GET/PUT | /br/store-settings/ (+ /enforcement/, /limits/, /work-types/) | Store settings | `br.settings.manage` | 4.1 | |
 | GET | /br/direct-out/stores/ | Stores the caller may issue from | `br.store.issue` | 4.3 | |
-| GET | /br/stock-in/stores/ | Stores the caller may receive into | `br.store.receive` | open TBD | the stock-in screen uses it, so a role that only receives sees its store |
+| GET | /br/stock-in/stores/ | Stores the caller may receive into | `br.store.receive` | 4.4 | the stock-in screen uses it, so a role that only receives sees its store |
 | GET | /br/direct-out/lookup/?office= | Wizard data for one store: gangs with members, people, active work types, `approval` (`never`, `above_limit`, `always`), `in_charge` (the caller is the SSAE of the store now), `otp_required`, `late_reason_days` | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/stock/?office=&q= | Items with what can be issued now per category and grade | `br.store.issue` | 4.3 | |
 | GET | /br/direct-out/ (`?stage=` one or more, comma separated, `?office=`) | Direct outs of the stores in reach with their `items`, newest first, paged | `br.store.issue` | 4.2 | |
@@ -186,7 +186,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/approvals/inbox/ | My approvals across BR documents | any approver | 4.8 | |
 | GET/POST | /br/transfer-requests/ · /br/availability/?item=&grade=&qty= · /br/transfer-orders/ (+ dispatch, receive, inspection) | Store-to-store | `br.transfer.*` | 5.1 | |
 | GET/POST | /br/purchase-requisitions/ (+ submit, approve…) | Purchase requisition | `br.pr.*` | 5.3 | |
-| GET | /br/docs/{type}/{id}/challan.pdf · gate-pass.pdf | Printed forms | doc visible | 6.1 | |
+| GET | /br/docs/issue/{id}/challan.pdf · /br/docs/transfer/{id}/{kind}.pdf (`challan`, `gate_pass`) | Printed forms | doc visible | 6.1 | |
 | GET | /br/monthly-returns/ (`?status=&office=&month=`), /br/monthly-returns/{id}/, …/file/?fmt=pdf\|xlsx | Monthly return list, detail (pool tabs, who will receive it), paper | `br.reports.view` | 6.3 | |
 | POST | /br/monthly-returns/{id}/check/ · submit/ · remind/ · reopen/ | Keeper checks (`br.return.check`); In-Charge submits and asks to re-open (`br.return.submit`, reason required); monitoring reminds. The DEN answers the re-open in Approvals (type `br_return_reopen`) | see left | 6.3 | 409 in the wrong state, 404 outside the caller's reach |
 | POST | /br/monthly-returns/{id}/answer/ | The approver answers a re-open request from the return page: `{action: APPROVE|REJECT, comment}` (a reason is needed to refuse). Door permission `br.return.reopen_approve`; the approval engine checks the caller is an approver | the return | 6.3 | 400 bad action or no reason, 403, 409 when no request waits |
@@ -203,7 +203,7 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | POST | /br/map/places/ | A point place (`name_bn`, `name_en`, `lat`, `lon`, optional `kind`, `line`, `km`, details); 201 with the popup data; audited `br_map.place.created` | `br.map.edit` | 8.4 | |
 | PUT | /br/map/lines/{code}/jurisdiction/ | Replace the line's km ranges `{ranges:[{km_from, km_to, office}]}`; office is an SSAE/WAY key. 400 codes: `range` (from ≥ to), `beyond_line`, `office`, `overlap` (touching is fine, gaps are allowed). Rows are hand-made (`auto=false`) and survive an import. Audited `br_map.jurisdiction.updated` | `br.map.edit` | 8.4 | |
 | POST | /attachments/ with `owner_type` `br_map.station\|segment\|line\|place` | Photos and papers (core files API, D-BR-046) | `files.attachment.upload` | 8.4 | |
-| GET/POST | /br/m/… | Mobile-optimised endpoints (requester home, my requests, quick approve) | requester / SSAE / officer | 9.x | |
+| GET, POST | /br/m/home/ · form/ · items/ · returnable/ · devices/ | Phone pages: home of the requester, lists for a new request, items as a word (in stock, low, out), items that can go back, register a phone for messages | requester / SSAE / officer | 9.x | |
 | PATCH | /br/items/{item_id}/classification/ | `{unit_code?, group_code?}`: the group changes any time; the unit only while the item has no stock movements (else 422 `locked_after_movements`); 400 `unknown_unit` / `unknown_group` | `br.items.manage` with an organization-wide scope | 3.3 (D-BR-074) | |
 | GET, PUT | /br/items/{item_id}/profile/ | `{gauge, rail_section, sanction_scale_default, spec_bn, spec_en, legacy_names, allowed_pool_ids}`; PUT replaces the allowed pools when `allowed_pool_ids` is sent (empty = every pool). Item attachments use core's `masterdata.item` owner type | GET any member; PUT `br.items.manage` with an organization-wide scope (else 403 `scope_too_narrow`) | 3.1 | |
 | GET, PUT | /br/items/{item_id}/office-settings/ | GET: rows of the offices the caller reaches. PUT `{office, sanction_scale, is_enabled}` | GET any member; PUT `br.items.manage`, office in reach (else 404) | 3.1 | |

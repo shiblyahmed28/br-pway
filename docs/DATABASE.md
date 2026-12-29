@@ -142,7 +142,7 @@ Unique per organization: employee_no, mobile, `lower(email)` (each only where no
 |---|---|
 | section | organization_id, office_id (SSAE/WAY), name_bn/en (unique per office), km_from, km_to (numeric(8,3), null), is_active. `line_id` (rail line) comes with the map prompt |
 | gang | organization_id, section_id, office_id (copied from the section so scope is one join), number (varchar 8, Bangla digits stored as ASCII; unique per office), km_from, km_to, mate_count, keyman_count, wayman_count (seeded from the Daily Note; real membership is employees with `gang_id`), is_active |
-Km notation: the mockup writes `298/1`; it is stored as `298.100`. TBD (ask) whether the post number after the slash is a kilometre post.
+Km notation: the mockup writes `298/1`; it is stored as `298.100`. What the number after the slash means is asked under "Waiting for Bangladesh Railway" in `TODO.md`.
 
 ## br_login
 Our own login (12.1). Hashes only: no password, code or token can be read from these tables.

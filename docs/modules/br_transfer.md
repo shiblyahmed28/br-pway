@@ -95,7 +95,7 @@ stateDiagram-v2
 `/br/transfer` (`TransferPage`: workflow strip, `FinderCard`, requests, active transfers, `RequestForm`, `OrderDrawer`) and `/br/transfer/:id` (`TransferDetailPage`: timeline, dispatch, inspection, receive, cancel, each shown to the role that holds the permission). The shortage link on a requisition line opens the request form prefilled (`?item=&qty=&office=&requisition=`). Menu: Daily work for dispatchers, Monitoring for order-only posts. Strings: `i18n/{bn,en}/br-transfer.json`. The order wording is always rendered in Bangla (it is printed on the challan).
 
 ## Open points
-- TBD (ask): the BR sample wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
+- Asked of BR: the wording of the order text (`br.transfer.order_text_bn`, empty until BR supplies it; a built-in Bangla sentence is used meanwhile).
 - Decided 2026-12-22 (D-BR-038): the report is approved by AEN or SAEN (master setting), a refused or partly refused consignment goes back to the source store (stage `RETURNED`, core `RETURN`), only a true shortage is written off. Core transfer routes are closed to store staff (D-BR-037).
 
 ## Files of an inspection report (D-BR-097)

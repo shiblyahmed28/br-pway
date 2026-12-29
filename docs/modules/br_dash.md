@@ -49,4 +49,4 @@ flowchart LR
 | `br.value.grade_factor` | `{"NEW":1,"SH":0.6,"US":0.2}` | valuation display |
 
 ## Open points
-- See TODO.md "Left TBD (7.1)", "(7.2)" and "(audit 7)"/"(review 7)" (tile versus report filters, HQ stores table, sparkline, query count, screenshots).
+- CO-223 (goods sent back from the road count as a receipt), CO-239 (critical items and KPI targets), CO-247 (wrong office words for a CE). The dashboards of the SSAE and keeper are rebuilt in 15.3, AEN/SAEN and DEN in 15.8, DG, ADG and CE in phase 17.

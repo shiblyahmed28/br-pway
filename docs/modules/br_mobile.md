@@ -60,4 +60,5 @@ flowchart LR
 
 ## Open points
 - The app language is not passed to the sign-in page.
-- Push messages need a push service (none chosen): the API to register a phone exists, but the app does not call it yet.
+- Push messages come with Firebase: the server side in 14.5, the app in 18.2. These web pages do not get them.
+- The Flutter app replaces these pages in 18.8.

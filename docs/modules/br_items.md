@@ -65,7 +65,7 @@ stateDiagram-v2
 - `selectors.reorder_level(item, pool, office)` (office, then default, then none) and `selectors.sanction_scale(item, office)` (office, then item default).
 - `services.check_reorder` runs after every posting (core `inventory.posted` event) and emits `br.stock.below_reorder` once per crossing.
 - API: `/br/items/{id}/profile/`, `/office-settings/`, `/reorder-levels/` (docs/API.md). Item attachments (procurement documents, drawings) use core's files with owner type `masterdata.item`; nothing new is built.
-- Not built here (later prompts): the over-sanction warning on the stock page (4.x). The screens and opening stock arrived in 3.2 to 3.4.
+- The stock page warns above the sanction scale (`br.stock.over_sanction_warn`). `docs/WORKFLOW.md` wants no warning; it goes in 14.3 (CO-257).
 
 ## Built in 3.2: clean-up of the pilot list
 Source `docs/data/items-526-raw.tsv` (526 rows: slno, item, category, condition). Result of the rules: **335 unique items**, 30 flagged rows (the 31 `[NULL]` conditions, one of which has its condition in the name). Command `item_cleanup --file <tsv> [--export <xlsx>]` makes a draft batch and prints the report; `/br/items/cleanup` reviews it; Approve creates the items (`approve_batch`, all or nothing). `export_clean_items` writes `fixtures/items_clean.json`, which the seed step `items_clean` imports (skipped when `BR_SEED_ITEMS` is false).
@@ -99,7 +99,7 @@ Rules of the review: a name that already exists as an item is suggested as MERGE
 After the lock nothing in it changes; a mistake found later is corrected by a physical count (13.7, `test_other_store_work.py`). A locked opening stock is one of the conditions to go live.
 
 Events: `br.opening.submitted` (to the approvers of the first step), `br.opening.locked`. Audit: started, lines saved, submitted, sent back, locked.
-Not built: papers on the session or on each line (TODO), an approver's own read-only line view beyond the same grid, per-store override of the In-Charge switch (4.1).
+Papers can be attached to the opening stock (owner type `br_items.openingsession`) while it is open.
 
 ## Open points
 - The difference between 612 (pilot) and 526 (list) items will be resolved with BR during clean-up.

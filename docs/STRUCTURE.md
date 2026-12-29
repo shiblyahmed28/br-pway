@@ -31,7 +31,7 @@ flowchart LR
   N --> T[/maps/bangladesh.pmtiles static, range requests/]
   A --> D[(PostgreSQL)]
   A --> R[(Redis)] --> W[Celery worker + beat: OTP, notifications, monthly return, reports]
-  A --> X[Adapters: EmailAdapter Mailpit/Gmail, SmsAdapter mock/stubs, MapImport]
+  A --> X[Adapters: EmailAdapter Mailpit/Gmail, SmsAdapter mock/CloudXino, MapImport]
 ```
 Login: mobile number and password, then a code (`br_login`, D-BR-125) → session → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
 
@@ -104,7 +104,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).
 - Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
-- Native mobile app: the same `/api/br/m/` endpoints.
+- Flutter app (phase 18): the API under `/api/v1/`, with a client made from `docs/openapi.yaml`.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.
 
 ## Cross-cutting

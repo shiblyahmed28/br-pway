@@ -57,17 +57,17 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 ## Settings (core settings registry)
 | Key | Default | Meaning |
 |---|---|---|
-| `br.approval.in_against_pr` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.in_project` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.in_contract` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.in_section_rehab` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.in_recovered` | true | does this source of stock in need approval (used from 13.5) |
-| `br.approval.direct_in` | true | does this source of stock in need approval (used from 13.5) |
+| `br.approval.in_against_pr` | true | does this source of stock in need approval |
+| `br.approval.in_project` | true | does this source of stock in need approval |
+| `br.approval.in_contract` | true | does this source of stock in need approval |
+| `br.approval.in_section_rehab` | true | does this source of stock in need approval |
+| `br.approval.in_recovered` | true | does this source of stock in need approval |
+| `br.approval.direct_in` | true | does this source of stock in need approval |
 | `br.approval.direct_out` | `above_limit` | when does direct stock out need the AEN/SAEN: never / above_limit / always (used since 13.3) |
 | `br.approval.den_large_excess` | false | the DEN too when far above a limit (used since 13.2) |
 | `br.approval.large_excess_times` | 3 | above how many times the limit that is (used since 13.2) |
-| `br.approval.reminder_days` | 1 | days before the approver is reminded (used from 13.1) |
-| `br.approval.den_after_days` | 3 | days before the DEN is told (used from 13.1) |
+| `br.approval.reminder_days` | 1 | days before the approver is reminded |
+| `br.approval.den_after_days` | 3 | days before the DEN is told |
 | `br.sanction.new` | 65 | percent of the sanctioned scale by condition (used from 14.3) |
 | `br.sanction.sh` | 60 | percent of the sanctioned scale by condition (used from 14.3) |
 | `br.sanction.us` | 50 | percent of the sanctioned scale by condition (used from 14.3) |
@@ -76,7 +76,7 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 | `br.login.browser_days` | 30 | days a known browser needs no new code |
 | `br.login.codes_per_number` | 5 | codes one mobile number may ask for in 10 minutes |
 | `br.login.tries_per_address` | 200 | logins from one network address in 10 minutes |
-| `br.entry.late_reason_days` | 3 | an older paper date needs a reason (used from 13.5) |
+| `br.entry.late_reason_days` | 3 | an older paper date needs a reason |
 | `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
 | `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written in both languages; every store is renamed when it changes |
 | `br.challan.qr` | true | QR code on the challan (used from 14.2) |
@@ -137,7 +137,7 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 
 **Logins**: `notifiers.LoginNotifier` (setting `BR_LOGIN_NOTIFIER`) sends the message. If sending fails the account stays and the API says `link_sent: false`; use `/users/{id}/reset/` later.
 **Command**: `import_employees --file x.csv [--dry-run]`. **Seed steps**: `designations` (40), `sections_gangs` (50), `demo_users` (60).
-**Open points**: Km notation `298/1` (TBD ask); whether a store keeper may raise a requisition for a requester (TODO backlog).
+**Open points**: km notation `298/1` (asked under "Waiting for Bangladesh Railway" in `TODO.md`). The keeper may write a requisition for a requester (`br.req.raise_for`, 13.4).
 
 ## Organogram screen (built in 1.5)
 **Route** `/br/org`, in the page table `frontend/src/routes/pageRoutes.tsx`. Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.

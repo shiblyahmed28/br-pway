@@ -9,6 +9,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - A page that was still open during an update loads itself again instead of ending in an error (BUG-216).
 - Unused items that came back before 13.7 become free stock when a physical count finds them and it is approved (CO-253).
 - The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
+- Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and five new gaps (CO-255 to CO-259).
 
 ### 13.8 Purchase requisition with CE step
 - The SSAE starts it. The page offers every item below its reorder level with stock, level, monthly use, what is asked already and a suggested quantity, which can be changed.

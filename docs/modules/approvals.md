@@ -31,8 +31,8 @@ Notes
 - **Purchase requisition:** above `br.pr.ce_threshold` (20 lakh), or when a rate is missing, the CE is asked after the DEN (13.8).
 - **Direct stock out:** within the limit nobody approves; the SSAE confirms it with the code (13.3). `br.approval.direct_out` moves the border: `never` asks nobody, `above_limit` asks the AEN/SAEN for the lines above the limit, `always` asks them for every line. With an answer or without, the code is always needed. A paper that still waited for the SSAE when 13.3 came can be answered as before.
 - **Stock in:** both steps can be switched off per store and kind: the SSAE with `br.enforce.incharge_<kind>`, the AEN/SAEN with `br.approval.<kind>`. What the SSAE wrote still goes to the AEN/SAEN. With both off, the keeper's receipt is posted at once (13.5).
-- **Transfer release:** the SSAE's step stays until 13.6 (CO-250).
-- **Unused return:** the rule is here; the return itself asks from 13.7 on (CO-249).
+- **Transfer release:** no approval. The SSAE of the sending store confirms with the code (13.6). One that waited for the old step can still be answered.
+- **Unused return:** the store takes nothing in alone; the return waits for this answer (13.7).
 - **Above the limit** (`rulebook.above_limit`): the chain of `br.chain.over_limit`, the AEN/SAEN as delivered. With `br.approval.den_large_excess` on, the DEN too when the quantity is more than `br.approval.large_excess_times` (3) times the limit.
 - **Requisition above the limit:** the table shows the steps of a paper within the limit. When the last approver answers and a line is still above it, the AEN/SAEN are asked too, unless one of them has answered already (13.2). The lines within the limit leave for a requisition of their own and wait for nobody (13.4).
 - **Requisition with the switch off** (`br.enforce.incharge_req_issue`, per store): the SSAE is not asked, a request within the limit is approved as it is sent. What the SSAE wrote, and lines above the limit, still go to the AEN/SAEN (13.4).

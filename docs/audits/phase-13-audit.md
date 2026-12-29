@@ -10,7 +10,7 @@ Branch `phase/13-workflow`, everything is pushed. Steps 13.1 to 13.8 are closed,
 3. **Acceptance:** check every criterion of the prompts 13.1 to 13.8 against the code as it is now.
 4. **Stock only through the BR services:** finish the check started below.
 5. **Both gates** on the final commit in a clean copy: `make ci`, `make e2e`. Neither has run since the audit fixes.
-6. Bring every outdated `.md` file and the later prompts up to date, write the verdict here, then merge into `master`, tag `phase-13-done` and push.
+6. Check the `.md` files once more (REQUIREMENTS, GAPS, STRUCTURE, TOR-COMPLIANCE, KNOWN-LIMITS, API and the module documents were brought up to date on 2026-12-29) and the later prompts, write the verdict here, then merge into `master`, tag `phase-13-done` and push.
 
 ## Done so far
 
@@ -29,7 +29,11 @@ Branch `phase/13-workflow`, everything is pushed. Steps 13.1 to 13.8 are closed,
 | BUG-215 | The code page accepted the code of an earlier login | fixed, tested, seen in Chrome |
 | BUG-216 | A page left open during an update ended in an error | fixed, tested |
 | BUG-217 | English digits beside Approvals on the Bangla screen | fixed, tested; not yet seen in Chrome |
-| CO-254 | No way to ask for items for a store that is not live | open |
+| CO-254 | No way to ask for items for a store that is not live | open, due now (question 1 in `TODO.md`) |
+| CO-255, CO-256 | The unit is in English (NOS) in the wording of a transfer order and on Bangla screens | open, for 14.2 and 15.1 |
+| CO-257 | A warning above the sanction scale, which docs/WORKFLOW.md does not want | open, for 14.3 |
+| CO-258 | New rights reach the roles only after a command by hand | open, for 19.3 |
+| CO-259 | Settings in `.env.example` that nothing reads, and no report of server errors | open, for 19.3 |
 
 ## State of the demo on this computer
 - It runs the build before the fix of BUG-217. Refresh: `docker compose --profile dev up -d --build --wait nginx`, then `docker compose restart backend worker beat`.

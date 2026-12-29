@@ -140,6 +140,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
 | CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
 | CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | open |
+| CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | open |
+| CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | open |
+| CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | open |
+| CO-258 | gap | 13.99 | 19.3 | After an update the roles get new rights only when somebody runs `br_sync_roles` by hand. When it is forgotten people silently miss rights: on the demo here the CE could not order transfers from 13.6 on | the update command does it itself, or the health check reports missing rights, with a test | open |
+| CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -163,10 +168,54 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-217 | The number beside Approvals in the menu is in English digits on the Bangla screen | sign in as an AEN with a paper waiting, in Bangla / Bangla digits / "1" | 13.99 | done |
 
 ## Blocked (waiting for a decision)
-- none
+- none. Work can go on with 13.99. The questions below have a date by which the answer is needed.
 
-## Waiting for Bangladesh Railway (work goes on with the value in docs/WORKFLOW.md, "Open points for BR")
-- Memo number format and each store's number; meaning of the sanction scale; name of store DA; real limits; map speeds and store areas; item list; permission to use the emblem; who registers the Android app
+## Decisions needed from Shibly
+Answer in any form, for example "1a, 3b". The first choice is the recommended one. "Until then" is what happens without an answer.
+
+| No. | Question | Choices | Needed before | Until then |
+|---|---|---|---|---|
+| 1 | Who asks for items for a store that is not live and has no users yet? (CO-254) | a) The officer who orders for that store writes the request; the SSAE of the sending store still confirms with the code. b) The SSAE of the sending store writes it, the officer orders. c) Nobody, only live stores can receive | 13.99 (now) | a) is built |
+| 2 | Is the system already running on the VM, and when does it get the update? With phase 12 everybody must open "First login" once and choose a password | a) Update after phase 14, when the papers look right. b) Update after phase 13. c) Wait for 19.3 | the next update | You update it yourself; nobody touches the VM |
+| 3 | Real SMS: the CloudXino key, the sender name, and your word to send one real SMS (CO-224) | a) Key before 14.5. b) Stay with e-mail until the pilot | 14.5 | Codes go by e-mail |
+| 4 | A daily limit for SMS, so the costs cannot run away. Codes are always sent | a) You name a number. b) The builder starts with 500 a day and you change it on the settings page | 14.5 | b) |
+| 5 | Who owns the Firebase account for messages to the phone? | a) An account of Bangladesh Railway. b) Yours, moved to BR later | 14.5, at the latest 18.2 | Messages stay in the bell |
+| 6 | Which e-mail address sends the monthly returns? Gmail allows only a limited number a day | a) A mail server of BR. b) Gmail for the pilot | 14.4 | The local mail catcher, nothing leaves the computer |
+| 7 | Text for the public home page: notices, forms and guides, help contacts | a) You send them. b) The Admin fills them in later | 15.2 | The page says that nothing has been published yet |
+| 8 | Pictures on the home page: three pictures from Wikimedia, with the credit line their licence asks for | a) Use them until BR sends its own. b) Wait for pictures of BR | 15.2 | a) |
+| 9 | Who registers as the Android developer, and who keeps the signing key? Without the key no update of the app can ever be installed | a) BR registers, the key is kept in two places. b) You register for BR | 18.8 | Test versions only |
+| 10 | Server for the pilot: where, which address (domain), who looks after it | a) Server or data centre of BR. b) A rented server in Bangladesh. c) The present VM | 19.3 | Tried on a clean test machine only |
+| 11 | How much work may be lost at most, and where is the second copy of the backup? | a) One day, a copy every night on a second machine. b) One hour, which needs a second database server | 19.3 | a) without the second machine |
+| 12 | The old login accounts lie unused in a database of their own (D-BR-125). Delete them? | a) Yes, after a backup, when phase 12 has run on the VM for a month. b) Keep them | any time | They stay |
+| 13 | The text of the ToR is not in this project, so the list of what it asks for could not be checked word by word | a) Put the file into `docs/data/`. b) Leave the list by subject as it is | 19.99 | b) |
+
+**Please look at these seven first** in the long list "Decisions to review". They change who approves, or the stock figures:
+1. A damage report goes straight to the AEN/SAEN. The SSAE is not asked before (13.1).
+2. Every stock in waits for the AEN/SAEN, also one the SSAE wrote (13.1).
+3. Items damaged on the way are written off after the yes of the AEN/SAEN. They do not go into the U/S stock (13.6).
+4. Items sent to a store that is not live leave the books. That store counts them in its opening stock (13.6).
+5. Three failed codes in a row lock the SSAE's codes until the Admin opens them, also when the keeper typed them (13.3).
+6. When a late paper falls between two submitted months, it goes into the current month (13.5).
+7. A rate of 0 counts as a missing rate, so the CE is asked for that purchase too (13.8).
+
+## Waiting for Bangladesh Railway
+Work goes on with the value in the third column.
+
+| Question for BR | Needed before | Used until then |
+|---|---|---|
+| Memo number: 18 or 22 digits, and the number of each store | 14.1 to print real ones; a store goes live only with it | Both formats can be entered, demo numbers |
+| Meaning of the sanction scale 65 / 60 / 50 | 14.3 | Printed only |
+| A real, filled B.R.E/1730 to compare with | 14.3 | The sample Excel |
+| A form for the gate pass | 14.2 | The layout of the challan |
+| Wording of a transfer order on the challan | 14.2 | A built-in Bangla sentence |
+| Permission to use the emblem | 15.2 | Used as asked |
+| `298/1`: is the 1 a post or a hundred metres? | 16.1 | 298.100 |
+| Speeds, platforms, borders and positions of the stores on the map | 16.1 | Map data where it exists, blank otherwise |
+| Targets of the KPIs in `docs/KPI.md` | 17.1 | The proposed targets, changeable by the Admin |
+| Name of store DA: Dhaka or Kamalapur | 19.5 | `SSAE/WAY-Kamalapur` |
+| Real limits per post and item | 19.5 | No limit, the SSAE decides |
+| The cleaned list of items (526 rows, 335 items) and the unit rates | 19.5 | The list as cleaned; rates come with the opening stock |
+| People with post and mobile number, gangs with km, reorder levels | 19.5 | Demo people |
 
 ## Decisions to review (taken by the builder)
 - 11.1 (D-BR-113): the small demo for the browser tests also gives a little stock to a fourth store, Jashore. The three named stores are under one AEN/SAEN, so without a neighbour no browser test could show that a person does not see other stores.
@@ -239,6 +288,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.8 (D-BR-135): a rate of 0 is treated as a missing rate, so the CE decides too. If the AEN or DEN cuts a large requisition below 20 lakh, the CE is still asked.
 - 13.8 (D-BR-135): one reason is written for the whole purchase requisition; the mockup has one per item.
 - 13.8 (D-BR-135): the keeper can no longer start a purchase requisition, only the SSAE.
+- 13.6 (D-BR-133): when the AEN/SAEN has sent a request on to the DEN, they can still refuse it or order from a store of their own. The DEN is asked in addition, not instead.
 - 13.99 (CO-253): unused items that came back before 13.7 become free stock through a physical count. The count finds them as surplus, the SSAE and AEN/SAEN approve, and they leave the old state. There is no separate page for it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
