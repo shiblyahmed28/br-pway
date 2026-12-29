@@ -253,7 +253,7 @@ test('7. a mate asks for fish plates and bolts; Kushtia sends what Rajbari lacks
 
   const officer = await as(browser, 'aen.rb', '/br/transfer');
   await officer.getByRole('button', { name: 'Find stock' }).first().click();
-  const helper = officer.getByRole('row', { name: /Kushtia/ });
+  const helper = officer.getByRole('dialog').getByRole('row', { name: /Kushtia/ }); // not the list behind it
   await expect(helper).toContainText('184');
   await shot(officer, '7-where');
   await helper.getByRole('button', { name: 'Order' }).click();
