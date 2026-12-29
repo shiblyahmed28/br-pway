@@ -138,11 +138,11 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed("ADG-INFRA", "HQ", "ADG (Infrastructure)", "অতিরিক্ত মহাপরিচালক (অবকাঠামো)", "HQ", _MONITOR),
     RoleTemplateSeed(
         "CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ",
-        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
+        (*_MONITOR, "br.transfer.order", "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "ACE", "ZONE", "Additional Chief Engineer", "অতিরিক্ত প্রধান প্রকৌশলী", "HQ",
-        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
+        (*_MONITOR, "br.transfer.order", "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
@@ -200,6 +200,7 @@ LATER_CODES = (
     ("br.items.view", ("SK", "SSAE")),
     ("br.acting.manage", ("DEN", "AEN", "SAEN", "CE", "ACE")),
     ("br.return.check", ("SSAE",)),
+    ("br.transfer.order", ("CE", "ACE")),
 )
 
 

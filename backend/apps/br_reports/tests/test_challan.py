@@ -91,7 +91,7 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
 
 def test_a_transfer_prints_a_challan_and_a_gate_pass_for_its_two_stores_only(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info = TransferOrderInfo.objects.get()
     assert info.challan_no and info.gate_pass_no
     for kind in ("challan", "gate-pass"):
@@ -107,7 +107,7 @@ def test_core_prints_the_same_papers_through_its_registry(org, lab):  # noqa: F8
     """UPSTREAM-006: core's `/documents/<kind>/<id>/print/<code>/` serves the same papers, with the same access rule."""
     order = lab.made(100)
     info = TransferOrderInfo.objects.get()
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info.refresh_from_db()
     base = "/api/v1/documents/transfer"
     for code in ("challan", "gate-pass"):
@@ -127,7 +127,7 @@ def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(or
     order = lab.made(100)
     info = TransferOrderInfo.objects.get()
     assert send(lab.c["sk_lkm"], "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 404
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     from apps.br_org.tests.test_scope import holder
     from core.organizations.tests.fixtures import client_for
 
@@ -137,7 +137,7 @@ def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(or
 
 def test_the_qr_of_a_gate_pass_opens_its_verification_page_and_an_odd_paper_is_not_found(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info = TransferOrderInfo.objects.get()
     data = challan.lookup(info.gate_pass_no)  # the QR of a gate pass carries the gate pass number
     assert data["kind"] == "gate_pass" and data["challan_no"] == info.challan_no

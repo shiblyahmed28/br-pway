@@ -6138,6 +6138,56 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/transfer-orders/{id}/close-paper/:
+    post:
+      operationId: v1_br_transfer_orders_close_paper_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-orders/{id}/deny/:
+    post:
+      operationId: v1_br_transfer_orders_deny_create
+      description: 'One POST step on an order: the service does the work, the answer
+        is the order again.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/transfer-orders/{id}/dispatch/:
     post:
       operationId: v1_br_transfer_orders_dispatch_create
@@ -6255,6 +6305,36 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/transfer-orders/{id}/otp/:
+    post:
+      operationId: v1_br_transfer_orders_otp_create
+      description: 'The items are ready and the carrier is named: the code goes to
+        the SSAE of the sending store.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadyWriteRequest'
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/transfer-orders/{id}/receive/:
     post:
       operationId: v1_br_transfer_orders_receive_create
@@ -6286,9 +6366,9 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
-  /api/v1/br/transfer-orders/{id}/shortage-resubmit/:
+  /api/v1/br/transfer-orders/{id}/recount/:
     post:
-      operationId: v1_br_transfer_orders_shortage_resubmit_create
+      operationId: v1_br_transfer_orders_recount_create
       description: 'One POST step on an order: the service does the work, the answer
         is the order again.'
       parameters:
@@ -6304,7 +6384,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ShortageWriteRequest'
+              $ref: '#/components/schemas/RecountWriteRequest'
         required: true
       security:
       - webSession: []
@@ -6373,6 +6453,29 @@ paths:
   /api/v1/br/transfer-requests/{id}/:
     get:
       operationId: v1_br_transfer_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/transfer-requests/{id}/pass-on/:
+    post:
+      operationId: v1_br_transfer_requests_pass_on_create
       parameters:
       - in: path
         name: id
@@ -18123,10 +18226,9 @@ components:
     DispatchWriteRequest:
       type: object
       properties:
-        carrier:
-          type: string
-          format: uuid
-          nullable: true
+        codes:
+          type: object
+          additionalProperties: {}
     DisplayFormatEnum:
       enum:
       - decimal
@@ -21901,18 +22003,19 @@ components:
     OrderWriteRequest:
       type: object
       properties:
-        request_line:
+        request:
           type: string
           format: uuid
         source:
           type: string
           minLength: 1
-        qty:
-          type: string
-          minLength: 1
-        pool:
-          type: string
-          default: ''
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 50
+          minItems: 1
         order_text:
           type: string
           default: ''
@@ -21924,8 +22027,8 @@ components:
           type: boolean
           default: false
       required:
-      - qty
-      - request_line
+      - lines
+      - request
       - source
     OrgUnit:
       type: object
@@ -25502,6 +25605,13 @@ components:
       - checks
       - live_since
       - status
+    ReadyWriteRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          format: uuid
+          nullable: true
     Reason:
       type: object
       properties:
@@ -25556,15 +25666,30 @@ components:
     ReceiveWriteRequest:
       type: object
       properties:
-        qty_received:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 50
+          minItems: 1
+      required:
+      - lines
+    RecountWriteRequest:
+      type: object
+      properties:
+        reason:
           type: string
           minLength: 1
-        shortage_reason:
-          type: string
-          default: ''
           maxLength: 300
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 50
       required:
-      - qty_received
+      - reason
     RefEntityEnum:
       enum:
       - ITEM
@@ -25730,9 +25855,12 @@ components:
         report:
           type: string
           minLength: 1
-        accepted_qty:
-          type: string
-          default: ''
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 50
       required:
       - report
       - result
@@ -27008,15 +27136,6 @@ components:
           maxLength: 300
       required:
       - value
-    ShortageWriteRequest:
-      type: object
-      properties:
-        shortage_reason:
-          type: string
-          minLength: 1
-          maxLength: 300
-      required:
-      - shortage_reason
     Similar:
       type: object
       properties:

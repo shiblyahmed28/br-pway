@@ -6,7 +6,7 @@ from apps.br_items.settings_defs import CHAIN_PATTERN
 from core.settings_registry.registry import PER_STORE, SettingDef, SettingType, register
 
 # txn type -> (English, Bangla); order as in the module doc. In-Charge approval is on for all but RETURN.
-# A direct stock out is not here: the In-Charge confirms it with the code instead (13.3).
+# A direct stock out and a transfer that leaves are not here: the In-Charge confirms them with the code (13.3, 13.6).
 TXN_TYPES = {
     "req_issue": ("requisition issue", "চাহিদাপত্র অনুযায়ী ইস্যু"),
     "direct_in": ("direct stock in", "সরাসরি স্টক ইন"),
@@ -19,7 +19,6 @@ TXN_TYPES = {
     "damage": ("damage write-off", "ক্ষতি বাতিল"),
     "audit_adj": ("audit adjustment", "অডিট সমন্বয়"),
     "return": ("return", "ফেরত"),
-    "transfer_dispatch": ("transfer dispatch", "স্থানান্তর প্রেরণ"),
     "pool_move": ("category move", "ক্যাটাগরি স্থানান্তর"),
 }
 

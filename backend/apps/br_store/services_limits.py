@@ -121,13 +121,18 @@ def _times(amount: Decimal, limit: Decimal | None) -> Decimal:
     return FAR_ABOVE if limit == 0 else min(amount / limit, FAR_ABOVE)
 
 
+def lock_store(office: Office) -> None:
+    """From here to the end of the transaction no other paper can promise stock of this store: stock outs and transfer
+    orders all take it, before they look at what is free."""
+    Office.objects.select_for_update(no_key=True, of=("self",)).filter(pk=office.pk).first()
+
+
 def lock_person(office: Office, person: Employee | None) -> None:
-    """From here to the end of the transaction no other paper can draw on the same monthly limit. Taken before any
-    stock is locked, so that two papers never wait for each other."""
+    """From here to the end of the transaction no other paper can draw on the same monthly limit, or on the stock of the
+    store. Taken before any stock is locked, always the person first, so that two papers never wait for each other."""
     if person is not None:
         Employee.objects.select_for_update(no_key=True, of=("self",)).filter(pk=person.pk).first()
-    else:
-        Office.objects.select_for_update(no_key=True, of=("self",)).filter(pk=office.pk).first()
+    lock_store(office)
 
 
 def check_lines(

@@ -348,12 +348,6 @@
    "EMAIL"
   ]
  },
- "br.transfer.dispatch_waiting": {
-  "APPROVER": [
-   "IN_APP",
-   "EMAIL"
-  ]
- },
  "br.transfer.dispatched": {
   "OFFICE_POST:SK": [
    "IN_APP"

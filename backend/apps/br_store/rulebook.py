@@ -74,9 +74,8 @@ PAPERS: dict[str, Paper] = {
         Paper("category_move", ("br_pool_move",), "ক্যাটাগরি স্থানান্তর", (SUBDIV,), "br.chain.pool_move", "pool_move", den_after=True),
         Paper("count", ("br_audit",), "মজুদ যাচাই সমন্বয়", (INCHARGE, SUBDIV), "br.chain.audit_adj", "audit_adj", den_after=True),
         Paper("opening", ("br_opening",), "প্রারম্ভিক মজুদ", (INCHARGE, SUBDIV), "br.chain.opening", "opening"),
-        # The same: the In-Charge's code replaces this step with the transfers of 13.6, CO-250.
-        Paper("transfer_dispatch", ("br_transfer_dispatch",), "স্থানান্তর প্রেরণ", (INCHARGE,), "", "transfer_dispatch", must=False),
-        Paper("transfer_shortage", ("br_transfer_shortage",), "স্থানান্তরে ঘাটতি", (SUBDIV,), "br.chain.damage", "damage"),
+        # The receiving store's AEN/SAEN. A transfer leaves with the code of the sending In-Charge (13.6), not a step.
+        Paper("transfer_shortage", ("br_transfer_shortage",), "স্থানান্তরে ঘাটতি বা ক্ষতি", (SUBDIV,), "br.chain.damage", "damage"),
         Paper("return_reopen", ("br_return_reopen",), "রিটার্ন পুনরায় খোলা", (DIVISION,), "br.chain.return_reopen"),
         Paper("reversal", ("br_reversal",), "রিভার্সাল", (SUBDIV,), "br.chain.reversal"),
     )

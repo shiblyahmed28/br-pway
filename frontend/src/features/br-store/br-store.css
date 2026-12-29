@@ -454,3 +454,12 @@
   color: var(--gold-700);
   font-weight: 600;
 }
+
+.br-transfer-line {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}

@@ -43,7 +43,7 @@ def asked(code, of_store, **about):
 @pytest.mark.setting(
     "br.enforce.incharge_direct_in", "br.enforce.incharge_pool_move",
     "br.enforce.incharge_damage", "br.enforce.incharge_audit_adj", "br.enforce.incharge_opening",
-    "br.enforce.incharge_return", "br.enforce.incharge_transfer_dispatch", "br.enforce.incharge_in_*",
+    "br.enforce.incharge_return", "br.enforce.incharge_in_*",
 )  # fmt: skip
 @pytest.mark.parametrize("txn", TXN_TYPES)
 def test_the_incharge_switch_of_every_kind_of_paper(org, txn):
@@ -110,11 +110,10 @@ def test_who_reopens_a_month(org):
 # ---------------------------------------------------------------- transfer, map
 @pytest.mark.setting("br.gatepass.on_dispatch")
 def test_a_dispatch_makes_a_gate_pass_or_not(org, lab):  # noqa: F811
-    lab.incharge_off()
     numbers = []
     for on in (True, False):
         put(org, "br.gatepass.on_dispatch", on)
-        sent = lab.go(lab.made(10)["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)}).json()
+        sent = lab.leave(lab.made(10)["id"], "sk_lkm").json()
         assert sent["stage"] == "IN_TRANSIT" and sent["challan_no"]
         numbers.append(sent["gate_pass_no"])
     assert numbers[0].startswith("GP") and not numbers[1]

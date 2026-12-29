@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import {
+  usePassOn,
   useRejectRequest,
   useTransferOrders,
   useTransferRequests,
@@ -25,6 +26,7 @@ const STRIP = ['1', '2', '3', '4', '5', '6'];
 // Which strip step each stage is at, so the card shows where the live transfers are.
 const STEP_OF: Record<string, number> = {
   ORDERED: 3,
+  READY: 3,
   WAITING_DISPATCH: 3,
   IN_TRANSIT: 4,
   INSPECTION: 5,
@@ -45,6 +47,7 @@ export default function TransferPage() {
   const requests = useTransferRequests();
   const orders = useTransferOrders();
   const reject = useRejectRequest();
+  const passOn = usePassOn();
   const [form, setForm] = useState(params.has('item'));
   const [pick, setPick] = useState<{ source: Source; search: Search; template: string } | null>(
     null,
@@ -85,6 +88,15 @@ export default function TransferPage() {
       void message.error(errorText(error));
     }
   };
+  const sendOn = async (id: string) => {
+    try {
+      await passOn.mutateAsync({ id });
+      void message.success(t('requests.passed'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const nameOf = (o: { name_bn: string; name_en: string }) => (bn ? o.name_bn : o.name_en);
   return (
     <div className="br-page br-out">
       <h1>{t('title')}</h1>
@@ -149,8 +161,25 @@ export default function TransferPage() {
                   <td>{r.reason}</td>
                   <td>
                     <Tag>{t(`status.${r.status}`)}</Tag>
+                    {r.asked && (
+                      <div className="br-out-hint">
+                        {t('requests.asked', {
+                          posts: r.asked.posts.join('/'),
+                          office: nameOf(r.asked),
+                        })}
+                      </div>
+                    )}
                   </td>
                   <td>
+                    {r.next && (
+                      <Button
+                        size="small"
+                        loading={passOn.isPending}
+                        onClick={() => void sendOn(r.id)}
+                      >
+                        {t('requests.passOn', { office: nameOf(r.next) })}
+                      </Button>
+                    )}
                     {canOrder && isOpen(r) && (
                       <>
                         <Input
@@ -177,14 +206,44 @@ export default function TransferPage() {
         {(orders.data?.results.length ?? 0) === 0 && (
           <p className="br-out-hint">{t('active.none')}</p>
         )}
-        {orders.data?.results.map((o) => (
-          <div key={o.id} className="br-out-hint">
-            <b>{o.challan_no || '—'}</b> · {bn ? o.source.name_bn : o.source.name_en} →{' '}
-            {bn ? o.destination.name_bn : o.destination.name_en} · {o.item_code} ×{num(o.qty)}{' '}
-            <Tag>{t(`stage.${o.stage}`)}</Tag>{' '}
-            <Link to={`/br/transfer/${o.id}`}>{t('active.open')}</Link>
-          </div>
-        ))}
+        {(orders.data?.results.length ?? 0) > 0 && (
+          <table className="br-table">
+            <thead>
+              <tr>
+                <th>{t('active.no')}</th>
+                <th>{t('active.route')}</th>
+                <th>{t('requests.lines')}</th>
+                <th>{t('requests.status')}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {orders.data?.results.map((o) => (
+                <tr key={o.id}>
+                  <td>
+                    <b>{localizeDigits(o.challan_no || o.number, i18n.language)}</b>
+                  </td>
+                  <td>
+                    {nameOf(o.source)} → {nameOf(o.destination)}
+                  </td>
+                  <td>
+                    {o.lines.map((l) => (
+                      <div key={l.id}>
+                        {bn ? l.item_name_bn : l.item_name_en} × {num(l.qty)}
+                      </div>
+                    ))}
+                  </td>
+                  <td>
+                    <Tag>{t(`stage.${o.stage}`)}</Tag>
+                  </td>
+                  <td>
+                    <Link to={`/br/transfer/${o.id}`}>{t('active.open')}</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
       {form && (
         <RequestForm

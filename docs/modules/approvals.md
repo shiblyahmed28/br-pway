@@ -22,7 +22,6 @@ The steps are those with the settings as delivered. `→` is one step after the 
 | Category move | `category_move` | AEN/SAEN | AEN/SAEN | no | yes |
 | Count with differences | `count` | SSAE → AEN/SAEN | AEN/SAEN | no | yes |
 | Opening stock | `opening` | SSAE → AEN/SAEN | AEN/SAEN | no | no |
-| Transfer, release by the giving store | `transfer_dispatch` | SSAE | - | no | no |
 | Transfer that came in short | `transfer_shortage` | AEN/SAEN | AEN/SAEN | no | no |
 | Open a submitted month again | `return_reopen` | DEN | DEN | no | no |
 | Reversal of a posted paper | `reversal` | AEN/SAEN | AEN/SAEN | no | no |
@@ -40,7 +39,7 @@ Notes
 
 ## Rules
 1. **Nobody answers their own entry.** Everybody who wrote on a paper is an author: who made it, who changed it, who sent it, who counted. An author is never asked, not as acting person and not as DEN.
-2. **Entered by the SSAE:** the SSAE step goes, the next step stays. A paper is never left without a step, except the release of a transfer.
+2. **Entered by the SSAE:** the SSAE step goes, the next step stays. A paper is never left without a step.
 3. **One answer is enough** where two posts share a step (`br.approver.subdiv`: AEN, SAEN or either).
 4. **Send back and reject need a reason.** A paper that was sent back is corrected by its writer and sent again. A refused paper is closed.
 5. **A smaller quantity** can be approved only where the table says so.

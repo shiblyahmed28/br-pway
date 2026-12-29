@@ -17,7 +17,6 @@ TXN_TYPES = (
     "damage",
     "audit_adj",
     "return",
-    "transfer_dispatch",
     "pool_move",
 )
 

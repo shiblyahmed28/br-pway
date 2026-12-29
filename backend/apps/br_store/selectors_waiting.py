@@ -185,14 +185,23 @@ def _transfer(organization: Organization, pk: uuid.UUID) -> Found | None:
 
     info = (
         TransferOrderInfo.objects.filter(organization=organization, pk=pk)
-        .select_related("source", "destination", "carrier", "item__base_uom", "pool", "grade")
+        .select_related("source", "destination", "carrier")
         .first()
     )
     if info is None:
         return None
     facts = [*_named("from_store", info.source), *_named("to_store", info.destination), *_person("carrier", info.carrier),
-             *_fact("order_text", info.order_text_bn), *_fact("reason", info.shortage_reason)]  # fmt: skip
-    return facts, [_line(info.item, info.shortage_qty or info.qty, pool=info.pool, grade=info.grade)]
+             *_fact("challan", info.challan_no), *_fact("order_text", info.order_text_bn)]  # fmt: skip
+    lines = list(info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no"))
+    missing = [x for x in lines if x.qty_short + x.qty_damaged > 0]
+    for x in missing:  # what the AEN/SAEN decides about, item by item
+        short, damaged = (f"{q.normalize():f} {x.item.base_uom.code}" for q in (x.qty_short, x.qty_damaged))
+        facts += _fact("short", f"{x.item.code}: {short}") if x.qty_short else []
+        facts += _fact("damaged", f"{x.item.code}: {damaged}") if x.qty_damaged else []
+        facts += _fact("reason", f"{x.item.code}: {x.reason}")
+    return facts, [
+        _line(x.item, (x.qty_short + x.qty_damaged) or x.qty, pool=x.pool, grade=x.grade) for x in missing or lines
+    ]
 
 
 def _opening(organization: Organization, pk: uuid.UUID) -> Found | None:

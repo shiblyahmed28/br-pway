@@ -79,13 +79,26 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
     if transfers := ids.get("br_transfer_dispatch", []) + ids.get("br_transfer_shortage", []):
         from apps.br_transfer.models import TransferOrderInfo
 
-        for o in TransferOrderInfo.objects.filter(organization=organization, pk__in=transfers).select_related(
-            "item__base_uom", "source", "destination"
+        for o in (
+            TransferOrderInfo.objects.filter(organization=organization, pk__in=transfers)
+            .select_related("source", "destination")
+            .prefetch_related("lines__item__base_uom")
         ):
-            count = f"{(o.shortage_qty or o.qty).normalize():f}"
+            every = list(o.lines.all())
+            missing = [x for x in every if x.qty_short + x.qty_damaged > 0] or every
+            counts = [f"{((x.qty_short + x.qty_damaged) or x.qty).normalize():f}" for x in missing[:2]]
+            said = [
+                "; ".join(
+                    f"{x.item.code} · {show(n)} {x.item.base_uom.code}" for x, n in zip(missing, counts, strict=False)
+                )
+                for show in (bn_digits, str)
+            ]
+            more = len(missing) - len(counts)
             out[o.pk] = (
-                f"{o.source.name_bn} → {o.destination.name_bn} · {o.item.code} · {bn_digits(count)} {o.item.base_uom.code}",
-                f"{o.source.name_en or o.source.name_bn} → {o.destination.name_en or o.destination.name_bn} · {o.item.code} · {count} {o.item.base_uom.code}",
+                f"{o.source.name_bn} → {o.destination.name_bn} · {said[0]}"
+                + (f" (আরও {bn_digits(str(more))}টি)" if more else ""),
+                f"{o.source.name_en or o.source.name_bn} → {o.destination.name_en or o.destination.name_bn} · {said[1]}"
+                + (f" (and {more} more)" if more else ""),
             )
     wanted = ids.get("br_stock_in_incharge", []) + ids.get("br_stock_in", [])
     for info in (

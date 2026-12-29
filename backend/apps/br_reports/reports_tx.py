@@ -14,7 +14,7 @@ from django.db.models import Q, Sum
 
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo, RecoveryLink
-from apps.br_transfer.models import TransferOrderInfo
+from apps.br_transfer.models import TransferOrderLine
 from apps.inventory import selectors as inventory
 from core.accounts.models import User
 from core.organizations.models import Organization
@@ -460,23 +460,23 @@ def return_recovered(user: User, organization: Organization, params: Params) -> 
 def transfer_report(user: User, organization: Organization, params: Params) -> Table:
     reach = {o.pk: o for o in ledger.stores(user, organization, Params())}
     orders = (
-        TransferOrderInfo.objects.filter(organization=organization)
-        .filter(Q(source_id__in=list(reach)) | Q(destination_id__in=list(reach)))
-        .select_related("source", "destination", "item", "pool", "grade")
-        .order_by("-created_at")
+        TransferOrderLine.objects.filter(organization=organization)
+        .filter(Q(order__source_id__in=list(reach)) | Q(order__destination_id__in=list(reach)))
+        .select_related("order__source", "order__destination", "item", "pool", "grade")
+        .order_by("-order__created_at", "line_no")
     )
     if params.offices:
-        orders = orders.filter(Q(source__key__in=params.offices) | Q(destination__key__in=params.offices))
-    orders = _within(orders, "created_at", params)
+        orders = orders.filter(Q(order__source__key__in=params.offices) | Q(order__destination__key__in=params.offices))
+    orders = _within(orders, "order__created_at", params)
     if params.stage:
-        orders = orders.filter(stage=params.stage)
+        orders = orders.filter(order__stage=params.stage)
     if params.pool:
         orders = orders.filter(pool__code=params.pool.upper())
     if params.grade:
         orders = orders.filter(grade__code=params.grade.upper())
     if params.q.strip():
         orders = orders.filter(Q(item__code__icontains=params.q.strip()) | Q(item__name_bn__icontains=params.q.strip()))
-    rows = [{"day": o.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.challan_no, "source": o.source.name_bn, "destination": o.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.shortage_qty, "stage": labels.bn(o.stage, o.get_stage_display()), "ft_in": False} for o in orders]  # fmt: skip
+    rows = [{"day": o.order.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.order.challan_no, "source": o.order.source.name_bn, "destination": o.order.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.qty_short, "damaged": o.qty_damaged, "stage": labels.bn(o.order.stage, o.order.get_stage_display()), "ft_in": False} for o in orders]  # fmt: skip
     cols = [
         C("day", "তারিখ", "Date", "date"),
         C("challan", "চালান", "Challan"),
@@ -486,6 +486,7 @@ def transfer_report(user: User, organization: Organization, params: Params) -> T
         C("qty", "আদেশ", "Ordered", "qty"),
         C("received", "গৃহীত", "Received", "qty"),
         C("shortage", "ঘাটতি", "Shortage", "qty"),
+        C("damaged", "ক্ষতিগ্রস্ত", "Damaged", "qty"),
         C("stage", "অবস্থা", "State"),
     ]
     return _table("স্থানান্তর", "Transfer", cols, rows, (), _note(params) if (params.day_from or params.day_to) else "")

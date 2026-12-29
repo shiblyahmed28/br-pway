@@ -95,7 +95,7 @@ Password for all: `Demo@BR-12345`.
 | System Admin | `01700000001` | `br.admin` | HQ | Organogram (offices), Users & roles, Gangs, Item master and clean-up, Store settings, Notification matrix, Message wording, Delivery log, Audit log, Mock SMS outbox. Every permission, whole organisation. |
 | HQ, ADG Infrastructure | `01700000002` | `adg.infra` | HQ | Sees every store: HQ dashboard, rail map, all reports, approvals when set. |
 | Chief Engineer East | `01711000555` | `ce.east` | CE East | Zone dashboard, reports and map of the zone; monthly return copies. |
-| DEN | `01711000990` | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; cross-AEN transfers; re-opens a locked month. |
+| DEN | `01711000990` | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; transfers between stores of different AEN/SAEN; re-opens a locked month. |
 | AEN | `01715000789` | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
 | SAEN | `01713000332` | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
 | Store In-Charge (SSAE) | `01711000121` | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
@@ -126,7 +126,8 @@ Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Sto
 | Receive material | Stock In | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
 | Hand over an approved requisition | Requisitions → To issue | Open → Items are ready → Issue with OTP → type the code the SSAE got → Confirm → Print |
 | Take back material | Returns | Return unused / Recovered / Damage / Category move |
-| Receive a transfer | Store-to-Store Transfer → Open | Enter what arrived; a shortage needs a reason → Receive |
+| Receive a transfer | Store-to-Store Transfer → Open | Count each item: received good, damaged; short or damaged needs a reason → Received |
+| Send a transfer | Store-to-Store Transfer → Open | Choose the carrier → Items ready, send the code to the SSAE → type the code → Print challan and gate pass |
 | Count the store | Physical audit | Start count → type counted figures → Save counts → Send for approval |
 | Prepare the monthly return | Monthly return | Check the month → Mark as checked |
 
@@ -231,19 +232,24 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A[SSAE: requisition short, Ask for a transfer] --> B[Transfer request TRQ]
-  B --> C[AEN / SAEN: Find stock, shows stores with spare quantity]
-  C --> D[Order from a store, wording of the order]
-  D --> E[Sending store: choose carrier, Dispatch]
-  E --> F[Challan and gate pass, stock goes to In transfer]
-  F --> G{Inspection on receipt ON?}
-  G -- yes --> H[Receiver inspects]
-  G -- no --> I
-  H --> I[Receiving store: enter received quantity]
-  I --> J{All arrived?}
-  J -- yes --> K[Received]
-  J -- no --> L[Shortage with reason, write-off waiting]
+  A[SSAE or keeper: request with one or more items] --> B[AEN / SAEN: Find stock]
+  B --> C{Is it in a store under them?}
+  C -- no --> D[Send on: DEN, then CE, then the CE of the other zone] --> B
+  C -- yes --> E[Order: quantity of each item, wording, carrier]
+  E --> F[Sending store: carrier, Items ready, send the code to the SSAE]
+  F --> G[Code typed: challan, gate pass, stock is on the way]
+  G --> H{Is the receiving store live?}
+  H -- no --> I[Sending store attaches the signed challan and closes the transfer]
+  H -- yes --> J[Receiving store counts each item: good, damaged]
+  J --> K{All correct?}
+  K -- yes --> L[In stock at once, nobody approves]
+  K -- no --> M[Good part in stock, the rest waits for the AEN / SAEN]
 ```
+
+- **Who orders:** the officer over both stores. The same AEN/SAEN: that officer. Another AEN/SAEN: the DEN. Another DEN: the CE. East and West: the CE of the zone that sends.
+- **"Not my instruction":** the SSAE of the sending store can stop a transfer before the code is typed. The items stay, the keeper is told.
+- **The AEN/SAEN refuses a difference:** the receiving store opens the transfer, enters what was found since and says what happened.
+- **Inspection on arrival** is off. The Admin can switch it on per store, and the officer can ask for it in the order.
 
 ### 5.4a Entering a paper late
 - Set the real day in "Received on" (stock in) or "Day the material left the store" (direct stock out). A day to come is refused.
@@ -392,7 +398,7 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Issue with OTP** | Warning that 800 is over the limit of 500; the code goes to `ssae.cml` |
 | 5 | `ssae.cml`, `sk.cml`, `aen.cml` | SSAE reads the code in Mailpit, sees the issue on the phone under Quick stock out; keeper types the code → Confirm → Print; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** → new code of the SSAE → Confirm → Print | Liners go out at once, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
 | 6 | `sk.cml`, `ssae.cml`, `aen.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve; AEN Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
-| 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Dispatch → print challan and gate pass; Cumilla: Receive | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
+| 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Items ready, send the code to the SSAE → type the code of `ssae.lkm` → print challan and gate pass; Cumilla: Received | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
 | 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge and AEN approve | "In approval", "Awaiting supply", then "Closed" |
 | 9 | `sk.cml`, `ssae.cml` | Monthly return → last month → Mark as checked; In-Charge Submit | Draft → Checked → Locked; mail with PDF and Excel to AEN, SAEN, DEN, CE, ADG |
 | 10 | `den1.ctg`, `adg.infra`, `aen.cml` | Dashboards; AEN opens a Feni document address | DEN sees its stores; HQ all; AEN gets "not found" for Feni |

@@ -459,7 +459,7 @@ def test_only_a_live_store_moves_stock(org, w):
     kinds = TransactionType.values  # every kind there is, also one that is added later
 
     def moves(kind: str) -> bool:
-        txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind)
+        txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind, source_doc_type="br_store.document")
         try:
             golive.on_posted(txn, None, None)
         except ValidationFailed:

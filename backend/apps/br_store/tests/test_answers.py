@@ -112,17 +112,10 @@ def _ordered(org):
     return lab, lab.made(50)["id"]
 
 
-def transfer_dispatch(org, w=None):
-    lab, pk = _ordered(org)
-    assert lab.go(pk, "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)}).json()["stage"] == "WAITING_DISPATCH"
-    return pk, lab.sk_lkm
-
-
 def transfer_shortage(org, w=None):
     lab, pk = _ordered(org)
-    lab.incharge_off()
-    lab.go(pk, "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
-    lab.go(pk, "receive", "sk_cml", {"qty_received": "40", "shortage_reason": "পথে হারিয়েছে"})
+    lab.leave(pk, "sk_lkm")
+    lab.arrive(pk, "sk_cml", 40, "পথে হারিয়েছে")
     return pk, lab.sk_cml
 
 
@@ -154,7 +147,6 @@ MAKE = {
         category_move,
         count,
         opening,
-        transfer_dispatch,
         transfer_shortage,
         return_reopen,
         reversal,

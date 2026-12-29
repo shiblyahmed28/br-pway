@@ -257,8 +257,8 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
 def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dict[str, Any]:
     """The paper of one transfer between two stores: the challan and the gate pass of the dispatch."""
     ft_in = set(masterdata_selectors.ft_in_unit_codes(info.organization))
-    uom = info.item.base_uom
     number = info.challan_no if kind == "challan" else info.gate_pass_no
+    confirmed = (info.confirmed_by, info.confirmed_at) if info.confirmed_by_id else None
     return {
         "kind": kind,
         "number": number,
@@ -267,13 +267,26 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
         "office": info.source,
         "to": info.destination.name_bn,
         "to_public": info.destination.name_bn,  # an office, not a person
-        "lines": [_line(info.item, uom, info.qty, info.pool, info.grade, ft_in)],
-        "remarks": info.order_text_bn,
+        "lines": [
+            _line(x.item, x.item.base_uom, x.qty, x.pool, x.grade, ft_in)
+            for x in info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no")
+        ],
+        # who ordered it stands in the remarks, as on the challans of BR
+        "remarks": " ".join(
+            x for x in (info.order_text_bn, f"আদেশদাতা: {info.officers_bn}।" if info.officers_bn else "") if x
+        ),
         "carrier": _person(info.carrier),
         "signers": [
             ("গ্রহণকারী", _person(_staff(info.destination, "OPERATOR"))),
             ("বাহক", _person(info.carrier)),
-            ("স্টোর ইনচার্জ", _person(_staff(info.source, "SSAE/WAY"))),
+            (
+                "স্টোর ইনচার্জ",
+                (
+                    _incharge_signed(info.source, info.pk, confirmed)
+                    if confirmed
+                    else _person(_staff(info.source, "SSAE/WAY"))
+                ),
+            ),
         ],
     }
 

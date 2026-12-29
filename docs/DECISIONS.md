@@ -176,3 +176,17 @@ Decision:
 - The nightly job makes the dashboard figures of the days again that a late paper changed.
 Why: one stored day keeps every figure the same everywhere, and a return that was sent never changes.
 Consequences: one more date and index in the ledger. The migration fills it for all old rows.
+
+### D-BR-133: A transfer has lines, one officer over both stores, and the code of the sending SSAE  (2026-12-29) · Status: accepted
+Context: 13.6. `docs/WORKFLOW.md` says who orders and what happens to short or damaged items. These details were not written there.
+Decision:
+- A request is sent on by the officer it waits for: AEN/SAEN to DEN, DEN to CE, CE to the CE of the other zone. The other zone sees it only then. All their names are printed on the challan.
+- "CE" means CE or ACE of the zone, as with purchases.
+- The code of the sending SSAE is always asked for. There is no setting for it, and the setting about whose code counts for a direct stock out does not apply.
+- Damaged and short items are both written off when the AEN/SAEN agrees. Refused: the store counts again. What was found goes into stock, and with nothing missing nobody has to approve.
+- A transfer to a store that is not live leaves the books when the signed challan is attached. The new store counts the items in its opening stock, so they are never counted twice.
+- Only live stores are offered and can send.
+- Every stock out, order and reservation of a store takes one lock of that store, so two people cannot promise the same last piece.
+- An order that waited for the old release step can still be answered, or the keeper asks for the code instead.
+Why: one function decides who orders, and the same code step protects every way out of a store.
+Consequences: orders from before 13.6 became orders with one line. The address `shortage-resubmit` is replaced by `recount`; the event `br.transfer.dispatch_waiting` and the setting `br.enforce.incharge_transfer_dispatch` are gone.

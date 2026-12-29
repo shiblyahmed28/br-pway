@@ -113,13 +113,13 @@ def test_a_later_month_opens_with_the_closing_of_the_one_before(org, w):  # noqa
 
 def test_a_transfer_is_an_issue_at_the_sender_and_a_receipt_at_the_receiver(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     year, month = this_month()
     sender = bre1730.build_return(lab.lkm.office, year, month).sections[0].rows[0]
     assert sender.issued == D(200) and sender.issues[0].party == lab.cml.office.name_bn
     assert sender.issues[0].voucher.startswith("CH")
     assert bre1730.build_return(lab.cml.office, year, month).sections == []  # on the road: not in the store yet
-    lab.go(order["id"], "receive", "sk_cml", {"qty_received": "200"})
+    lab.arrive(order["id"], "sk_cml", 200)
     receiver = bre1730.build_return(lab.cml.office, year, month).sections[0].rows[0]
     assert receiver.received == D(200) and receiver.receipts[0].party == lab.lkm.office.name_bn
     assert receiver.closing == D(200)

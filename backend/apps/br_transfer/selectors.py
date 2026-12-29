@@ -9,18 +9,29 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from apps.br_org import selectors as org_selectors
+from apps.br_org.approvals import ancestor
 from apps.br_store import selectors as store_selectors
+from apps.br_store import services_code
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from .models import TransferInspection, TransferOrderInfo, TransferRequest
-from .services import VIEW_PERMS, _reach, holds_approver_post
+from .models import RequestStatus, TransferInspection, TransferOrderInfo, TransferOrderLine, TransferRequest
+from .services import ORDER_PERM, VIEW_PERMS, _reach, next_office
+from .services_arrival import holds_approver_post, may_recount
+from .services_send import closes_by_paper
+from .services_who import Orderer, post_held, posts_of, who_orders
 
 
 def requests_qs(actor: User, organization: Organization) -> QuerySet[TransferRequest]:
+    """The requests of the stores in reach, and those passed on to an office in reach (the CE of the other zone)."""
     reach = _reach(actor, organization, *VIEW_PERMS)
-    return TransferRequest.objects.filter(organization=organization, office_id__in=reach).select_related("office")
+    orders = _reach(actor, organization, ORDER_PERM)
+    return (
+        TransferRequest.objects.filter(organization=organization)
+        .filter(Q(office_id__in=reach) | Q(passed_to_id__in=orders))
+        .select_related("office__level", "passed_to__level")
+    )
 
 
 def orders_qs(actor: User, organization: Organization) -> QuerySet[TransferOrderInfo]:
@@ -28,9 +39,8 @@ def orders_qs(actor: User, organization: Organization) -> QuerySet[TransferOrder
     return (
         TransferOrderInfo.objects.filter(organization=organization)
         .filter(Q(source_id__in=reach) | Q(destination_id__in=reach))
-        .select_related(
-            "source", "destination", "item", "pool", "grade", "carrier", "resolver_office", "item__base_uom"
-        )
+        .select_related("source", "destination", "carrier", "resolver_office", "request", "transfer")
+        .prefetch_related("lines__item__base_uom", "lines__pool", "lines__grade")
     )
 
 
@@ -52,12 +62,18 @@ def _names(office: Any) -> dict[str, str]:
     return {"key": office.key, "name_bn": office.name_bn, "name_en": office.name_en}
 
 
-def request_row(r: TransferRequest, *, detail: bool = False) -> dict[str, Any]:
+def request_row(r: TransferRequest, *, actor: User | None = None, detail: bool = False) -> dict[str, Any]:
+    now = r.passed_to or ancestor(r.office, "SUBDIV")
+    waits = r.status in (RequestStatus.OPEN, RequestStatus.PARTLY_ORDERED)
+    target = next_office(r) if waits else None
     row: dict[str, Any] = {
         "id": str(r.pk), "no": r.no, "office": _names(r.office), "status": r.status, "reason": r.reason,
         "needed_by": r.needed_by, "requisition_ref": r.requisition_ref, "note": r.note, "created_at": r.created_at,
+        "asked": {**_names(now), "posts": list(posts_of(now))} if now and waits else None,
+        # only the officer it waits for now passes it on, and only when somebody is left to ask
+        "next": _names(target) if target and now and actor and post_held(actor, Orderer(now, posts_of(now))) else None,
     }  # fmt: skip
-    lines = r.lines.select_related("item__base_uom", "pool", "grade").order_by("created_at")
+    lines = r.lines.select_related("item__base_uom", "pool", "grade").order_by("created_at", "pk")
     row["lines"] = [
         {"id": str(x.pk), "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
          "uom": x.item.base_uom.code, "pool": x.pool.code if x.pool else "", "grade": x.grade.code, "qty_needed": x.qty_needed,
@@ -65,40 +81,47 @@ def request_row(r: TransferRequest, *, detail: bool = False) -> dict[str, Any]:
         for x in lines
     ]  # fmt: skip
     if detail:
-        row["orders"] = [
-            str(pk) for pk in TransferOrderInfo.objects.filter(request_line__request=r).values_list("pk", flat=True)
-        ]
+        row["orders"] = [str(pk) for pk in r.orders.values_list("pk", flat=True)]
     return row
+
+
+def line_row(x: TransferOrderLine) -> dict[str, Any]:
+    return {
+        "id": str(x.pk), "line_no": x.line_no, "item": str(x.item_id), "item_code": x.item.code,
+        "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en, "uom": x.item.base_uom.code,
+        "pool": x.pool.code, "grade": x.grade.code, "qty": x.qty, "accepted_qty": x.accepted_qty,
+        "qty_received": x.qty_received, "qty_damaged": x.qty_damaged, "qty_short": x.qty_short,
+        "qty_returned": x.qty_returned, "reason": x.reason,
+    }  # fmt: skip
 
 
 def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
     row: dict[str, Any] = {
-        "id": str(o.pk), "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination), "item": str(o.item_id),
-        "item_code": o.item.code, "item_name_bn": o.item.name_bn, "item_name_en": o.item.name_en, "uom": o.item.base_uom.code,
-        "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "qty_received": o.qty_received, "shortage_qty": o.shortage_qty, "qty_returned": o.qty_returned,
+        "id": str(o.pk), "number": o.transfer.number, "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination),
+        "lines": [line_row(x) for x in o.lines.all()],
         "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
         "carrier": {"id": str(o.carrier_id), "name_bn": o.carrier.name_bn, "name_en": o.carrier.name_en} if o.carrier else None,
         "ordered_by_role": o.ordered_by_role, "resolver_office": _names(o.resolver_office), "created_at": o.created_at,
-        "dispatched_at": o.dispatched_at, "received_at": o.received_at, "request_line": str(o.request_line_id) if o.request_line_id else None,
+        "dispatched_at": o.dispatched_at, "received_at": o.received_at, "closed_by_paper": o.closed_by_paper,
+        "request": str(o.request_id) if o.request_id else None,
     }  # fmt: skip
     if detail:
         inspection = TransferInspection.objects.filter(order=o).first()
+        papers = store_selectors.papers_of(o.organization, o.pk)  # of the report, or the signed challan
         row.update(
-            order_text_bn=o.order_text_bn, shortage_reason=o.shortage_reason, note=o.note, number=o.transfer.number,
-            inspection=None if inspection is None else {"status": inspection.status, "result": inspection.result, "report": inspection.report_bn,
-                                                        "accepted_qty": inspection.accepted_qty, "reported_by": str(inspection.reported_by_id or ""), "team": [str(x) for x in inspection.team],
-                                                        "papers": store_selectors.papers_of(o.organization, o.pk)},
+            order_text_bn=o.order_text_bn, officers_bn=o.officers_bn, note=o.note,
+            closes_by_paper=closes_by_paper(o), papers=papers,
+            inspection=None if inspection is None else {
+                "status": inspection.status, "result": inspection.result, "report": inspection.report_bn,
+                "reported_by": str(inspection.reported_by_id or ""), "team": [str(x) for x in inspection.team], "papers": papers,
+            },
         )  # fmt: skip
     return row
-
-
-_ = org_selectors
 
 
 # What a person may do with an order: the permission has to reach the store that does the step, not just any store.
 _ACTIONS = (
     ("dispatch", "br.transfer.dispatch", "source_id"),
-    ("cancel", "br.transfer.order", "destination_id"),
     ("inspect", "br.transfer.inspect", "destination_id"),
     ("inspect_approve", "br.transfer.inspect_approve", "destination_id"),
     ("receive", "br.transfer.receive", "destination_id"),
@@ -114,6 +137,12 @@ def order_detail(actor: User, organization: Organization, pk: uuid.UUID) -> dict
         for name, perm, side in _ACTIONS
         if org_selectors.office_qs(actor, organization, perm).filter(pk=getattr(found, side)).exists()
     ]
+    if post_held(actor, who_orders(found.source, found.destination)):
+        row["actions"].append("cancel")
+    if actor.pk in {x.pk for x in services_code.in_charge(found.source)}:
+        row["actions"].append("deny")
+    if "receive" in row["actions"] and may_recount(found):
+        row["actions"].append("recount")
     # master settings also say which posts approve a report
     if "inspect_approve" in row["actions"] and not holds_approver_post(actor, organization):
         row["actions"].remove("inspect_approve")

@@ -280,14 +280,6 @@ def register_all() -> None:
         variables=_TRANSFER,
     )
     r(
-        "br.transfer.dispatch_waiting",
-        "br_transfer",
-        "স্থানান্তর প্রেরণ স্টোর ইনচার্জের অপেক্ষায়",
-        "Transfer dispatch waits for the Store In-Charge",
-        ("APPROVER",),
-        variables=_TRANSFER,
-    )
-    r(
         "br.transfer.report_submitted",
         "br_transfer",
         "স্থানান্তরের পরিদর্শন প্রতিবেদন জমা",

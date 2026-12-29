@@ -314,10 +314,10 @@ def test_every_store_with_a_warehouse_gets_a_snapshot_whatever_its_status(org, l
 
 def test_the_pending_card_names_what_waits_and_links_to_it(org, lab):  # noqa: F811
     """A real waiting document through the real inbox: a made-up row hid a renamed field (Chrome walk 6)."""
-    lab.set("br.enforce.incharge_transfer_dispatch", True)
     order = lab.order(lab.request(200), 200).json()
-    lab.go(order["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)})
-    pending = selectors.pending_tasks(lab.ssae_lkm, org)
+    lab.leave(order["id"], "sk_lkm")
+    lab.arrive(order["id"], "sk_cml", 180, "পথে হারিয়েছে")
+    pending = selectors.pending_tasks(lab.aen, org)
     assert pending["count"] == 1 and pending["link"] == "/br/approvals"
     item = pending["items"][0]
     assert set(item) == {"title_bn", "title_en", "detail_bn", "detail_en", "link"} and item["link"].startswith(

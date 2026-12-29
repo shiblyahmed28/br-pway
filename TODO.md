@@ -223,6 +223,10 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 - 13.5 (D-BR-132): the unit rate is needed for purchases, contracts and direct stock in, and optional for projects, sections and recovered material.
 - 13.5 (D-BR-132): with both approvals switched off for a kind of stock in, the keeper's receipt is stock at once.
 - 13.5 (D-BR-132): papers posted before this update keep counting on the day they were entered.
+- 13.6 (D-BR-133): when a store under the AEN/SAEN does not have the items, the officer sends the request on: to the DEN, then the CE, then the CE of the other zone. The other zone sees it only then.
+- 13.6 (D-BR-133): damaged items that arrive are written off like missing ones once the AEN/SAEN agrees. They do not go into the U/S stock.
+- 13.6 (D-BR-133): items sent to a store that is not live yet leave the books when the signed challan is attached. The new store counts them in its opening stock.
+- 13.6 (D-BR-133): the code of the SSAE for a transfer has no off switch.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 
 ## Change requests

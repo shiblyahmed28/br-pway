@@ -1,6 +1,17 @@
 import { expect as check, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
-import { as, call, facts, freshCodeLimit, inBackend, leave, shot, upload } from './br-helpers';
+import {
+  as,
+  call,
+  choose,
+  codeFor,
+  facts,
+  freshCodeLimit,
+  inBackend,
+  leave,
+  shot,
+  upload,
+} from './br-helpers';
 
 // The rows of docs/MANUALS.md on transfers (TC-TRANSFER) and purchase requisitions (TC-PR), by the signed-in demo people.
 // On the stack of `make e2e`, after the story of br-demo.spec.ts. Settings that a test changes are put back.
@@ -17,12 +28,12 @@ type Order = {
   id: string;
   stage: string;
   order_text_bn: string;
-  shortage_qty: number;
-  qty_returned: number;
+  challan_no: string;
+  lines: { id: string; item: string; qty: number; qty_short: number; qty_returned: number }[];
   inspection_required: boolean;
   inspection: { status: string } | null;
 };
-type Asked = { id: string; no: string; status: string; lines: { id: string }[] };
+type Asked = { id: string; no: string; status: string; lines: { id: string; item: string }[] };
 type Pr = {
   id: string;
   no: string;
@@ -80,21 +91,36 @@ const ask = async (who: Page, qty: number) =>
   );
 const order = (who: Page, request: Asked, source: string, qty: number, more = {}) =>
   call<Order>(who, 'post', '/transfer-orders/', {
-    request_line: request.lines[0]!.id,
+    request: request.id,
     source,
-    qty: String(qty),
+    lines: [{ request_line: request.lines[0]!.id, qty: String(qty) }],
     ...more,
   });
-/** Dispatched by the keeper of Kushtia and released by its In-Charge when the switch asks for it. */
+/** What the receiver counts for the only item of an order. */
+const counted = (o: Order, good: number, reason = '') => ({
+  lines: [{ line: o.lines[0]!.id, qty_good: String(good), reason }],
+});
+/** Put ready by the keeper of Kushtia and let go with the code of its SSAE. */
 async function send(browser: Browser, id: string) {
   const keeper = await at(browser, 'sk.kst');
+  freshCodeLimit(); // the minute between two codes
+  const before = Date.now() - 1000;
+  const asked = ok(
+    await call<{ challenges: { incharge: { challenge_id: string } } }>(
+      keeper,
+      'post',
+      `/transfer-orders/${id}/otp/`,
+      { carrier: f.carrier },
+    ),
+  );
+  const { challenge_id } = asked.challenges.incharge;
+  const code = await codeFor(keeper, 'ssae.kst', before);
   const sent = ok(
-    await call<Order>(keeper, 'post', `/transfer-orders/${id}/dispatch/`, { carrier: f.carrier }),
+    await call<Order>(keeper, 'post', `/transfer-orders/${id}/dispatch/`, {
+      codes: { incharge: { challenge_id, code } },
+    }),
   );
-  if (sent.stage === 'WAITING_DISPATCH') await answer(await at(browser, 'ssae.kst'), id);
-  expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${id}/`)).stage).toMatch(
-    /IN_TRANSIT|INSPECTION/,
-  );
+  expect(sent.stage).toBe('IN_TRANSIT');
 }
 
 test('TC-TRANSFER-3 and 7: the order of an AEN, Jashore only by the DEN, and who sees it', async ({
@@ -149,12 +175,14 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
   const before = held('RB');
   await send(browser, made.id);
   const got = ok(
-    await call<Order>(keeper, 'post', `/transfer-orders/${made.id}/receive/`, {
-      qty_received: '170',
-      shortage_reason: 'Lost on the way',
-    }),
+    await call<Order>(
+      keeper,
+      'post',
+      `/transfer-orders/${made.id}/receive/`,
+      counted(made, 170, 'Lost on the way'),
+    ),
   );
-  expect([got.stage, Number(got.shortage_qty)]).toEqual(['SHORTAGE', 30]);
+  expect([got.stage, Number(got.lines[0]!.qty_short)]).toEqual(['SHORTAGE', 30]);
   expect(held('RB')).toBe(before + 170);
   await answer(officer, made.id);
   expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${made.id}/`)).stage).toBe('CLOSED');
@@ -172,47 +200,133 @@ test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the g
     const made = ok(await order(officer, await ask(incharge, qty), KST, qty, { inspection: true }));
     expect(made.inspection_required).toBe(true);
     await send(browser, made.id);
-    expect((await step(keeper, made.id, 'receive', { qty_received: String(qty) })).status).toBe(
-      422,
-    );
+    expect((await step(keeper, made.id, 'receive', counted(made, qty))).status).toBe(422);
     ok(await step(incharge, made.id, 'inspection/team', { team: [f.checker] }));
-    return made.id;
+    return made;
   };
   const partial = await inspected(100);
   ok(
-    await step(incharge, partial, 'inspection/report', {
+    await step(incharge, partial.id, 'inspection/report', {
       result: 'PARTIAL',
       report: 'Some are bent',
-      accepted_qty: '70',
+      lines: [{ line: partial.lines[0]!.id, accepted_qty: '70' }],
     }),
   );
-  expect((await step(incharge, partial, 'inspection/approve', {})).status).toBe(403); // the writer
+  expect((await step(incharge, partial.id, 'inspection/approve', {})).status).toBe(403); // the writer
   try {
     set('br.transfer.inspect_approver_posts', '"SAEN"');
-    expect((await step(officer, partial, 'inspection/approve', {})).status).toBe(403);
+    expect((await step(officer, partial.id, 'inspection/approve', {})).status).toBe(403);
   } finally {
     set('br.transfer.inspect_approver_posts', '"AEN, SAEN"');
   }
-  ok(await step(officer, partial, 'inspection/approve', {}));
-  const over = await step(keeper, partial, 'receive', { qty_received: '80', shortage_reason: 'x' });
+  ok(await step(officer, partial.id, 'inspection/approve', {}));
+  const over = await step(keeper, partial.id, 'receive', counted(partial, 80, 'x'));
   expect(over.status).toBe(422);
-  const part = ok(await step(keeper, partial, 'receive', { qty_received: '70' }));
-  expect([part.stage, Number(part.qty_returned)]).toEqual(['RECEIVED', 30]);
+  const part = ok(await step(keeper, partial.id, 'receive', counted(partial, 70)));
+  expect([part.stage, Number(part.lines[0]!.qty_returned)]).toEqual(['RECEIVED', 30]);
 
   const source = held('KST');
   const refused = await inspected(40);
-  ok(await step(incharge, refused, 'inspection/report', { result: 'REJECTED', report: 'All bad' }));
-  ok(await step(officer, refused, 'inspection/approve', {}));
-  const back = ok(await step(keeper, refused, 'receive', { qty_received: '0' }));
-  expect([back.stage, Number(back.qty_returned), Number(back.shortage_qty)]).toEqual([
-    'RETURNED',
-    40,
-    0,
-  ]);
+  ok(
+    await step(incharge, refused.id, 'inspection/report', {
+      result: 'REJECTED',
+      report: 'All bad',
+    }),
+  );
+  ok(await step(officer, refused.id, 'inspection/approve', {}));
+  const back = ok(await step(keeper, refused.id, 'receive', counted(refused, 0)));
+  expect([
+    back.stage,
+    Number(back.lines[0]!.qty_returned),
+    Number(back.lines[0]!.qty_short),
+  ]).toEqual(['RETURNED', 40, 0]);
   expect(held('KST')).toBe(source);
-  await keeper.goto(`/br/transfer/${refused}`);
+  await keeper.goto(`/br/transfer/${refused.id}`);
   await expect(keeper.getByText(/sent back to the source/).first()).toBeVisible();
   await shot(keeper, 'rows-refused');
+});
+
+test('TC-TRANSFER-4, 13, 14: three items on one challan by the code of the SSAE, one arrives short', async ({
+  browser,
+}) => {
+  // three items that Kushtia can spare
+  const items = facts<{ id: string; pool: string; en: string }[]>(`
+import json
+from apps.br_org import services
+from apps.br_org.models import Office
+from apps.br_transfer.services import _spare_rows
+from apps.inventory.models import StockGrade
+from apps.masterdata.models import Item, Tracking
+org, store = services.br_organization(), Office.objects.get(key="${KST}")
+grade, found = StockGrade.objects.get(organization=org, code="NEW"), []
+for item in Item.objects.filter(organization=org, is_active=True, tracking_mode=Tracking.BULK, base_uom__code="NOS").order_by("code"):
+    rows = [r for r in _spare_rows(org, [store], item, grade, None) if r["spare"] >= 10]
+    if rows and len(found) < 3:
+        found.append({"id": str(item.pk), "pool": rows[0]["pool"], "en": item.name_en})
+print("E2E " + json.dumps(found))`);
+  expect(items).toHaveLength(3);
+  const request = ok(
+    await call<Asked>(await at(browser, 'ssae.rb'), 'post', '/transfer-requests/', {
+      office: RB,
+      reason: 'Three items on one challan',
+      lines: items.map((x) => ({ item: x.id, pool: x.pool, grade: 'NEW', qty: '6' })),
+    }),
+  );
+  const officer = await at(browser, 'aen.rb');
+  await officer.goto('/br/transfer');
+  await officer
+    .getByRole('row', { name: new RegExp(request.no) })
+    .getByRole('button', { name: 'Find stock' })
+    .first()
+    .click();
+  const from = officer.getByRole('row', { name: /Kushtia/ }).first();
+  await from.getByRole('button', { name: /Order|Partial/ }).click();
+  const drawer = officer.getByRole('dialog');
+  await expect(drawer.getByLabel(/^Quantity of/)).toHaveCount(3);
+  for (const n of [0, 1, 2])
+    await drawer
+      .getByLabel(/^Quantity of/)
+      .nth(n)
+      .fill('6');
+  await drawer.getByRole('button', { name: 'Place order' }).click();
+  await expect(officer.getByText('Transfer ordered.')).toBeVisible();
+  const id = facts<string>(`
+import json
+from apps.br_transfer.models import TransferOrderInfo
+print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(request_id="${request.id}").pk)))`);
+
+  const sender = await at(browser, 'sk.kst');
+  await sender.goto(`/br/transfer/${id}`);
+  await choose(sender, 'Carrier', /./);
+  freshCodeLimit();
+  const before = Date.now() - 1000;
+  await sender.getByRole('button', { name: /Items ready/ }).click();
+  const code = await codeFor(sender, 'ssae.kst', before);
+  const box = sender.getByLabel('Code of the SSAE');
+  await box.fill(String((Number(code) + 1) % 1_000_000).padStart(6, '0'));
+  await sender.getByRole('button', { name: 'Confirm' }).click();
+  await expect(sender.getByRole('alert').first()).toBeVisible(); // a wrong code
+  await box.fill(code);
+  await sender.getByRole('button', { name: 'Confirm' }).click();
+  await expect(sender.getByText('In transit').first()).toBeVisible();
+  await expect(sender.getByRole('button', { name: 'Print challan' })).toBeVisible();
+  await shot(sender, 'rows-three-items');
+
+  const keeper = await at(browser, 'sk.rb');
+  await keeper.goto(`/br/transfer/${id}`);
+  const last = keeper.getByLabel(/: received good$/).nth(2);
+  await expect(last).toHaveValue('6'); // what was sent is filled in
+  await last.fill('4');
+  await keeper.getByLabel(/: reason$/).fill('Two missing');
+  await keeper.getByRole('button', { name: 'Received', exact: true }).click();
+  await expect(keeper.getByText(/Short or damaged: waiting/).first()).toBeVisible();
+
+  await officer.goto('/br/approvals');
+  await answer(officer, id);
+  await keeper.reload();
+  await expect(keeper.getByText('Closed', { exact: true }).first()).toBeVisible();
+  const end = ok(await call<Order>(keeper, 'get', `/transfer-orders/${id}/`));
+  expect(end.lines.map((l) => Number(l.qty_short))).toEqual([0, 0, 2]);
 });
 
 test('TC-PR-1 to 7: written, cut to 80, received in parts, refused above, sent back, closed', async ({

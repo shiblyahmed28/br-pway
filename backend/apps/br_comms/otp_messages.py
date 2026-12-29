@@ -10,6 +10,7 @@ LABEL = {
     "LOGIN": ("sign-in", "লগইন"),
     "DIRECT_OUT": ("direct stock out", "সরাসরি স্টক আউট"),
     "REQ_COLLECT": ("stock out against a requisition", "চাহিদাপত্রের স্টক আউট"),
+    "TRANSFER_OUT": ("transfer to another store", "অন্য স্টোরে স্থানান্তর"),
     "SET_PASSWORD": ("setting your password", "পাসওয়ার্ড নির্ধারণ"),
     "MOBILE_SIGNIN": ("mobile app sign-in", "মোবাইল অ্যাপে প্রবেশ"),
 }
@@ -17,6 +18,7 @@ SMS_LABEL = {  # shorter, for the 70-character limit
     "LOGIN": "লগইন",
     "DIRECT_OUT": "স্টক আউট",
     "REQ_COLLECT": "স্টক আউট",
+    "TRANSFER_OUT": "স্থানান্তর",
     "SET_PASSWORD": "পাসওয়ার্ড",
     "MOBILE_SIGNIN": "অ্যাপ প্রবেশ",
 }

@@ -262,18 +262,22 @@ test('7. a mate asks for fish plates and bolts; Kushtia sends what Rajbari lacks
 
   const sender = await as(browser, 'ssae.kst', '/br/transfer');
   await sender
-    .locator('.br-out-hint', { hasText: 'To dispatch' })
+    .getByRole('row', { name: /To dispatch/ })
     .first()
     .getByRole('link', { name: 'Open' })
     .click();
   await choose(sender, 'Carrier', /./);
-  await sender.getByRole('button', { name: 'Dispatch' }).click();
+  const sentAt = Date.now() - 1000;
+  freshCodeLimit(); // this person has just signed in with a code
+  await sender.getByRole('button', { name: /Items ready/ }).click();
+  await sender.getByLabel('Code of the SSAE').fill(await codeFor(sender, 'ssae.kst', sentAt));
+  await sender.getByRole('button', { name: 'Confirm' }).click();
   await expect(sender.getByText('In transit').first()).toBeVisible();
   await expect(sender.getByRole('button', { name: 'Print gate pass' })).toBeVisible();
   await shot(sender, '7-sent');
 
   await store.goto(new URL(sender.url()).pathname);
-  await store.getByRole('button', { name: 'Receive', exact: true }).click();
+  await store.getByRole('button', { name: 'Received', exact: true }).click();
   await expect(store.getByText('Received.').first()).toBeVisible();
   await shot(store, '7-received');
   expect(atMain(PLATE)).toBe(plates + 8);

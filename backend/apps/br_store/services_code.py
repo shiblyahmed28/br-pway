@@ -1,6 +1,6 @@
 # ruff: noqa: E501
-"""br_store: the code that lets a stock out go (docs/WORKFLOW.md, 13.3 and 13.4). Direct stock outs and stock outs against
-a requisition both ask here, so there is one rule: whose code is needed, who the In-Charge is now, how long a right code
+"""br_store: the code that lets a stock out go (docs/WORKFLOW.md, 13.3, 13.4 and 13.6). Direct stock outs, stock outs
+against a requisition and transfers all ask here, so there is one rule: whose code is needed, who the In-Charge is now, how long a right code
 stands, and that a wrong one counts as an attempt.
 
 What was asked is kept with the paper in one JSON: the challenge of each role, `person` (the In-Charge it went to),
@@ -31,7 +31,7 @@ ISSUER, IN_CHARGE, RECEIVER = "issuer", "incharge", "receiver"  # whose code
 class CodePaper:
     """One stock out that waits for its code."""
 
-    purpose: str  # DIRECT_OUT or REQ_COLLECT: which switch counts and what the message calls it
+    purpose: str  # DIRECT_OUT, REQ_COLLECT or TRANSFER_OUT: which switch counts and what the message calls it
     key: str  # of this very stock out, for the limits on sending
     ref: tuple[str, str]
     office: Office
@@ -39,6 +39,7 @@ class CodePaper:
     words: dict[str, str]  # who_bn, who_en, items_bn, items_en
     asked: dict[str, Any]  # what was asked before
     keep: Callable[[dict[str, Any]], None]  # writes `asked` down, outside the caller's transaction
+    in_charge_only: bool = False  # a transfer: the setting of this store about whose code does not count
 
 
 def _invalid(field: str, en: str, bn: str, code: str) -> ValidationFailed:
@@ -64,6 +65,10 @@ def roles(office: Office, receiver: Employee | None) -> list[str]:
     if mode == "both":
         return [IN_CHARGE, RECEIVER] if named else [IN_CHARGE]
     return [ISSUER] if mode == ISSUER else [IN_CHARGE]
+
+
+def _needed(paper: CodePaper) -> list[str]:
+    return [IN_CHARGE] if paper.in_charge_only else roles(paper.office, paper.receiver)
 
 
 def in_charge(office: Office) -> list[User]:
@@ -100,7 +105,7 @@ def send(actor: User, paper: CodePaper, *, ip: str | None = None) -> dict[str, A
     about = {lang: f"{paper.words[f'who_{lang}']}, {paper.words[f'items_{lang}']}" for lang in ("bn", "en")}
     sent: dict[str, Any] = {}
     asked: dict[str, Any] = {}
-    for role in roles(paper.office, paper.receiver):
+    for role in _needed(paper):
         common: dict[str, Any] = {
             "ref": paper.ref, "ip": ip, "identity_key": f"{paper.key}:{role}", "about": about,
         }  # fmt: skip
@@ -147,7 +152,7 @@ def check(actor: User, paper: CodePaper, codes: dict[str, dict[str, str]]) -> No
     if not enabled(paper.purpose):
         return
     service = otp_service.OtpService()
-    needed = roles(paper.office, paper.receiver)
+    needed = _needed(paper)
     if IN_CHARGE in needed and paper.asked.get("person"):
         now = {str(x.pk) for x in in_charge(paper.office)}
         if paper.asked["person"] not in now:

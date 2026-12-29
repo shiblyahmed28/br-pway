@@ -4,6 +4,15 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.6 Store-to-store transfer with several items
+- One request, order, challan and gate pass can carry several items (CO-201). Older orders became orders with one item.
+- The officer over both stores orders: AEN/SAEN, DEN, CE, or between East and West the CE of the zone that sends. A request can be sent on to the next officer. All their names are on the challan.
+- The transfer leaves with the code of the sending SSAE; the approval step before it is gone (CO-250). "Not my instruction" works here too.
+- The receiving store counts each item: good, damaged, short. The good part is stock at once; the rest waits for the AEN/SAEN of the receiving store. Before, the giving store's officer answered.
+- A transfer to a store that is not live yet is closed with the signed challan.
+- An order and a stock out can no longer promise the same last piece (CO-215).
+- After the update: `migrate`.
+
 ### 13.5 Stock in, real date and late entry
 - A receipt or a direct stock out counts on the day it happened, in the monthly return, the reports, the monthly limit and the dashboards (BUG-204, CO-251). The day of entry is kept beside it.
 - When the return of that month is submitted, it counts in the current month with the remark "late entry, 29 November 2026", in Bangla on the return.

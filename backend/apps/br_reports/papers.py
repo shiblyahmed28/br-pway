@@ -53,7 +53,7 @@ def transfer_data(user: User, organization: Organization, pk: uuid.UUID, kind: s
     if kind not in ("challan", "gate-pass"):
         raise NotFoundError("Unknown paper.")
     offices = org_selectors.office_qs(user, organization, VIEW)
-    related = ("source", "destination", "item__base_uom", "pool", "grade", "carrier__designation")
+    related = ("source", "destination", "carrier__designation", "confirmed_by")
     info = (
         TransferOrderInfo.objects.filter(organization=organization, pk=pk, source__in=offices)
         .select_related(*related)

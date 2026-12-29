@@ -41,6 +41,7 @@ from apps.br_reports import services as returns
 from apps.br_store import services_in, services_out, services_req
 from apps.br_store.models import WorkType
 from apps.br_transfer import services as transfer
+from apps.br_transfer import services_arrival, services_send
 from apps.inventory.models import InventoryTransaction, ItemPool, StockPool
 from apps.masterdata import selectors as masterdata
 from apps.masterdata.models import Item
@@ -442,15 +443,17 @@ class Story:
             with past(self._ago(days)):
                 request = transfer.create_request(taker, org, cml, {"reason": "মজুদ কম", "lines": [{"item": str(item.pk), "pool": pool, "grade": "NEW", "qty": str(qty)}]})  # fmt: skip
             with past(self._ago(days - 1)):
+                line = {"request_line": str(request.lines.get().pk), "qty": str(qty)}
                 order = transfer.order(
-                    aen, org, request.lines.get().pk, {"source": who.helper_key, "qty": str(qty), "carrier": carrier}
+                    aen, org, request.pk, {"source": who.helper_key, "lines": [line], "carrier": carrier}
                 )
-                return transfer.dispatch(sender, org, order.pk, {"carrier": carrier})
+                return services_send.dispatch_of_the_past(sender, org, order.pk)
 
         done = send(first, 20, 12)
         with past(self._ago(9)):
             if not done.inspection_required:
-                transfer.receive(taker, org, done.pk, {"qty_received": "20"})
+                counted = [{"line": str(x.pk), "qty_good": str(x.qty)} for x in done.lines.all()]
+                services_arrival.receive(taker, org, done.pk, {"lines": counted})
         send(second, 15, 3)  # on the road to Cumilla
 
     def _purchases(self, cml: Office) -> None:
