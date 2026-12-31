@@ -383,6 +383,25 @@ describe('Transfer pages', () => {
     });
   });
 
+  it('fills the count in with Bangla digits on the Bangla page and sends Latin ones (BUG-220)', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    const lines = [line('b', 'Bolt', 50)];
+    detail(['receive'], { ...order, stage: 'IN_TRANSIT', lines, challan_no: 'CH-1' }, [
+      http.post('*/api/v1/br/transfer-orders/o1/receive/', async ({ request: r }) => {
+        seen.push(await r.json());
+        return HttpResponse.json({ ...order, stage: 'RECEIVED' });
+      }),
+    ]);
+    expect(await screen.findByDisplayValue('৫০')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'বুঝে পেয়েছি' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]).toEqual({
+      lines: [{ line: 'b', qty_good: '50', qty_damaged: '0', reason: '' }],
+    });
+  });
+
   it('asks why for a short item when the quantity is typed in Bangla digits (BUG-221)', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

@@ -4,6 +4,7 @@ import { useAskReturn, useReturnable } from '@/api/brMobile';
 import { useCancelReturn, useCorrectReturn, type ReturnPaper } from '@/api/brUnused';
 import type { Returnable } from '@/api/brMobile';
 import { errorText } from '@/api/errors';
+import { latinDigits } from '@/i18n/digits';
 import { MIcon } from './MIcon';
 import { Head, ListState, Note, Pic, Stepper } from './parts';
 import { useWords } from './words';
@@ -112,7 +113,7 @@ function Asked({ r }: { r: ReturnPaper }) {
   const { message } = AntApp.useApp();
   const correct = useCorrectReturn();
   const cancel = useCancelReturn();
-  const [amount, setAmount] = useState(String(Number(r.qty)));
+  const [amount, setAmount] = useState(digits(Number(r.qty)));
   const run = async (work: Promise<unknown>, said: string) => {
     try {
       await work;
@@ -147,7 +148,10 @@ function Asked({ r }: { r: ReturnPaper }) {
             className="br-m-btn"
             disabled={correct.isPending || amount.trim() === ''}
             onClick={() =>
-              void run(correct.mutateAsync({ id: r.id, qty: amount }), t('return.sent'))
+              void run(
+                correct.mutateAsync({ id: r.id, qty: latinDigits(amount) }),
+                t('return.sent'),
+              )
             }
           >
             {t('return.again')}

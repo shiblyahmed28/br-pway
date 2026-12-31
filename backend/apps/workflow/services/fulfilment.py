@@ -151,6 +151,11 @@ def _hold(actor: User | None, organization: Organization, requisition: Requisiti
     return sum((x.qty for x in holds), ZERO)
 
 
+def hold_free(actor: User | None, organization: Organization, requisition: Requisition) -> Decimal:
+    """Hold now what is still owed and has become free, without waiting for the job (the caller holds its lock)."""
+    return _hold(actor, organization, requisition)
+
+
 def _release(actor: User | None, organization: Organization, requisition: Requisition) -> None:
     reservations.release_for(actor, organization, SOURCE_DOC_TYPE, requisition.pk)
 

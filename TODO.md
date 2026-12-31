@@ -169,6 +169,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-218 | An Excel file with opening stock goes around the approvals | as the super admin upload opening stock for a BR store on `/admin/imports` and import it / refused, like every older page / the stock is added without the SSAE or AEN/SAEN, because the job that posts it runs outside a route | 13.99 | done |
 | BUG-219 | The sender of a waiting paper is named in English on the Bangla approvals page and phone | in Bangla open a requisition of the mate under Approvals / "আব্দুল করিম" / "Abdul Karim" | 13.99 | done |
 | BUG-220 | English digits on the Bangla page of the physical count | in Bangla open a count, send one without a reason, open one that was sent / Bangla digits in the number, the message and the counted figure / "PV-2026-000002", "1টি", "10" | 13.99 | done |
+| BUG-222 | Stock that came in after the approval cannot be put ready | approve 12, count the store down to 5, take 100 in, press "Items ready" / 12 ready / "There is no stock to issue", or only the part that was held, until the 15-minute job has run | 13.99 | done |
 | BUG-221 | Quantities typed in Bangla digits are not counted with on three pages | in Bangla receive a transfer and type ৪৫ of 50 / 5 short and a box for the reason / no shortage, no reason, the server refuses; the count shows no difference and stock in no value | 13.99 | done |
 
 ## Blocked (waiting for a decision)

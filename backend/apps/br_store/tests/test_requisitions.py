@@ -308,6 +308,18 @@ def test_a_count_that_finds_nothing_ends_the_hold_and_names_the_requisition(org,
     assert send(w.sk, "get", f"{R}{pk}/").json()["state"] == "APPROVED"
 
 
+def test_ready_takes_what_came_in_since_the_approval(org, w):
+    """BUG-222: a count left 5 of the 12 approved; new stock came. The keeper got 5 ready until a job had run."""
+    from apps.br_store.tests.test_audit import posted_count
+
+    pk = approved(w)
+    posted_count(w, "5")
+    w.store.receive(100, "IMP")
+    res = step(w.sk, pk, "ready")
+    assert res.status_code == 200, res.json()
+    assert D(BrReqInfo.objects.get(requisition=pk).ready_qty["1"]) == D(12)
+
+
 # ---------------------------------------------------------------- scope and lists
 def test_another_store_sees_nothing_of_it(org, w):
     pk = approved(w)

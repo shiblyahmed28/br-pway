@@ -10,7 +10,7 @@ import {
 import { errorText } from '@/api/errors';
 import { PoolChip } from '@/features/br-items/PoolChip';
 import { formatQty } from '@/i18n/decimal';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
 import { ReversalButton } from './ReversalButton';
 
@@ -51,8 +51,8 @@ function Row({ r }: { r: ReturnPaper }) {
   const { message } = AntApp.useApp();
   const correct = useCorrectReturn();
   const cancel = useCancelReturn();
-  const [qty, setQty] = useState(String(Number(r.qty)));
   const lang = i18n.language;
+  const [qty, setQty] = useState(localizeDigits(Number(r.qty), lang));
   const number = localizeDigits(r.number, lang);
   const run = async (work: Promise<unknown>) => {
     try {
@@ -94,7 +94,7 @@ function Row({ r }: { r: ReturnPaper }) {
             type="primary"
             disabled={!qty.trim()}
             loading={correct.isPending}
-            onClick={() => void run(correct.mutateAsync({ id: r.id, qty }))}
+            onClick={() => void run(correct.mutateAsync({ id: r.id, qty: latinDigits(qty) }))}
           >
             {t('ret.again')}
           </Button>

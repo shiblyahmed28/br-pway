@@ -641,6 +641,7 @@ def mark_ready(
     info = _info(organization, pk, lock=True)
     if requisition.state not in fulfilment.OPEN:
         raise InvalidState()
+    fulfilment.hold_free(actor, organization, requisition)  # stock that came in since the approval counts too
     wanted = _wanted(organization, requisition, quantities)
     _picks(organization, requisition, wanted)
     again = info.ready_at is not None

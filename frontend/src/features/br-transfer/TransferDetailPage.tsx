@@ -307,7 +307,7 @@ export default function TransferDetailPage() {
                       <span>{label}</span>
                       <Input
                         aria-label={label}
-                        value={accepted[l.id] ?? String(l.qty)}
+                        value={accepted[l.id] ?? localizeDigits(l.qty, i18n.language)}
                         onChange={(e) => setAccepted({ ...accepted, [l.id]: e.target.value })}
                       />
                     </label>
@@ -452,7 +452,7 @@ function CountBox({ order: o }: { order: TransferOrder }) {
                     aria-label={t('detail.goodOf', { item })}
                     style={{ width: 100 }}
                     disabled={waiting}
-                    value={r.own.good ?? r.good}
+                    value={r.own.good ?? num(r.cap)}
                     onChange={(e) => set(r.line, { good: e.target.value })}
                   />
                 </td>
@@ -461,7 +461,7 @@ function CountBox({ order: o }: { order: TransferOrder }) {
                     aria-label={t('detail.damagedOf', { item })}
                     style={{ width: 100 }}
                     disabled={waiting}
-                    value={r.own.damaged ?? r.damaged}
+                    value={r.own.damaged ?? num(0)}
                     onChange={(e) => set(r.line, { damaged: e.target.value })}
                   />
                 </td>

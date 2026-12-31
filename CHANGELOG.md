@@ -10,6 +10,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - Unused items that came back before 13.7 become free stock when a physical count finds them and it is approved (CO-253).
 - The AEN/SAEN, DEN or CE writes the transfer request of a store that is not live yet; before, nobody could (CO-254). A live store still asks for itself.
 - An Excel import of opening stock no longer goes around the approvals of a store (BUG-218).
+- "Items ready" also takes stock that came in after the approval; before, the keeper had to wait for a job (BUG-222).
 - Quantities typed in Bangla digits count on the arrival of a transfer, the physical count and stock in; before, a short arrival could not be entered that way (BUG-221).
 - The approvals name the sender in Bangla on the Bangla page, and the physical count shows Bangla digits (BUG-219, BUG-220).
 - The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
