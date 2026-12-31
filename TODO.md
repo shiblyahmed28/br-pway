@@ -145,6 +145,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | open |
 | CO-258 | gap | 13.99 | 19.3 | After an update the roles get new rights only when somebody runs `br_sync_roles` by hand. When it is forgotten people silently miss rights: on the demo here the CE could not order transfers from 13.6 on | the update command does it itself, or the health check reports missing rights, with a test | open |
 | CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
+| CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | open |
+| CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
