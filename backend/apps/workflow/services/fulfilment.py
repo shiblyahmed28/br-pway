@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from apps.inventory import selectors as inventory
-from apps.inventory.services import reservations
+from apps.inventory.services import door, reservations
 from apps.inventory.services.posting import (
     Identification,
     PostingLine,
@@ -151,6 +151,11 @@ def _hold(actor: User | None, organization: Organization, requisition: Requisiti
     return sum((x.qty for x in holds), ZERO)
 
 
+def hold_free(actor: User | None, organization: Organization, requisition: Requisition) -> Decimal:
+    """Hold now what is still owed and has become free, without waiting for the job (the caller holds its lock)."""
+    return _hold(actor, organization, requisition)
+
+
 def _release(actor: User | None, organization: Organization, requisition: Requisition) -> None:
     reservations.release_for(actor, organization, SOURCE_DOC_TYPE, requisition.pk)
 
@@ -195,6 +200,7 @@ def _locked(actor: User, organization: Organization, pk: uuid.UUID) -> Requisiti
         raise PermissionDeniedError()
     if not scope.includes_warehouse(requisition.warehouse_id):
         raise NotFoundError()
+    door.check([requisition.warehouse_id])
     return requisition
 
 
@@ -529,6 +535,7 @@ def choose_slot(actor: User, organization: Organization, pk: uuid.UUID, slot_id:
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.requester_id != actor.pk:
         _locked(actor, organization, pk)
+    door.check([requisition.warehouse_id])
     if requisition.state not in OPEN:
         raise InvalidState()
     slot = (

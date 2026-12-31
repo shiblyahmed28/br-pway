@@ -51,11 +51,15 @@ const LINE = {
   approved: 20,
   issued: 0,
   returned: 0,
+  can_return: 0,
   ft_in: false,
   free: 12,
   short: true,
   entitlement: [],
 };
+function status(key: string, state: string, more: object = {}) {
+  return { key, state, result: '', at: null, by_bn: '', by_en: '', reason: '', ...more };
+}
 const DOC = {
   ...ROW,
   state: 'PENDING_APPROVAL',
@@ -63,7 +67,6 @@ const DOC = {
   lines: [LINE],
   issues: [],
   returns: [],
-  return_requests: [],
   office_phone: '01700-000000',
   work: {
     work_type_bn: 'রুটিন',
@@ -76,7 +79,13 @@ const DOC = {
   collector: null,
   purpose: '',
   decision_comment: '',
-  timeline: [{ at: '2026-12-25T03:00:00Z', action: 'submitted' }],
+  split: [],
+  status: [
+    status('sent', 'done', { at: '2026-12-25T03:00:00Z', by_en: 'Abdul Karim' }),
+    status('incharge', 'now'),
+    status('ready', 'next'),
+    status('issued', 'next'),
+  ],
 };
 
 function phone(path: string, type: string, permissions: string[], more: object = {}) {
@@ -115,7 +124,6 @@ function phone(path: string, type: string, permissions: string[], more: object =
     http.get('*/api/v1/br/approvals/inbox/', () =>
       HttpResponse.json({ ...none, counts: { requisition: 1 } }),
     ),
-    http.get('*/api/v1/br/return-requests/', () => HttpResponse.json(none)),
     http.get('*/api/v1/br/m/home/', () =>
       HttpResponse.json({
         person: {
@@ -154,6 +162,27 @@ function phone(path: string, type: string, permissions: string[], more: object =
       }),
     ),
     http.get('*/api/v1/br/requisitions/r1/', () => HttpResponse.json(doc)),
+    http.post('*/api/v1/br/limits/check/', async ({ request }) => {
+      const said = (await request.json()) as { person: string; lines: { qty: string }[] };
+      return HttpResponse.json(
+        said.lines.map((l) => ({
+          item: 'i1',
+          asked: l.qty,
+          used: '4',
+          left: '1',
+          over: Number(l.qty) > 1,
+          why: Number(l.qty) > 1 ? ['month'] : [],
+          rule: {
+            by: 'post',
+            post: 'MATE',
+            of: 'item',
+            every_store: true,
+            per_issue: null,
+            per_month: '5',
+          },
+        })),
+      );
+    }),
     http.post('*/api/v1/br/requisitions/', async ({ request }) => {
       await keep(request);
       return HttpResponse.json(doc, { status: 201 });
@@ -195,8 +224,12 @@ test('a request is picked, described with chips and sent for approval', async ()
   expect(await screen.findByText(/Low stock/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add Fish plate' }));
   await user.click(screen.getByRole('button', { name: 'More Fish plate' }));
+  expect(await screen.findByTestId('limit')).toHaveTextContent(
+    'Limit of the post: 5 per month · drawn this month 4 · can be issued now 1',
+  );
   await user.click(screen.getByRole('button', { name: /Items chosen: 1/ }));
   await user.click(await screen.findByRole('button', { name: 'Routine' }));
+  expect(await screen.findByText(/Above your limit/)).toBeInTheDocument(); // it is sent all the same
   await user.click(screen.getByRole('button', { name: 'Up' }));
   await user.type(screen.getByLabelText('Km from'), '299/4');
   await user.click(screen.getByRole('button', { name: 'Send request' }));
@@ -238,6 +271,39 @@ test('the store approves less than was asked', async () => {
     url: '/api/v1/br/requisitions/r1/approve/',
     body: { quantities: { 1: '12' }, comment: '' },
   });
+});
+
+test('an approver sees what the one before agreed to, and cuts a line to the limit', async () => {
+  const user = userEvent.setup();
+  const answer = {
+    id: 'a1',
+    type: 'requisition',
+    document_id: 'r1',
+    facts: [],
+    lines: [],
+    papers: [],
+  };
+  server.use(http.get('*/api/v1/br/approvals/a1/', () => HttpResponse.json(answer)));
+  const limit = {
+    item: 'i1',
+    asked: '15',
+    used: '0',
+    left: '5',
+    over: true,
+    why: ['issue'],
+    rule: {
+      by: 'post',
+      post: 'MATE',
+      of: 'item',
+      every_store: false,
+      per_issue: '5',
+      per_month: null,
+    },
+  };
+  phone('/m/approve/a1', 'INCHARGE', REQ, { lines: [{ ...LINE, approved: 15, limit }] });
+  expect(await screen.findByRole('textbox', { name: 'Fish plate' })).toHaveValue('15');
+  await user.click(screen.getByRole('button', { name: 'Cut to 5' }));
+  expect(screen.getByRole('textbox', { name: 'Fish plate' })).toHaveValue('5');
 });
 
 test('the store and the officer get their own home and menu', async () => {
@@ -293,21 +359,27 @@ test('who only follows a request cannot withdraw it', async () => {
   expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
 });
 
-test('a part that was collected is not the end of the request', async () => {
+test('a part that was issued is not the end of the request', async () => {
   phone('/m/requests/r1', 'MOBILE', REQ, {
     state: 'PARTIALLY_ISSUED',
     handing: 'COLLECTED',
-    issues: [
-      {
-        id: 'x',
-        challan_no: 'CH-1',
-        ready_at: '2026-12-25T04:00:00Z',
-        collected_at: '2026-12-25T05:00:00Z',
-        reversed: false,
-      },
+    issues: [{ id: 'x', challan_no: 'CH-1', reversed: false }],
+    status: [
+      status('sent', 'done'),
+      status('incharge', 'done', { result: 'approved', by_en: 'Kamal', reason: 'Less for now' }),
+      status('ready', 'now'),
+      status('issued', 'part', { challan_no: 'CH-1' }),
     ],
+    split: [{ id: 'r2', number: 'REQ/0002', state: 'PENDING_APPROVAL' }],
   });
-  expect(await screen.findByText(/the rest is being prepared/)).toBeInTheDocument();
+  expect(await screen.findByText('A part was issued, the rest follows')).toBeInTheDocument();
+  expect(screen.getByText('The store is preparing the items')).toBeInTheDocument();
+  expect(screen.getByText('Kamal · Less for now')).toBeInTheDocument();
+  expect(screen.getByText('CH-1')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'The other items are in REQ/0002' })).toHaveAttribute(
+    'href',
+    '/m/requests/r2',
+  );
 });
 
 test('sending again after a lost answer keeps the key, so nothing is doubled', async () => {
@@ -429,7 +501,8 @@ test('a paper shows from which stock to which', async () => {
         type_name_en: 'Change of category',
         number: 'M-1',
         document_id: 'd2',
-        requester: 'Keeper',
+        requester_bn: 'কিপার',
+        requester_en: 'Keeper',
         facts: [],
         papers: [],
         lines: [
@@ -487,42 +560,41 @@ test('unused items are asked back from the phone', async () => {
   });
 });
 
-test('the store takes returned items in, or says why not', async () => {
+test('a return that was sent back is corrected on the phone', async () => {
   const user = userEvent.setup();
-  phone('/m', 'INCHARGE', [...REQ, 'br.store.receive']);
+  phone('/m/return', 'MOBILE', REQ);
   const sent: unknown[] = [];
+  const paper = {
+    id: 'b1',
+    stage: 'SENT_BACK',
+    note: 'only 3 came',
+    number: 'REQ/0001',
+    item_name_bn: 'ফিস প্লেট',
+    item_name_en: 'Fish plate',
+    uom: 'NOS',
+    qty: '5',
+    mine: true,
+  };
   server.use(
-    http.get('*/api/v1/br/return-requests/', () =>
+    http.get('*/api/v1/br/m/returnable/', () =>
       HttpResponse.json({
-        count: 1,
-        next: null,
-        previous: null,
-        results: [
-          {
-            id: 'b1',
-            number: 'REQ/0001',
-            line_no: 1,
-            item_name_bn: 'ফিস প্লেট',
-            item_name_en: 'Fish plate',
-            uom: 'NOS',
-            qty: '5',
-            reason: 'left over',
-            state: 'WAITING',
-          },
-        ],
+        results: [],
+        asked: [paper, { ...paper, id: 'b2', stage: 'POSTED', note: '' }],
       }),
     ),
-    http.post('*/api/v1/br/return-requests/b1/accept/', async ({ request }) => {
+    http.post('*/api/v1/br/returns/b1/submit/', async ({ request }) => {
       sent.push(await request.json());
-      return HttpResponse.json({});
+      return HttpResponse.json({ ...paper, stage: 'WAITING' });
     }),
   );
-  await user.click(await screen.findByRole('button', { name: /Open Fish plate/ }));
-  expect(screen.getByRole('button', { name: 'Take into stock' })).toBeDisabled(); // needs a condition
-  expect(screen.getByRole('button', { name: 'Do not take' })).toBeDisabled(); // needs a reason
-  await user.click(screen.getByRole('button', { name: 'S/H' }));
-  await user.click(screen.getByRole('button', { name: 'Take into stock' }));
-  await waitFor(() => expect(sent).toEqual([{ grade: 'SH' }]));
+  expect(await screen.findByText(/sent back for correction — only 3 came/)).toBeInTheDocument();
+  expect(screen.getByText(/taken into stock/)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Take back' })).toHaveLength(1); // not a posted one
+  const amount = screen.getByLabelText('Quantity to return Fish plate');
+  await user.clear(amount);
+  await user.type(amount, '3');
+  await user.click(screen.getByRole('button', { name: 'Send again' }));
+  await waitFor(() => expect(sent).toEqual([{ qty: '3' }]));
 });
 
 test('a tap on a message marks it read at once and opens its request', async () => {
@@ -576,14 +648,13 @@ test('a code that could not be sent does not hold the stock twice', async () => 
         gangs: [],
         employees: [person],
         work_types: [{ id: 'w1', code: 'R', name_bn: 'রুটিন', name_en: 'Routine' }],
-        needs_incharge: false,
+        approval: 'above_limit',
+        in_charge: false,
         otp_required: true,
       }),
     ),
     http.get('*/api/v1/br/direct-out/stock/', () =>
-      HttpResponse.json([
-        { ...ITEM, stock: [{ pool: 'IMP', grade: 'NEW', available: '9' }], limits: [] },
-      ]),
+      HttpResponse.json([{ ...ITEM, stock: [{ pool: 'IMP', grade: 'NEW', available: '9' }] }]),
     ),
     http.post('*/api/v1/br/direct-out/', () => {
       calls.push('make');
@@ -595,7 +666,7 @@ test('a code that could not be sent does not hold the stock twice', async () => 
       return sms
         ? HttpResponse.json({
             otp_required: true,
-            challenges: { issuer: { challenge_id: 'c', channel: 'sms', masked_target: '***' } },
+            challenges: { incharge: { challenge_id: 'c', channel: 'sms', masked_target: '***' } },
           })
         : HttpResponse.json({}, { status: 503 });
     }),

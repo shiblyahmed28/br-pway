@@ -10,7 +10,7 @@ from __future__ import annotations
 import calendar
 import logging
 import uuid
-from datetime import date, datetime, time
+from datetime import date
 from typing import Any
 
 from django.db import transaction
@@ -23,12 +23,13 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Office, OfficeStatus
-from apps.br_store import chains
+from apps.br_store import rulebook
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
+from core.common.digits import MONTHS_BN
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
@@ -41,7 +42,6 @@ logger = logging.getLogger(__name__)
 TYPE = "br_return_reopen"
 CHECK, SUBMIT, VIEW = "br.return.check", "br.return.submit", "br.reports.view"
 REF = "br_reports.return"
-MONTHS_BN = ("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর")  # fmt: skip
 
 
 def month_label(year: int, month: int, lang: str = "bn") -> str:
@@ -216,11 +216,10 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
         )
     # one of a later month does not touch this one: a working store always has something waiting today (D-BR-101)
     after = date(ret.year + ret.month // 12, ret.month % 12 + 1, 1)
-    midnight = datetime.combine(after, time(), tzinfo=lock.DHAKA)
     waiting = (
         BrIssueInfo.objects.filter(
             office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY),
-            created_at__lt=midnight,
+            real_date__lt=after,
         ).count()
         + BrReceiptInfo.objects.filter(
             office=ret.office, stage=ReceiptStage.WAITING_INCHARGE, received_on__lt=after
@@ -349,10 +348,6 @@ def remind(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRet
 
 
 # ---------------------------------------------------------------- re-open (core approval engine)
-def _chain(organization: Organization) -> list[str]:
-    return [c.strip() for c in str(_setting(organization, "br.chain.return_reopen")).split(",") if c.strip()]
-
-
 @transaction.atomic
 def request_reopen(actor: User, organization: Organization, pk: uuid.UUID, reason: str) -> MonthlyReturn:
     ret = _own(actor, organization, pk, SUBMIT)
@@ -360,10 +355,10 @@ def request_reopen(actor: User, organization: Organization, pk: uuid.UUID, reaso
         raise InvalidState()
     if not reason.strip():
         raise _invalid("reason", "Say why the return must be opened.", "কেন খুলতে হবে তা লিখুন।", "required")
-    ret.status, ret.reopen_reason = ReturnStatus.REOPEN_REQUESTED, reason.strip()[:300]
+    ret.status, ret.reopen_reason, ret.updated_by = ReturnStatus.REOPEN_REQUESTED, reason.strip()[:300], actor
     ret.save()
-    chains.ensure_workflow(actor, organization, TYPE, ret.office, _chain(organization), "রিটার্ন পুনরায় খোলা")
-    instance = engine.submit(actor, organization, TYPE, ret.pk)
+    instance = rulebook.ask(actor, organization, "return_reopen", ret.office, ret.pk, written_by=_writers(ret))
+    assert instance is not None  # a month is never opened without an answer
     _record(actor, "reopen_requested", ret, reason=ret.reopen_reason)
     if instance.status == InstanceStatus.PENDING:
         emit("br.return.reopen_requested", office=ret.office, actor=actor, ref=(REF, str(ret.pk)),
@@ -392,6 +387,11 @@ def answer(actor: User, organization: Organization, pk: uuid.UUID, action: str, 
     return MonthlyReturn.objects.select_related("office").get(pk=pk)
 
 
+def _writers(ret: MonthlyReturn) -> frozenset[uuid.UUID]:
+    """Who sent the month and who asks to open it again."""
+    return rulebook.writers(ret.submitted_by_id, ret.updated_by_id)
+
+
 def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.DocumentInfo | None:
     ret = (
         MonthlyReturn.objects.filter(organization=organization, pk=pk)
@@ -404,8 +404,8 @@ def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.Docume
     return workflow_registry.DocumentInfo(
         number=f"RET-{ret.office.display_code}-{ret.year}-{ret.month:02d}", title=f"B.R.E/1730 {ret.office.display_code} {ret.year}-{ret.month:02d}",
         version=ret.reopen_count + 1, open_for_approval=ret.status == ReturnStatus.REOPEN_REQUESTED,
-        warehouse_id=ret.office.warehouse_id, requester_id=ret.submitted_by_id,  # type: ignore[arg-type]
-        authors=frozenset({ret.submitted_by_id} if ret.submitted_by_id else ()),
+        warehouse_id=ret.office.warehouse_id, requester_id=ret.updated_by_id,  # type: ignore[arg-type]
+        authors=_writers(ret),
     )  # fmt: skip
 
 

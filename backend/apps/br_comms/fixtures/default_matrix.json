@@ -1,5 +1,17 @@
 {
+ "br.approval.den_may_act": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
  "br.approval.next_step": {
+  "APPROVER": [
+   "IN_APP",
+   "EMAIL"
+  ]
+ },
+ "br.approval.reminder": {
   "APPROVER": [
    "IN_APP",
    "EMAIL"
@@ -22,6 +34,16 @@
    "IN_APP",
    "EMAIL",
    "SMS"
+  ]
+ },
+ "br.direct_out.code_sent": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.direct_out.denied": {
+  "SUBJECT": [
+   "IN_APP"
   ]
  },
  "br.direct_out.posted": {
@@ -101,6 +123,21 @@
   "ADMIN": [
    "IN_APP",
    "EMAIL"
+  ]
+ },
+ "br.paper.approved": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.paper.rejected": {
+  "SUBJECT": [
+   "IN_APP"
+  ]
+ },
+ "br.paper.sent_back": {
+  "SUBJECT": [
+   "IN_APP"
   ]
  },
  "br.pr.approved": {
@@ -301,8 +338,12 @@
    "IN_APP"
   ]
  },
- "br.transfer.dispatch_waiting": {
-  "APPROVER": [
+ "br.stock_out.daily": {
+  "OFFICE_POST:AEN": [
+   "IN_APP",
+   "EMAIL"
+  ],
+  "OFFICE_POST:SAEN": [
    "IN_APP",
    "EMAIL"
   ]

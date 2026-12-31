@@ -1,7 +1,7 @@
 {
   "title": "Purchase requisition",
-  "subtitle": "Ask for items to be bought; it goes up the chain, then waits for supply",
-  "new": "New requisition",
+  "subtitle": "An item below its reorder level comes on the list by itself",
+  "new": "Ask for other items",
   "list": {
     "none": "No purchase requisitions.",
     "no": "Number",
@@ -10,7 +10,9 @@
     "total": "Estimate",
     "status": "Status",
     "received": "Received",
-    "open": "Open"
+    "open": "Open",
+    "title": "Earlier requisitions",
+    "waits": "Where it is"
   },
   "status": {
     "DRAFT": "Draft",
@@ -59,18 +61,6 @@
     "waiting": "Waiting for approval",
     "edit": "Edit"
   },
-  "event": {
-    "created": "Written",
-    "updated": "Changed",
-    "submitted": "Sent for approval",
-    "approved": "Approved",
-    "sent_back": "Sent back",
-    "rejected": "Rejected",
-    "partly_received": "Partly received",
-    "closed": "Closed",
-    "stopped": "Stopped",
-    "cancelled": "Cancelled"
-  },
   "in": {
     "pick": "Choose the requisition",
     "remaining": "{{item}}: {{n}} still to come"
@@ -81,5 +71,63 @@
     "CON": "Consumable Stock",
     "PET": "Petty Stock",
     "RLF": "Relief Train Stock"
+  },
+  "low": {
+    "title": "Items to buy",
+    "none": "No item is below its reorder level.",
+    "item": "Item",
+    "stock": "In stock",
+    "level": "Reorder level",
+    "use": "Used a month",
+    "asked": "Asked already",
+    "want": "Ask for",
+    "rate": "Rate",
+    "why": "Why buy these",
+    "send": "Send to AEN/SAEN",
+    "sent": "The purchase requisition went to the AEN/SAEN.",
+    "how": "Ask for = three months of use + reorder level − stock − asked already. Empty the box to leave an item out.",
+    "other": "For items that are not on this list."
+  },
+  "rate": {
+    "none": "No rate",
+    "missing": "No rate: {{n}} item(s)",
+    "toCe": "{{n}} item(s) have no rate, so the CE decides too, after the DEN."
+  },
+  "step": {
+    "days": "{{n}} day(s)",
+    "sent": {
+      "done": "Sent"
+    },
+    "sub_division": {
+      "done": "AEN/SAEN approved",
+      "now": "Waits for the AEN/SAEN",
+      "next": "Next: AEN/SAEN",
+      "stopped": "AEN/SAEN sent it back or refused"
+    },
+    "division": {
+      "done": "DEN approved",
+      "now": "Waits for the DEN",
+      "next": "Next: DEN",
+      "stopped": "DEN sent it back or refused"
+    },
+    "zone": {
+      "done": "CE approved",
+      "now": "Waits for the CE",
+      "next": "Next: CE",
+      "stopped": "CE sent it back or refused"
+    },
+    "supply": {
+      "done": "Everything came",
+      "now": "Waits for supply",
+      "part": "Partly received, waits for the rest",
+      "next": "Next: supply",
+      "stopped": "Stopped"
+    },
+    "office_in_charge": {
+      "done": "SSAE approved",
+      "now": "Waits for the SSAE",
+      "next": "Next: SSAE",
+      "stopped": "SSAE sent it back or refused"
+    }
   }
 }

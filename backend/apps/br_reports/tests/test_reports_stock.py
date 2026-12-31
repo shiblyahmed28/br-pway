@@ -43,7 +43,6 @@ def test_current_stock_totals_match_the_stock_view(org, w):  # noqa: F811
 
 
 def test_the_register_balances_and_splits_receipts_and_issues(org, w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -94,7 +93,7 @@ def test_only_stock_leaving_makes_it_live_a_receipt_does_not(org, w):  # noqa: F
     with connection.cursor() as cur:  # the ledger refuses updates through the ORM's guard; age it at the table
         cur.execute("SET CONSTRAINTS ALL IMMEDIATE")  # run the pending checks first, or ALTER TABLE is refused
         cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
-        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s", [old])
+        cur.execute("UPDATE inventory_inventorymovement SET counts_on = %s", [old])
         cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
         cur.execute("SET CONSTRAINTS ALL DEFERRED")
     (row,) = table(w.keeper, org, "dead_stock").rows
@@ -157,7 +156,6 @@ def test_another_store_sees_none_of_this_stores_figures(org, lab):  # noqa: F811
 
 
 def test_every_report_downloads_in_the_three_formats(org, w):  # noqa: F811
-    w.incharge_off()
     for code in CODES:
         pdf = send(w.sk, "get", f"/reports/{code}/?fmt=pdf")
         assert pdf["Content-Type"] == "application/pdf" and pdf.content.startswith(b"%PDF")
@@ -204,11 +202,9 @@ def test_quantity_totals_are_dropped_when_the_rows_count_in_more_than_one_unit(o
 
 def test_a_pool_move_has_its_own_register_columns(org, w):  # noqa: F811
     """6.4 / D-BR-079: a move inside the store is not mixed with transfers and count adjustments."""
-    from apps.br_store import services
-    from apps.br_store.tests.test_move import move
+    from apps.br_store.tests.test_move import moved
 
-    services.save_override(w.admin, org, w.store.office, "pool_move", incharge=False, inspection=None)
-    assert move(w, "100").status_code == 201
+    moved(w, n="100")
     rows = {r["pool"]: r for r in table(w.keeper, org, "stock_register").rows}
     assert rows["IMP"]["pool_out"] == rows["SAR"]["pool_in"] == D(100)
     assert rows["IMP"]["out_other"] == rows["SAR"]["in_other"] == 0

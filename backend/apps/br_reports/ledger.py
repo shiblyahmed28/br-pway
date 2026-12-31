@@ -11,14 +11,16 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.br_store.models import ReceiptKind
-from apps.inventory.models import InventoryMovement
+from apps.inventory import selectors as inventory
+from apps.inventory.models import StockGrade, StockPool
 from apps.masterdata import selectors as masterdata_selectors
+from apps.masterdata.models import Item
 from core.accounts.models import User
 from core.organizations.models import Organization
 
@@ -78,9 +80,7 @@ def day_start(value: date, end: bool = False) -> datetime:
 
 
 def ledger(offices: list[Office], params: Params) -> Any:
-    qs = InventoryMovement.objects.filter(warehouse_id__in=[o.warehouse_id for o in offices]).exclude(
-        Q(status__code="IN_TRANSIT") | Q(location__system_type="IN_TRANSIT") | Q(txn__txn_type="STATUS_CHANGE")
-    )
+    qs = inventory.store_ledger([o.warehouse_id for o in offices])
     if params.pool:
         qs = qs.filter(pool__code=params.pool.upper())
     if params.grade:
@@ -144,9 +144,9 @@ def lines(
     offices = {o.warehouse_id: o for o in stores(user, organization, params, perm)}
     moves = list(
         ledger(list(offices.values()), params)
-        .filter(posted_at__gte=day_start(first), posted_at__lt=day_start(last, True))
+        .filter(counts_on__gte=first, counts_on__lte=last)
         .select_related("txn", "item__base_uom", "pool", "grade")
-        .order_by("posted_at", "txn__number", "item__code")
+        .order_by("counts_on", "posted_at", "txn__number", "item__code")
     )
     papers = _Papers([m.txn for m in moves])
     ft = set(masterdata_selectors.ft_in_unit_codes(organization))
@@ -165,7 +165,7 @@ def lines(
         ref, party, party_id, work, voucher = _party(papers, head.txn, net)
         out.append(
             Line(
-                at=head.posted_at, day=head.posted_at.astimezone(DHAKA).date(), office=offices[head.warehouse_id], txn_number=head.txn.number,
+                at=head.posted_at, day=head.counts_on, office=offices[head.warehouse_id], txn_number=head.txn.number,
                 category=kind, ref=ref, party=party, party_id=party_id, work=work, voucher=voucher, item_code=head.item.code,
                 item_name=head.item.name_bn or head.item.name_en, uom=head.item.base_uom.code, ft_in=head.item.base_uom.code in ft,
                 pool=head.pool.code, grade=head.grade.code, qty=net, value=sum((m.value_delta for m in group), ZERO),
@@ -179,12 +179,14 @@ def _running(out: list[Line], offices: dict[Any, Office], first: date, params: P
     """The balance after each line, per office + item + pool + grade (core's `balance_after` is the balance of one
     location/status/lot row, which is not what a store keeper reads): what was there before the period plus the lines
     so far."""
-    keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
     before: dict[tuple[str, str, str, str], Decimal] = defaultdict(lambda: ZERO)
-    qs = ledger(list(offices.values()), params).filter(posted_at__lt=day_start(first))
-    for r in qs.values(*keys, "item__code", "pool__code", "grade__code").annotate(q=Sum("qty_delta")):
-        code = (offices[r["warehouse_id"]].key, r["item__code"], r["pool__code"], r["grade__code"])
-        before[code] += r["q"]
+    held = inventory.balances_on(ledger(list(offices.values()), params), first - timedelta(days=1))
+    items = dict(Item.objects.filter(pk__in={k[1] for k in held}).values_list("pk", "code"))
+    pools, grades = dict(StockPool.objects.values_list("pk", "code")), dict(
+        StockGrade.objects.values_list("pk", "code")
+    )
+    for (warehouse, item, pool, grade), qty in held.items():
+        before[(offices[warehouse].key, items[item], pools[pool], grades[grade])] += qty
     for ln in out:
         key = (ln.office.key, ln.item_code, ln.pool, ln.grade)
         before[key] += ln.qty

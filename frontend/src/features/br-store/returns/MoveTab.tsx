@@ -1,108 +1,97 @@
-import { App as AntApp, Button, Input, Select } from 'antd';
+import { App as AntApp, Button, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { useMoveList, usePoolMove } from '@/api/brMove';
+import { useCancelMove, useMoveList, useSendMove, type MoveRow } from '@/api/brMove';
 import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
-import { ItemSelect } from './ItemSelect';
+import { PaperLines, isFilled, paperLine } from './PaperLines';
+import { ReversalButton } from './ReversalButton';
+import { RowLines } from './RowLines';
 
-const POOLS = ['IMP', 'SAR', 'CON', 'PET', 'RLF'];
-const GRADES = ['NEW', 'SH', 'US'];
-
-/** Pool move: stock of this store from one category to another, with a challan number. */
+/** Category move: stock of this store from one category to another, one or more items under one number. */
 export function MoveTab({ office }: { office: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
   const [params] = useSearchParams(); // filled in from a row of current stock
   const list = useMoveList();
-  const send = usePoolMove();
-  const [item, setItem] = useState<string | undefined>(params.get('item') ?? undefined);
-  const [grade, setGrade] = useState(params.get('grade') ?? 'NEW');
-  const [toGrade, setToGrade] = useState('');
-  const [from, setFrom] = useState(params.get('pool') ?? 'IMP');
-  const [to, setTo] = useState(params.get('pool') === 'SAR' ? 'IMP' : 'SAR');
-  const [qty, setQty] = useState('');
+  const send = useSendMove();
+  const cancel = useCancelMove();
+  const [fixing, setFixing] = useState<string>(); // the move that was sent back and is in the form now
+  const [lines, setLines] = useState(() => [
+    paperLine({
+      item: params.get('item') ?? undefined,
+      code: params.get('code') ?? '',
+      pool: params.get('pool') ?? 'IMP',
+      grade: params.get('grade') ?? 'NEW',
+      to_pool: params.get('pool') === 'SAR' ? 'IMP' : 'SAR',
+    }),
+  ]);
   const [reason, setReason] = useState('');
-  const bn = i18n.language === 'bn';
+  const reset = () => {
+    setFixing(undefined);
+    setLines([paperLine()]);
+    setReason('');
+  };
   const submit = async () => {
-    if (!item) return;
+    const body = {
+      office,
+      lines: lines.map((l) => ({
+        item: l.item ?? '',
+        grade: l.grade,
+        from_pool: l.pool,
+        to_pool: l.to_pool,
+        to_grade: l.to_grade || undefined,
+        qty: l.qty,
+      })),
+      reason,
+    };
     try {
-      const made = await send.mutateAsync({
-        office,
-        item,
-        grade,
-        from_pool: from,
-        to_pool: to,
-        to_grade: toGrade || undefined,
-        qty,
-        reason,
-      });
-      setQty('');
-      setReason('');
-      void message.success(made.stage === 'POSTED' ? t('ret.mv.done') : t('ret.mv.waiting'));
+      await send.mutateAsync({ id: fixing, body });
+      reset();
+      void message.success(t('ret.mv.waiting'));
     } catch (error) {
       void message.error(errorText(error));
     }
   };
-  const pools = POOLS.map((p) => ({ value: p, label: t(`pool.${p}`) }));
+  const correct = (r: MoveRow) => {
+    setFixing(r.id);
+    setLines(
+      r.lines.map((l) =>
+        paperLine({
+          item: l.item,
+          code: l.item_code,
+          pool: l.pool,
+          grade: l.grade,
+          qty: String(Number(l.qty)),
+          to_pool: l.to_pool || l.pool,
+          to_grade: l.to_grade !== l.grade ? l.to_grade : '',
+        }),
+      ),
+    );
+    setReason(r.reason);
+  };
+  const drop = async (id: string) => {
+    try {
+      await cancel.mutateAsync(id);
+      if (fixing === id) reset();
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
   return (
     <div>
       <section className="br-out-card">
         <h2>{t('ret.mv.title')}</h2>
         <p className="br-out-hint">{t('ret.mv.hint')}</p>
+        <PaperLines office={office} lines={lines} onChange={setLines} moves />
         <div className="br-out-grid">
-          <label className="br-out-field">
-            <span>{t('ret.mv.item')}</span>
-            <ItemSelect
-              office={office}
-              label={t('ret.mv.item')}
-              value={item}
-              onChange={setItem}
-              code={params.get('code') ?? ''}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.mv.grade')}</span>
-            <Select
-              aria-label={t('ret.mv.grade')}
-              value={grade}
-              onChange={setGrade}
-              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.mv.from')}</span>
-            <Select aria-label={t('ret.mv.from')} value={from} onChange={setFrom} options={pools} />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.mv.to')}</span>
-            <Select aria-label={t('ret.mv.to')} value={to} onChange={setTo} options={pools} />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.mv.toGrade')}</span>
-            <Select
-              allowClear
-              aria-label={t('ret.mv.toGrade')}
-              value={toGrade || undefined}
-              placeholder={t('ret.mv.sameGrade')}
-              onChange={(v) => setToGrade(v ?? '')}
-              options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-            />
-          </label>
-          <label className="br-out-field">
-            <span>{t('ret.mv.qty')}</span>
-            <Input
-              aria-label={t('ret.mv.qty')}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-            />
-          </label>
           <label className="br-out-field grow">
             <span>{t('ret.mv.reason')}</span>
             <Input
               aria-label={t('ret.mv.reason')}
+              maxLength={300}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -111,12 +100,13 @@ export function MoveTab({ office }: { office: string }) {
         <div className="br-out-actions">
           <Button
             type="primary"
-            disabled={!item || !qty || !reason}
+            disabled={!lines.every(isFilled) || !reason.trim()}
             loading={send.isPending}
             onClick={() => void submit()}
           >
-            {t('ret.mv.submit')}
+            {t(fixing ? 'ret.again' : 'ret.mv.submit')}
           </Button>
+          {fixing && <Button onClick={reset}>{t('ret.notNow')}</Button>}
         </div>
       </section>
       <section className="br-out-card">
@@ -125,11 +115,35 @@ export function MoveTab({ office }: { office: string }) {
           <tbody>
             {list.data?.results.map((r) => (
               <tr key={r.id}>
-                <td>{`${r.item_code} · ${bn ? r.item_name_bn : r.item_name_en}`}</td>
-                <td>{`${r.pool} → ${r.to_pool ?? ''}`}</td>
-                <td className="num">{localizeDigits(Number(r.qty), i18n.language)}</td>
+                <td>
+                  <RowLines lines={r.lines} />
+                  <div className="br-out-hint">{r.reason}</div>
+                </td>
                 <td>{r.challan_no ? localizeDigits(r.challan_no, i18n.language) : ''}</td>
-                <td>{t(`ret.mv.stage.${r.stage}`)}</td>
+                <td>
+                  {t(`ret.mv.stage.${r.stage}`)}
+                  {r.note && <div className="br-out-hint">{t('ret.note', { note: r.note })}</div>}
+                </td>
+                <td>
+                  {r.stage === 'SENT_BACK' && r.mine && (
+                    <Button size="small" onClick={() => correct(r)}>
+                      {t('ret.correct')}
+                    </Button>
+                  )}
+                  {['WAITING_INCHARGE', 'SENT_BACK'].includes(r.stage) && r.mine && (
+                    <Button size="small" onClick={() => void drop(r.id)}>
+                      {t('ret.mv.cancel')}
+                    </Button>
+                  )}
+                  {['POSTED', 'REVERSED'].includes(r.stage) && (
+                    <ReversalButton
+                      kind="category_move"
+                      paper={r.id}
+                      number={r.challan_no ?? ''}
+                      reversal={r.reversal}
+                    />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

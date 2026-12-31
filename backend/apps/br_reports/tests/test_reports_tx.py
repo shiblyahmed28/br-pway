@@ -42,7 +42,6 @@ def test_every_report_named_in_the_requirements_is_in_the_catalogue():
 
 
 def issue_100(w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -86,7 +85,7 @@ def test_the_ledger_summary_closes_every_row(org, w):  # noqa: F811
 
 def test_a_transfer_shows_in_the_report_and_the_ledgers_of_both_stores(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     rows = table(lab.sk_lkm, org, "transfer_report").rows
     assert rows and rows[0]["qty"] == D(200) and rows[0]["challan"].startswith("CH")
     sent = table(lab.sk_lkm, org, "ledger_summary").rows[0]

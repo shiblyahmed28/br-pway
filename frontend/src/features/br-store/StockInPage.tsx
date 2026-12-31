@@ -9,9 +9,10 @@ import { useInLookup, useReceipt, useReceivableItems, useSendReceipt } from '@/a
 import type { ReceivableItem, ReceiptDoc, ReceiptFull, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
 import { formatNumber } from '@/features/br-common/format';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { isLate, RealDate } from './RealDate';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -72,8 +73,8 @@ const withOwn = <T extends { id: string }>(all: T[], own: T | null | undefined):
   own && !all.some((x) => x.id === own.id) ? [own, ...all] : all;
 
 const value = (l: Line) => {
-  const qty = Number(l.qty);
-  const rate = Number(l.rate);
+  const qty = Number(latinDigits(l.qty));
+  const rate = Number(latinDigits(l.rate));
   return Number.isFinite(qty) && Number.isFinite(rate) && l.qty && l.rate ? qty * rate : null;
 };
 
@@ -137,6 +138,7 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
   const openPr = useOpenPrLines(office);
   const [kind, setKind] = useState<ReceiptKind>(start?.kind ?? 'DIRECT');
   const [receivedOn, setReceivedOn] = useState(start?.received_on ?? todayInDhaka());
+  const [lateReason, setLateReason] = useState(start?.late_reason ?? '');
   const [fromWhom, setFromWhom] = useState(start?.from_whom ?? '');
   const [voucher, setVoucher] = useState(start?.voucher_no ?? '');
   const [prRef, setPrRef] = useState(start?.pr_ref ?? '');
@@ -155,7 +157,9 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
   const data = lookup.data;
   const fixedPool = SOURCED.includes(kind) || kind === 'RECOVERED';
   const grades = kind === 'RECOVERED' ? GRADES.slice(1) : GRADES;
-  const papersNeeded = kind === 'AGAINST_PR' || SOURCED.includes(kind);
+  const papersNeeded = data.paper_kinds.includes(kind);
+  const rateNeeded = data.rate_kinds.includes(kind);
+  const approvers = data.approvers[kind].join('_') || 'nobody';
   const attached = Object.values(files).filter(Boolean) as File[];
   const patch = (key: string, p: Partial<Line>) =>
     setLines((all) => all.map((l) => (l.key === key ? { ...l, ...p } : l)));
@@ -195,10 +199,11 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
   const problem = (): string => {
     if (lines.some((l) => !l.item)) return t('in.errors.item');
     if (lines.some((l) => !l.qty.trim())) return t('in.errors.qty');
-    if (data.rate_required && lines.some((l) => !l.rate.trim())) return t('in.errors.rate');
+    if (rateNeeded && lines.some((l) => !l.rate.trim())) return t('in.errors.rate');
     if (kind === 'AGAINST_PR' && !prRef.trim()) return t('in.errors.pr');
     if (SOURCED.includes(kind) && !batch && !title.trim()) return t('in.errors.source');
     if (kind === 'RECOVERED' && !issue) return t('in.errors.issue');
+    if (isLate(receivedOn, data.late_reason_days) && !lateReason.trim()) return t('late.missing');
     if (papersNeeded && attached.length + (start?.attachments.length ?? 0) === 0)
       return t('in.errors.papers');
     return '';
@@ -215,6 +220,7 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
           kind,
           header: {
             received_on: receivedOn,
+            late_reason: lateReason,
             from_whom: fromWhom,
             voucher_no: voucher,
             ...(kind === 'AGAINST_PR' ? { pr_ref: prRef, pool_reason: poolReason } : {}),
@@ -242,6 +248,8 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
     if (start) return void navigate('/br/in/list');
     setLines([newLine()]);
     setFiles({});
+    setReceivedOn(todayInDhaka());
+    setLateReason('');
     setFromWhom('');
     setVoucher('');
     setPrRef('');
@@ -351,10 +359,16 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
             <span>{t('in.header.voucher')}</span>
             <Input value={voucher} onChange={(e) => setVoucher(e.target.value)} />
           </label>
-          <label className="br-out-field">
-            <span>{t('in.header.receivedOn')}</span>
-            <Input type="date" value={receivedOn} onChange={(e) => setReceivedOn(e.target.value)} />
-          </label>
+          <RealDate
+            label={t('in.header.receivedOn')}
+            value={receivedOn}
+            reason={lateReason}
+            lateDays={data.late_reason_days}
+            onChange={({ day, reason }) => {
+              if (day !== undefined) setReceivedOn(day);
+              if (reason !== undefined) setLateReason(reason);
+            }}
+          />
           <label className="br-out-field">
             <span>{t('in.header.fromWhom')}</span>
             <Input value={fromWhom} onChange={(e) => setFromWhom(e.target.value)} />
@@ -418,7 +432,7 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
             </label>
             <label className="br-out-field">
               <span>
-                {t('in.lines.rate')} {data.rate_required && <b className="br-out-req">*</b>}
+                {t('in.lines.rate')} {rateNeeded && <b className="br-out-req">*</b>}
               </span>
               <Input
                 aria-label={t('in.lines.rate')}
@@ -481,9 +495,7 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
         </div>
         {papersNeeded && <p className="br-out-hint">{t('in.papers.required')}</p>}
         <div className="br-out-actions">
-          <span className="br-out-hint">
-            {data.needs_incharge ? t('in.review.incharge') : t('in.review.direct')}
-          </span>
+          <span className="br-out-hint">{t(`in.review.${approvers}`)}</span>
           <Button type="primary" size="large" loading={send.isPending} onClick={() => void run()}>
             {send.isPending ? t('in.review.sending') : t('in.review.submit')}
           </Button>

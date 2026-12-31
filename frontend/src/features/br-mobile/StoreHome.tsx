@@ -8,7 +8,6 @@ import { ReturnBanner } from '@/features/br-dash/cards';
 import { registerBrDashStrings } from '@/features/br-dash/i18n';
 import '@/features/br-dash/br-dash.css';
 import { Head, ListState } from './parts';
-import { ReturnRequests } from './ReturnRequests';
 import { WaitingList } from './WaitingList';
 import { useWords } from './words';
 
@@ -63,7 +62,6 @@ export default function StoreHome() {
             <b>{t('scanStock')}</b>
           </Link>
         </nav>
-        {can('br.store.receive') && <ReturnRequests />}
         <h2>{t('approve.waiting')}</h2>
         <WaitingList limit={10} />
       </div>

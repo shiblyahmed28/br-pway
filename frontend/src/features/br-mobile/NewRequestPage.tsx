@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMobileForm, useMobileReq, useSendRequest } from '@/api/brMobile';
 import type { MobileItem, MobileReqDoc } from '@/api/brMobile';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { formatKm, parseKm } from '@/features/br-org/kmNotation';
+import { LimitText } from '@/features/br-store/LimitText';
 import { formatFtIn } from '@/i18n/lengths';
 import { ItemPicker } from './ItemPicker';
 import { MIcon } from './MIcon';
@@ -63,6 +65,12 @@ function Editor({ from }: { from?: MobileReqDoc }) {
   const [collector, setCollector] = useState(from?.collector?.id ?? '');
 
   const lines = Object.values(chosen);
+  const limitOf = useLimitCheck(
+    form.data?.office,
+    'me',
+    lines.map((l) => ({ item: l.item.id, qty: l.qty })),
+    from?.id,
+  );
   const set = (item: Chosen['item'], qty: string) =>
     setChosen((c) => ({ ...c, [item.id]: { item, qty } }));
   const drop = (id: string) =>
@@ -104,6 +112,7 @@ function Editor({ from }: { from?: MobileReqDoc }) {
             </ul>
           )}
           <ItemPicker
+            note={(i) => (chosen[i.id] ? <LimitText check={limitOf({ item: i.id })} /> : null)}
             action={(i) => {
               const have = chosen[i.id];
               if (!have)
@@ -251,6 +260,9 @@ function Editor({ from }: { from?: MobileReqDoc }) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
+            {lines.some((l) => limitOf({ item: l.item.id })?.over) && (
+              <Note>{t('new.overLimit')}</Note>
+            )}
             {!type && <Note>{t('new.pickWork')}</Note>}
             <button
               type="button"

@@ -15,8 +15,9 @@ import {
 import { errorText } from '@/api/errors';
 import { ErrorState, LoadingState } from '@/components/states';
 import { useCan } from '@/auth/useCan';
+import { formatDateTime } from '@/components/datetime';
+import { formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
-import { formatDay } from '@/features/br-common/date';
 import { formatNumber } from '@/features/br-common/format';
 import { BR_PURCHASE_NS, registerBrPurchaseStrings } from './i18n';
 import '../br-store/br-store.css';
@@ -44,7 +45,8 @@ export default function PrDetailPage() {
   if (pr.isError) return <ErrorState title={errorText(pr.error)} />;
   if (!d) return <LoadingState />;
   const bn = i18n.language === 'bn';
-  const num = (v: number | null) => (v === null ? '—' : localizeDigits(v, i18n.language));
+  const qtyOf = (v: number | null, uom: string) =>
+    v === null ? '—' : `${formatQty(String(v), i18n.language, uom)} ${uom}`;
   const money = (v: number | null) =>
     v === null ? '—' : formatNumber(Number(v), i18n.language, 2);
   const run = async (work: Promise<unknown>) => {
@@ -71,6 +73,13 @@ export default function PrDetailPage() {
       <p>
         {d.justification} · {t('detail.total')}: {money(d.est_total)}
       </p>
+      {d.missing_rates > 0 && (
+        <p className="br-pr-norate">
+          {t(['DRAFT', 'IN_APPROVAL'].includes(d.status) ? 'rate.toCe' : 'rate.missing', {
+            n: localizeDigits(d.missing_rates, i18n.language),
+          })}
+        </p>
+      )}
       {d.note && (
         <p className="br-out-hint">
           {t('detail.note')}: {d.note}
@@ -89,7 +98,7 @@ export default function PrDetailPage() {
             <th className="num">{t('detail.approved')}</th>
             <th className="num">{t('detail.received')}</th>
             <th className="num">{t('detail.rate')}</th>
-            <th />
+            {d.can_approve && <th>{t('detail.approveQty')}</th>}
           </tr>
         </thead>
         <tbody>
@@ -99,33 +108,56 @@ export default function PrDetailPage() {
                 {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} (
                 {t(`pool.${l.pool}`, l.pool)})
               </td>
-              <td className="num">{num(l.qty)}</td>
-              <td className="num">{num(l.approved_qty)}</td>
-              <td className="num">{num(l.qty_received)}</td>
-              <td className="num">{num(l.est_rate)}</td>
-              <td>
-                {editing && <PrForm edit={d} onClose={() => setEditing(false)} />}
-                {d.can_approve && (
+              <td className="num">{qtyOf(l.qty, l.uom)}</td>
+              <td className="num">{qtyOf(l.approved_qty, l.uom)}</td>
+              <td className="num">{qtyOf(l.qty_received, l.uom)}</td>
+              <td className="num">
+                {l.est_rate === null ? (
+                  <span className="br-pr-norate">{t('rate.none')}</span>
+                ) : (
+                  money(l.est_rate)
+                )}
+              </td>
+              {d.can_approve && (
+                <td>
                   <Input
                     size="small"
                     aria-label={`${t('detail.approveQty')} ${l.item_code}`}
-                    placeholder={String(l.qty)}
+                    placeholder={localizeDigits(l.approved_qty ?? l.qty, i18n.language)}
                     value={cut[l.line_no] ?? ''}
                     onChange={(e) => setCut({ ...cut, [l.line_no]: e.target.value })}
                   />
-                )}
-              </td>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
       </table>
-      <ol aria-label={t('detail.timeline')}>
-        {d.timeline.map((x, i) => (
-          <li key={i}>
-            {t(`event.${x.action}`, { defaultValue: x.action })} · {formatDay(x.at, i18n.language)}
-          </li>
-        ))}
-      </ol>
+      {editing && <PrForm edit={d} onClose={() => setEditing(false)} />}
+      {d.steps.length > 0 && (
+        <section className="br-out-card">
+          <h2>{t('detail.timeline')}</h2>
+          <ol className="br-req-line" aria-label={t('detail.timeline')}>
+            {d.steps.map((x) => (
+              <li key={x.key} className={x.state}>
+                <b>{t(`step.${x.key}.${x.state}`)}</b>
+                <span>
+                  {[
+                    x.at ? formatDateTime(x.at, i18n.language) : '',
+                    bn ? x.by_bn : x.by_en,
+                    x.key !== 'sent' && x.days !== null
+                      ? t('step.days', { n: localizeDigits(x.days, i18n.language) })
+                      : '',
+                    x.reason,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {d.status === 'DRAFT' && can('br.pr.create') && (
         <>
           <Button onClick={() => setEditing(true)}>{t('detail.edit')}</Button>

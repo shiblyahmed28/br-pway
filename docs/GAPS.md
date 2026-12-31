@@ -2,10 +2,10 @@
 
 Result of the review of 28 December 2026: the code, the tests and the papers were compared with `docs/WORKFLOW.md`. The backend is worth keeping. The web screens and the map view are rebuilt, the mobile web pages are replaced by a Flutter app, and the link to the old base product is cut.
 
-Each row below has an id in `TODO.md`.
+This is the review of the first build and is kept as it was written. State on 29 December 2026: every row below is closed, only CO-202 is open. **New gaps and bugs are listed in `TODO.md` only.**
 
 ## Proven by a test or by comparing papers
-| Id | Finding | Closed in |
+| Id | Finding | Step |
 |---|---|---|
 | BUG-201 | Issue limits are applied to direct stock out only. Requisitions ignore them | 13.2 |
 | BUG-202 | The "In-Charge approval" switch does nothing for requisitions | 13.4 |

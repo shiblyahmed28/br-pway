@@ -28,7 +28,8 @@ ROOTS = (
     "inventory_stocktransfer", "workflow_requisition", "workflow_approvalinstance", "br_store_sourcebatch",
     "br_store_auditsheet", "br_store_brformdraft", "br_transfer_transferrequest", "br_purchase_purchaserequisition",
     "br_reports_monthlyreturn", "br_dash_dailysnapshot", "br_items_openingsession", "br_items_reordercrossing",
-    "br_items_reorderlevel", "br_store_issuelimit", "br_store_officeenforcement",
+    "br_items_reorderlevel", "br_store_issuelimit", "br_store_postlimit",
+    "br_store_officeenforcement",
 )  # fmt: skip
 # Tables that must never be reached through a foreign key: masters, people, settings, the map.
 KEEP = ("masterdata_item", "br_org_office", "br_org_employee", "accounts_user", "warehouses_warehouse", "br_map_place")

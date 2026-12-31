@@ -6,6 +6,7 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS } from '../i18n';
+import { RealDate } from '../RealDate';
 import { ItemSelect } from './ItemSelect';
 
 /** Recovered tab: material back from the work, received against the issue it follows (the 4.4 service). */
@@ -18,6 +19,8 @@ export function RecoveredTab({ office }: { office: string }) {
   const [item, setItem] = useState<string>();
   const [grade, setGrade] = useState('US');
   const [qty, setQty] = useState('');
+  const [day, setDay] = useState(todayInDhaka());
+  const [late, setLate] = useState('');
   const submit = async () => {
     if (!issue || !item) return;
     try {
@@ -27,7 +30,8 @@ export function RecoveredTab({ office }: { office: string }) {
           office,
           kind: 'RECOVERED',
           header: {
-            received_on: todayInDhaka(),
+            received_on: day,
+            late_reason: late,
             from_whom: '',
             voucher_no: '',
             issue,
@@ -56,7 +60,7 @@ export function RecoveredTab({ office }: { office: string }) {
             notFoundContent={t('ret.rec.none')}
             options={lookup.data?.issues.map((i) => ({
               value: i.id,
-              label: `${localizeDigits(i.challan_no, i18n.language)} · ${bn ? i.receiver_name_bn : i.receiver_name_en} · ${localizeDigits(Number(i.received), i18n.language)}/${localizeDigits(Number(i.expected ?? 0), i18n.language)}`,
+              label: `${localizeDigits(i.challan_no, i18n.language)} · ${bn ? i.receiver_name_bn : i.receiver_name_en} · ${localizeDigits(Number(i.received), i18n.language)}/${localizeDigits(Number(i.expected ?? i.issued ?? 0), i18n.language)}`,
             }))}
           />
         </label>
@@ -81,6 +85,16 @@ export function RecoveredTab({ office }: { office: string }) {
             onChange={(e) => setQty(e.target.value)}
           />
         </label>
+        <RealDate
+          label={t('in.header.receivedOn')}
+          value={day}
+          reason={late}
+          lateDays={lookup.data?.late_reason_days ?? 0}
+          onChange={(p) => {
+            if (p.day !== undefined) setDay(p.day);
+            if (p.reason !== undefined) setLate(p.reason);
+          }}
+        />
       </div>
       <div className="br-out-actions">
         <Button

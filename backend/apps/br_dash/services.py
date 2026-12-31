@@ -10,7 +10,8 @@ from decimal import Decimal
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
-from django.db.models import Q, Sum
+from django.db.models import Min, Q, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from apps.br_items.models import ReorderLevel
@@ -51,8 +52,7 @@ def _levels(organization: Organization, office: Office) -> dict[tuple[Any, Any],
 
 def day_movement(offices: list[Office], day: date) -> tuple[Decimal, Decimal, Decimal, Decimal]:
     """Receipts and issues of one Dhaka day: quantity in, quantity out, value in, value out (all positive)."""
-    end = _end_of(day)
-    inside = ledger(offices, Params()).filter(posted_at__gte=end - timedelta(days=1), posted_at__lt=end)
+    inside = ledger(offices, Params()).filter(counts_on=day)
     live = inside.filter(txn__reversed_by__isnull=True)  # a reversed transaction is netted out with its reversal
     got = live.filter(txn__txn_type__in=RECEIPTS, qty_delta__gt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
     gave = live.filter(txn__txn_type__in=ISSUES, qty_delta__lt=0).aggregate(q=Sum("qty_delta"), v=Sum("value_delta"))
@@ -68,7 +68,6 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
     from apps.inventory.models import StockGrade
 
     movements = InventoryMovement.objects.filter(warehouse_id=cast(Any, office.warehouse_id))
-    end = _end_of(day)
     value, items, below, out = ZERO, 0, 0, 0
     if with_stock:
         table = grade_factor_table(office.organization)  # the master setting rules (D-BR-048 (16))
@@ -78,7 +77,7 @@ def snapshot_office(office: Office, day: date, *, with_stock: bool = True) -> Da
         }
         levels = _levels(office.organization, office)
         held = (
-            movements.filter(posted_at__lt=end, status__counts_as_stock=True)
+            movements.filter(counts_on__lte=day, status__counts_as_stock=True)
             .values("item_id", "pool_id", "grade_id")
             .annotate(
                 q=Sum("qty_delta"),
@@ -133,6 +132,19 @@ def _stores(organization: Organization) -> Any:
 CATCH_UP_DAYS = 7
 
 
+def _redo_late(office: Office, day: date) -> None:
+    """Papers entered in the last week that count on an earlier day changed the figures of that day and of every day
+    after it: those snapshots are made again."""
+    since = _end_of(day - timedelta(days=CATCH_UP_DAYS))
+    late = InventoryMovement.objects.filter(
+        warehouse_id=cast(Any, office.warehouse_id), posted_at__gte=since, txn__counts_on__lt=TruncDate("posted_at")
+    ).aggregate(first=Min("counts_on"))["first"]
+    if late is None:
+        return
+    for row in DailySnapshot.objects.filter(office=office, day__gte=late, day__lt=day):
+        snapshot_office(office, row.day, with_stock=row.has_state)
+
+
 def snapshot_all(day: date | None = None) -> int:
     """The nightly job (01:00 Dhaka): yesterday's full snapshot for every store, and the movements of any of the last
     week's days a missed run left out. One store failing is logged and does not stop the others. Safe to run twice."""
@@ -149,6 +161,7 @@ def snapshot_all(day: date | None = None) -> int:
             for missed in (day - timedelta(days=n) for n in range(CATCH_UP_DAYS, 0, -1)):
                 if missed not in have:
                     snapshot_office(office, missed, with_stock=False)
+            _redo_late(office, day)
             snapshot_office(office, day)
             count += 1
         except Exception:

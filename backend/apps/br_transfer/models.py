@@ -1,8 +1,8 @@
 """br_transfer: store-to-store transfer (docs/modules/br_transfer.md, docs/DATABASE.md §br_transfer).
 
 The stock itself moves in a core `inventory.StockTransfer` (one per order, one line per place it is taken from).
-These tables hold what BR adds: who asked, who ordered and why, the carrier, the gate pass, inspection and the
-shortage."""
+These tables hold what BR adds: who asked, who ordered and why, the items of the order, the carrier, whose code let it
+go, the gate pass, inspection and what was short or damaged."""
 
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
@@ -29,6 +29,9 @@ class TransferRequest(BaseModel, OrgOwnedModel):
     needed_by = models.DateField(null=True, blank=True)
     requisition_ref = models.CharField(max_length=60, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")  # the rejection reason
+    # an office above the store that was asked as well: the DEN, the CE, or the CE of the other zone
+    passed_to = models.ForeignKey("br_org.Office", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    passed_by = models.JSONField(default=list, blank=True)  # who passed it on, as printed in the challan remarks
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["organization", "no"], name="uniq_br_transfer_request_no")]
@@ -52,11 +55,12 @@ class TransferRequestLine(BaseModel, OrgOwnedModel):
 
 class TransferStage(models.TextChoices):
     ORDERED = "ORDERED", "Ordered"
-    WAITING_DISPATCH = "WAITING_DISPATCH", "Waiting for the Store In-Charge to release it"
+    WAITING_DISPATCH = "WAITING_DISPATCH", "Waiting for the Store In-Charge to release it"  # only papers before 13.6
+    READY = "READY", "Ready, waiting for the code of the SSAE"
     IN_TRANSIT = "IN_TRANSIT", "On the road"
     INSPECTION = "INSPECTION", "Being inspected"
     RECEIVED = "RECEIVED", "Received"
-    SHORTAGE = "SHORTAGE", "Received, shortage waiting for write-off"
+    SHORTAGE = "SHORTAGE", "Received, a difference waits for the AEN/SAEN"
     RETURNED = "RETURNED", "Refused at inspection and sent back to the source"
     CLOSED = "CLOSED", "Closed"
     CANCELLED = "CANCELLED", "Cancelled"
@@ -66,43 +70,66 @@ class TransferOrderInfo(BaseModel, OrgOwnedModel):
     """What BR knows about one core transfer document."""
 
     transfer = models.OneToOneField("inventory.StockTransfer", on_delete=models.PROTECT, related_name="br_order")
-    request_line = models.ForeignKey(
-        TransferRequestLine, null=True, blank=True, on_delete=models.PROTECT, related_name="orders"
-    )
+    request = models.ForeignKey(TransferRequest, null=True, blank=True, on_delete=models.PROTECT, related_name="orders")
     source = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
     destination = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
-    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
-    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
-    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
-    qty = models.DecimalField(max_digits=14, decimal_places=3)  # ordered = to be dispatched
     stage = models.CharField(max_length=16, choices=TransferStage.choices, default=TransferStage.ORDERED)
     ordered_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="+")
     ordered_by_role = models.CharField(max_length=40)  # the post that ordered, e.g. AEN, DEN
     resolver_office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
     order_text_bn = models.TextField(blank=True, default="")
+    officers_bn = models.CharField(max_length=500, blank=True, default="")  # who ordered it, for the challan remarks
     carrier = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     inspection_required = models.BooleanField(default=False)
     gate_pass_no = models.CharField(max_length=40, blank=True, default="")
     challan_no = models.CharField(max_length=40, blank=True, default="")
-    qty_received = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
-    qty_returned = models.DecimalField(
-        max_digits=14, decimal_places=3, default=0
-    )  # refused at inspection, back at the source
-    shortage_qty = models.DecimalField(max_digits=14, decimal_places=3, default=0)
-    shortage_reason = models.CharField(max_length=300, blank=True, default="")
+    prepared_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    otp_challenges = models.JSONField(default=dict, blank=True)  # what was asked, see br_store/services_code.py
+    confirmed_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    closed_by_paper = models.BooleanField(default=False)  # not live: the signed challan closed it
     note = models.CharField(max_length=500, blank=True, default="")
     dispatched_at = models.DateTimeField(null=True, blank=True)
     received_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(qty__gt=0), name="br_transfer_order_qty_positive"),
-            models.CheckConstraint(condition=Q(shortage_qty__gte=0), name="br_transfer_order_shortage_not_negative"),
             models.CheckConstraint(condition=~Q(source=models.F("destination")), name="br_transfer_order_two_offices"),
         ]
         indexes = [
             models.Index(fields=["source", "stage"], name="br_tord_source_stage_idx"),
             models.Index(fields=["destination", "stage"], name="br_tord_dest_stage_idx"),
+        ]
+
+
+class TransferOrderLine(BaseModel, OrgOwnedModel):
+    """One item of an order: what was ordered, and what became of it on arrival."""
+
+    order = models.ForeignKey(TransferOrderInfo, on_delete=models.CASCADE, related_name="lines")
+    line_no = models.PositiveSmallIntegerField()
+    request_line = models.ForeignKey(
+        TransferRequestLine, null=True, blank=True, on_delete=models.PROTECT, related_name="order_lines"
+    )
+    item = models.ForeignKey("masterdata.Item", on_delete=models.PROTECT, related_name="+")
+    pool = models.ForeignKey("inventory.StockPool", on_delete=models.PROTECT, related_name="+")
+    grade = models.ForeignKey("inventory.StockGrade", on_delete=models.PROTECT, related_name="+")
+    qty = models.DecimalField(max_digits=14, decimal_places=3)  # ordered = to be dispatched
+    accepted_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)  # by the inspection
+    qty_received = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)  # good, usable at once
+    qty_damaged = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    qty_short = models.DecimalField(max_digits=14, decimal_places=3, default=0)
+    qty_returned = models.DecimalField(max_digits=14, decimal_places=3, default=0)  # refused at inspection, sent back
+    reason = models.CharField(max_length=300, blank=True, default="")  # why some of it is short or damaged
+
+    class Meta:
+        ordering = ["line_no"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "line_no"], name="uniq_br_transfer_order_line"),
+            models.CheckConstraint(condition=Q(qty__gt=0), name="br_tord_line_qty_positive"),
+            models.CheckConstraint(
+                condition=Q(qty_short__gte=0, qty_damaged__gte=0, qty_returned__gte=0),
+                name="br_tord_line_not_negative",
+            ),
         ]
 
 
@@ -124,6 +151,5 @@ class TransferInspection(BaseModel, OrgOwnedModel):
     status = models.CharField(max_length=10, choices=InspectionStatus.choices, default=InspectionStatus.ASSIGNED)
     result = models.CharField(max_length=10, choices=InspectionResult.choices, blank=True, default="")
     report_bn = models.TextField(blank=True, default="")
-    accepted_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
     reported_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     approved_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")

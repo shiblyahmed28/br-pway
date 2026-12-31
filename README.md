@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 13.1 One approval rule book: run `/model opus`**
+**Next: 14.1 Memo number management: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -48,15 +48,15 @@ make help    # everything else
 | 12.2 | Remove Keycloak and connect the web app | opus | opus | yes |
 | 12.3 | Store names, acting persons and stores going live | opus | opus | yes |
 | 12.99 | Phase audit | opus | opus | yes |
-| 13.1 | One approval rule book | opus | - | no |
-| 13.2 | Limits per post and item, per issue and per month | opus | - | no |
-| 13.3 | Direct stock out | opus | - | no |
-| 13.4 | Requisition from request to stock out | opus | - | no |
-| 13.5 | Stock in, real date and late entry | opus | - | no |
-| 13.6 | Store-to-store transfer with several items | opus | - | no |
-| 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | - | no |
-| 13.8 | Purchase requisition with CE step | sonnet | - | no |
-| 13.99 | Phase audit | opus | - | no |
+| 13.1 | One approval rule book | opus | opus | yes |
+| 13.2 | Limits per post and item, per issue and per month | opus | opus | yes |
+| 13.3 | Direct stock out | opus | opus | yes |
+| 13.4 | Requisition from request to stock out | opus | opus | yes |
+| 13.5 | Stock in, real date and late entry | opus | opus | yes |
+| 13.6 | Store-to-store transfer with several items | opus | opus | yes |
+| 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | opus | yes |
+| 13.8 | Purchase requisition with CE step | sonnet | opus | yes |
+| 13.99 | Phase audit | opus | opus | yes |
 | 14.1 | Memo number management | opus | - | no |
 | 14.2 | Challan, gate pass and genuineness check | sonnet | - | no |
 | 14.3 | B.R.E/1730 as BR prints it | opus | - | no |

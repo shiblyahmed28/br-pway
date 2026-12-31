@@ -1,1 +1,1 @@
-BR P-Way: {{ office_name }}, {{ document }} {{ ref }} is waiting for your approval.
+BR P-Way: {{ office_name }}, {{ paper }} is waiting for your approval.

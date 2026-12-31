@@ -92,7 +92,8 @@ describe('ApprovalsPage', () => {
                 office_name_en: 'Cumilla',
                 detail_bn: '৭০০ বেশি',
                 detail_en: '700 over',
-                requester: 'SK',
+                requester_bn: 'কিপার',
+                requester_en: 'Keeper',
                 why: { step: 1, of: 2, resolver: 'sub_division', mode: 'ANY_ONE' },
                 waiting_minutes: 90,
                 link: '/br/out/d1',
@@ -134,7 +135,8 @@ describe('ApprovalsPage', () => {
       office_name_en: 'Cumilla',
       detail_bn: 'x',
       detail_en: 'x',
-      requester: 'SK',
+      requester_bn: 'কিপার',
+      requester_en: 'Keeper',
       why: { step: 1, of: 1, resolver: '', mode: '' },
       waiting_minutes: 1,
       link: '',
@@ -173,6 +175,7 @@ describe('ApprovalsPage', () => {
     renderApp(<ApprovalsPage />, '/br/approvals?id=d1');
     const drawer = await screen.findByRole('dialog');
     expect(await within(drawer).findByText('Karim')).toBeInTheDocument();
+    expect(within(drawer).getByText('Keeper')).toBeInTheDocument();
     expect(within(drawer).getByText('PW-1 · Plate')).toBeInTheDocument();
     expect(within(drawer).getByText('-2 NOS')).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: 'bill.pdf' })).toBeInTheDocument();

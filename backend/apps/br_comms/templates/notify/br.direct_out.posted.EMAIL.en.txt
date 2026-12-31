@@ -1,5 +1,5 @@
 Subject: Issue completed
 
-Challan {{ challan_no }} was issued from {{ office_name }}.
+Challan {{ challan_no }} was issued from {{ office_name }}. Receiver {{ who }}: {{ items }}.
 
 — BR P-Way MMS

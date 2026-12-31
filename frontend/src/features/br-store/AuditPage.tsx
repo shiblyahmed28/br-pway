@@ -15,10 +15,11 @@ import {
 import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { ErrorState, LoadingState } from '@/components/states';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { StorePicker } from './StorePicker';
+import { ReversalButton } from './returns/ReversalButton';
 import './br-store.css';
 
 registerBrStoreStrings();
@@ -105,7 +106,7 @@ export default function AuditPage() {
           <tbody>
             {list.data?.results.map((a) => (
               <tr key={a.id}>
-                <td>{a.ref_no}</td>
+                <td>{localizeDigits(a.ref_no, i18n.language)}</td>
                 {many && <td>{storeName(a.office)}</td>}
                 <td>{a.pool ? t(`pool.${a.pool}`) : t('audit.start.all')}</td>
                 <td>{t(`audit.stage.${a.stage}`)}</td>
@@ -125,6 +126,11 @@ export default function AuditPage() {
   );
 }
 
+const HELD_FOR: Record<string, string> = {
+  'workflow.requisition': 'requisition',
+  'br.direct_out': 'out',
+};
+
 function Sheet({ id }: { id: string }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
@@ -137,13 +143,15 @@ function Sheet({ id }: { id: string }) {
   if (sheet.isError) return <ErrorState title={errorText(sheet.error)} />;
   if (!doc) return <LoadingState />;
   const bn = i18n.language === 'bn';
-  const open = doc.stage === 'COUNTING';
+  const open = doc.stage === 'COUNTING' || doc.stage === 'SENT_BACK';
   const shown = (row: AuditLineRow): Edit => ({
-    counted: edits[row.id]?.counted ?? row.counted ?? '',
+    counted:
+      edits[row.id]?.counted ??
+      (row.counted === null ? '' : localizeDigits(Number(row.counted), i18n.language)),
     reason: edits[row.id]?.reason ?? row.reason,
   });
   const gap = (row: AuditLineRow): number | null => {
-    const raw = shown(row).counted;
+    const raw = latinDigits(shown(row).counted);
     return raw === '' || Number.isNaN(Number(raw)) ? null : Number(raw) - Number(row.system);
   };
   const rows = () =>
@@ -165,14 +173,35 @@ function Sheet({ id }: { id: string }) {
     setEdits((all) => ({ ...all, [row.id]: { ...shown(row), ...part } }));
   return (
     <section className="br-out-card">
-      <h2>{doc.ref_no}</h2>
+      <h2>{localizeDigits(doc.ref_no, i18n.language)}</h2>
       <p className="br-out-hint">
         {t(`audit.stage.${doc.stage}`)} · {t('audit.chain')}
       </p>
+      {doc.note && (
+        <p role="alert" className="br-out-hint">
+          {t('ret.note', { note: doc.note })}
+        </p>
+      )}
       {doc.moved_count > 0 && (
         <p role="alert" className="br-out-hint">
           {t('audit.movedAny', { n: localizeDigits(doc.moved_count, i18n.language) })}
         </p>
+      )}
+      {doc.released.length > 0 && (
+        <div role="status">
+          <h3>{t('audit.released.title')}</h3>
+          <p className="br-out-hint">{t('audit.released.hint')}</p>
+          <ul>
+            {doc.released.map((r, i) => (
+              <li key={i}>
+                {`${r.item_code} · `}
+                {t(`audit.released.of.${HELD_FOR[r.type] ?? 'other'}`, {
+                  no: localizeDigits(r.number, i18n.language),
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <table className="br-out-table">
         <thead>
@@ -263,6 +292,9 @@ function Sheet({ id }: { id: string }) {
               {t('audit.send')}
             </Button>
           </>
+        )}
+        {doc.adjusted && (
+          <ReversalButton kind="count" paper={doc.id} number={doc.ref_no} reversal={doc.reversal} />
         )}
         {(open || doc.stage === 'WAITING') && (
           <Button

@@ -36,6 +36,7 @@ from ...models import (
     StockDocumentLine,
     TransactionType,
 )
+from .. import door
 from ..dimensions import Resolver
 from ..posting import Identification, PostingLine, PostingRequest, PostingResult, post_transaction
 
@@ -126,6 +127,7 @@ def check_scope(kind: Kind, actor: User, organization: Organization, warehouse_i
         raise PermissionDeniedError()
     if not warehouse_selectors.warehouses_in_scope(organization, scope).filter(pk=warehouse_id).exists():
         raise NotFoundError()
+    door.check([warehouse_id])
 
 
 def _require_reason(organization: Organization, kind: Kind, code: str) -> None:
@@ -372,6 +374,9 @@ def post(
     pk: uuid.UUID,
     if_match: str | None,
     idempotency_key: str,
+    *,
+    real_date: date | None = None,
+    counts_on: date | None = None,
 ) -> tuple[StockDocument, PostingResult | None]:
     """Post the draft through the posting service. Any refusal leaves the draft as it was and writes nothing. No
     result: the document needs more approvals; the caller's was recorded and it is still a draft."""
@@ -398,6 +403,8 @@ def post(
         remarks=document.remarks,
         source_doc_type=kind.source_doc_type,
         source_doc_id=document.pk,
+        real_date=real_date,
+        counts_on=counts_on,
     )
     result = post_transaction(request, actor, idempotency_key)
     document.state, document.transaction = DocumentState.POSTED, result.transaction

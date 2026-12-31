@@ -95,7 +95,7 @@ Password for all: `Demo@BR-12345`.
 | System Admin | `01700000001` | `br.admin` | HQ | Organogram (offices), Users & roles, Gangs, Item master and clean-up, Store settings, Notification matrix, Message wording, Delivery log, Audit log, Mock SMS outbox. Every permission, whole organisation. |
 | HQ, ADG Infrastructure | `01700000002` | `adg.infra` | HQ | Sees every store: HQ dashboard, rail map, all reports, approvals when set. |
 | Chief Engineer East | `01711000555` | `ce.east` | CE East | Zone dashboard, reports and map of the zone; monthly return copies. |
-| DEN | `01711000990` | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; cross-AEN transfers; re-opens a locked month. |
+| DEN | `01711000990` | `den1.ctg` | DEN-1 Chattogram | Division dashboard; approves over-limit issues (tier 2) and the final step of purchase requisitions; transfers between stores of different AEN/SAEN; re-opens a locked month. |
 | AEN | `01715000789` | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
 | SAEN | `01713000332` | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
 | Store In-Charge (SSAE) | `01711000121` | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
@@ -122,16 +122,17 @@ Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Sto
 
 | Task | Where | Short steps |
 |---|---|---|
-| Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Send for approval; later "Issues in progress" → Issue with OTP |
+| Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Issue with OTP → type the code the SSAE got; lines over the limit later from "Issues in progress" |
 | Receive material | Stock In | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
-| Hand over an approved requisition | Requisitions → To issue | Open → Issue now → Send collection code → Confirm collected |
+| Hand over an approved requisition | Requisitions → To issue | Open → Items are ready → Issue with OTP → type the code the SSAE got → Confirm → Print |
 | Take back material | Returns | Return unused / Recovered / Damage / Category move |
-| Receive a transfer | Store-to-Store Transfer → Open | Enter what arrived; a shortage needs a reason → Receive |
+| Receive a transfer | Store-to-Store Transfer → Open | Count each item: received good, damaged; short or damaged needs a reason → Received |
+| Send a transfer | Store-to-Store Transfer → Open | Choose the carrier → Items ready, send the code to the SSAE → type the code → Print challan and gate pass |
 | Count the store | Physical audit | Start count → type counted figures → Save counts → Send for approval |
 | Prepare the monthly return | Monthly return | Check the month → Mark as checked |
 
 ### 4.2 Store In-Charge (SSAE)
-Same menu plus approval work. Approves what the keeper sends (when the switch is on), asks for transfers (Requisitions → Ask for a transfer), writes purchase requisitions, submits the monthly return. An In-Charge's own entries skip the In-Charge step.
+Same menu plus approval work. Approves what the keeper sends (when the switch is on), asks for transfers (Requisitions → Ask for a transfer), writes purchase requisitions, submits the monthly return. What an In-Charge writes goes to the AEN/SAEN; nobody approves an own paper.
 
 ### 4.3 AEN / SAEN
 Approvals (over-limit issues, purchase requisitions step 1, damage, audit differences), Store-to-Store Transfer (find stock in other stores, order), Reports, Current stock, Rail map, Organogram.
@@ -156,21 +157,27 @@ flowchart TD
   A[Keeper: Direct stock out] --> B[Step 1 Receiver: gang member, other employee or office use]
   B --> C[Step 2 Items and quantity]
   C --> D[Step 3 Work: type, section, km from-to, recovered material]
-  D --> E[Step 4 Check and Send for approval]
-  E --> F[Store In-Charge approves]
-  F --> G{Lines over the limit?}
-  G -- no --> H[Ready to hand over]
+  D --> E[Step 4 Check and send]
+  E --> G{Lines over the limit?}
+  G -- no --> J[Code sent to the SSAE, with receiver and items]
   G -- yes --> I[AEN / SAEN approves the over-limit lines]
-  I --> H
-  H --> J[Keeper: Issues in progress, Issue with OTP]
-  J --> K[Code sent to the keeper's e-mail or phone]
-  K --> L[Enter code, Confirm]
+  I --> H[Keeper: Issues in progress, Issue with OTP]
+  H --> J
+  J --> K{SSAE}
+  K -- tells the code --> L[Enter code, Confirm]
+  K -- not my instruction --> X[Cancelled, the keeper is told]
   L --> M[Challan number, print challan in Bangla]
-  M --> N[Stock goes down]
+  M --> N[Stock goes down, the receiver gets a message]
 ```
 
 Notes
-- The warning "Issue limit exceeded, limit 500, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
+- The warning "Above the limit. Limit 500 per issue, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
+- The code goes to the SSAE, or to the person who acts for them, also when the SSAE writes the paper. The keeper asks for it (by phone) and types it.
+- SSAE not reachable: press **Later**. The paper stays under "Issues in progress"; ask for a new code there with **Issue with OTP**.
+- SSAE did not order it: open Direct stock out (on the phone: Quick stock out) → "Issues in progress" → **Not my instruction**.
+- "Day the material left the store" is today unless you change it.
+- Each morning the AEN and SAEN get the list of everything that left their stores the day before.
+- The Admin decides under Master settings whether the AEN/SAEN is asked never, above the limit or always.
 - A part can be **Cancelled** in "Issues in progress" before it is handed over.
 - Work types fill a Bangla description by themselves; km can be typed as decimals (a `298/1` notation is awaiting a decision from Bangladesh Railway).
 
@@ -179,65 +186,105 @@ Notes
 ```mermaid
 flowchart TD
   A[Mate: New request in the phone app] --> B[Send request]
-  B --> C[Store In-Charge approves in Requisitions or on the phone]
-  C --> D{Stock enough?}
-  D -- yes --> E[Keeper: To issue, Issue now]
+  B --> C[SSAE approves in Requisitions or on the phone]
+  C --> L{Line above the limit?}
+  L -- yes --> M[AEN or SAEN decides on that line]
+  L -- no --> D{Stock enough?}
+  M --> D
+  D -- yes --> E[Keeper: Items are ready, the mate is told]
   D -- no, part --> F[Approve what is in stock, Ask for a transfer for the rest]
   F --> T[Transfer workflow 5.4]
-  E --> G[Challan, Waiting for collection]
-  G --> H[Send collection code to the mate]
-  H --> I[Mate tells the code, keeper Confirm collected]
-  I --> J[Requisition: Collected]
+  E --> G[Keeper: Issue with OTP]
+  G --> H[SSAE gets the code and tells it to the keeper]
+  H --> I[Keeper types the code, Confirm]
+  I --> J[Stock goes down, challan is printed]
 ```
 
-Partial issues are allowed (issue 5 of 8, the rest later). Unused material comes back through **Returns → Return unused** against the same requisition.
+Lines within the limit do not wait for the AEN/SAEN: they go on under a number of their own, and each page links to the other. Did the SSAE not order it? **Not my instruction** puts the items back. The Admin can switch the approval of the SSAE off for a store (Store settings); lines above the limit still go to the AEN/SAEN.
+
+Partial issues are allowed (put 5 of 8 ready, the rest later). Unused material comes back through **Returns → Return unused** against the same requisition.
 
 ### 5.3 Returns, recovered material, damage, category move
 
 ```mermaid
 flowchart TD
-  R[Returns] --> U[Return unused: against a requisition]
+  R[Returns] --> U[Return unused: against a requisition or a challan]
+  U --> UI[Store In-Charge agrees]
+  UI --> UB[Free stock again, in the category it left from]
   R --> V[Recovered: against a challan, condition S/H or U/S]
-  R --> D[Damage: quantity blocked at once]
+  R --> D[Damage or loss, with photos: quantity blocked at once]
   R --> M[Category move: between categories with a challan]
-  V --> IC[Store In-Charge approves]
-  IC --> S[Stock in S A Return, U/S]
-  D --> A[Approvers agree]
+  V --> IC[Store In-Charge checks]
+  IC --> IA[AEN / SAEN approves]
+  IA --> S[Stock in S A Return, U/S]
+  M --> MA[AEN / SAEN approves]
+  MA --> MS[Moved, challan number]
+  D --> A[AEN / SAEN answers]
   A -- yes --> W[Written off]
   A -- refused --> B[Comes back to stock]
 ```
+
+**Unused items:** the requester asks on the phone or the keeper writes it. They count as stock, and no longer in the monthly limit, once the SSAE agrees; when the SSAE wrote it the AEN/SAEN answers. The list under the form shows how far each one is.
+
+**Old material:** the tab **Recovered** shows for each issue what was given and expected, what came back unused, as S/H and as U/S, and what is still open. If no more will come, the SSAE presses **Stop waiting** and gives the reason.
+
+**Several items:** a damage report or a category move takes as many items as needed (**Add an item**) under one paper and one answer.
+
+**Sent back:** the paper shows the answer. An unused return is corrected in its row of the list. A damage report or a category move is corrected in the same tab with **Correct** and **Send again**; its stock stays blocked meanwhile.
+
+**A posted paper was wrong:** open its list (receipts, challans, damage reports, moves, counts) and press **Ask for reversal**, with a reason. The AEN/SAEN answers under Approvals. After the yes the opposite entry is posted; the paper and its reversal both stay in the list. The requests of the store are under **Returns → Reversal**.
+
+**Nobody answers:** the approver is reminded every day. After three days the DEN can answer a stock in, requisition, damage report, category move or count too. Both numbers are master settings.
 
 ### 5.4 Store-to-store transfer
 
 ```mermaid
 flowchart TD
-  A[SSAE: requisition short, Ask for a transfer] --> B[Transfer request TRQ]
-  B --> C[AEN / SAEN: Find stock, shows stores with spare quantity]
-  C --> D[Order from a store, wording of the order]
-  D --> E[Sending store: choose carrier, Dispatch]
-  E --> F[Challan and gate pass, stock goes to In transfer]
-  F --> G{Inspection on receipt ON?}
-  G -- yes --> H[Receiver inspects]
-  G -- no --> I
-  H --> I[Receiving store: enter received quantity]
-  I --> J{All arrived?}
-  J -- yes --> K[Received]
-  J -- no --> L[Shortage with reason, write-off waiting]
+  A[SSAE or keeper: request with one or more items] --> B[AEN / SAEN: Find stock]
+  B --> C{Is it in a store under them?}
+  C -- no --> D[Send on: DEN, then CE, then the CE of the other zone] --> B
+  C -- yes --> E[Order: quantity of each item, wording, carrier]
+  E --> F[Sending store: carrier, Items ready, send the code to the SSAE]
+  F --> G[Code typed: challan, gate pass, stock is on the way]
+  G --> H{Is the receiving store live?}
+  H -- no --> I[Sending store attaches the signed challan and closes the transfer]
+  H -- yes --> J[Receiving store counts each item: good, damaged]
+  J --> K{All correct?}
+  K -- yes --> L[In stock at once, nobody approves]
+  K -- no --> M[Good part in stock, the rest waits for the AEN / SAEN]
 ```
+
+- **Who orders:** the officer over both stores. The same AEN/SAEN: that officer. Another AEN/SAEN: the DEN. Another DEN: the CE. East and West: the CE of the zone that sends.
+- **A store that is not live yet** has no users, so the officer who orders for it presses **Request transfer** and writes the request in its name. A live store asks for itself.
+- **"Not my instruction":** the SSAE of the sending store can stop a transfer before the code is typed. The items stay, the keeper is told.
+- **The AEN/SAEN refuses a difference:** the receiving store opens the transfer, enters what was found since and says what happened.
+- **Inspection on arrival** is off. The Admin can switch it on per store, and the officer can ask for it in the order.
+
+### 5.4a Entering a paper late
+- Set the real day in "Received on" (stock in) or "Day the material left the store" (direct stock out). A day to come is refused.
+- More than three days late: a field for the reason opens. The approvers read it.
+- The paper counts on its real day. When the return of that month is submitted, it counts today and the return of this month shows "বিলম্বিত এন্ট্রি" with the real day. If it must go into the old month, the DEN opens that month again first.
+- "On 25/11/2026 the store had only 10 …": on that day there was less than you want to send out. Check the day and the quantity, or enter the missing receipt first.
 
 ### 5.5 Purchase requisition and stock in against it
 
 ```mermaid
 flowchart TD
-  A[SSAE: New requisition, category, quantity, rate] --> B[Save draft]
+  A[SSAE: Items to buy, change the quantities, write why] --> B[Keep as a draft]
+  A --> D
   B --> C[Send for approval]
   C --> D[AEN / SAEN step 1]
   D --> E[DEN step 2]
   E --> F[Awaiting supply]
+  E -->|above 20 lakh, or a rate is missing| E2[CE step 3]
+  E2 --> F
   F --> G[Keeper: Stock in, Against purchase requisition, attach contract papers]
-  G --> H[Store In-Charge approves]
-  H --> I[Stock goes up, requisition Closed]
+  G --> H[Store In-Charge checks]
+  H --> HA[AEN / SAEN approves]
+  HA --> I[Stock goes up, requisition Closed]
 ```
+
+**Items to buy** lists what lies below its reorder level. The quantity is a suggestion: three months of use plus the reorder level, minus the stock and what is asked already. Change it, or empty the box to leave the item out. **Ask for other items** is for what is not on the list. A rate nobody knows stays empty; it is shown as "No rate" and the CE decides too. The keeper reads the requisitions and receives the items, but does not start one.
 
 An item can be asked for only in a category where the store holds it (for example Imprest is refused for the clips).
 
@@ -253,6 +300,10 @@ flowchart TD
   F --> G[AEN / SAEN step 2]
   G --> H[Differences are posted as stock adjustments]
 ```
+
+**Less found than is free:** some of the stock may be held for a requisition or a stock out. The approval writes the loss down all the same and ends that hold, the newest first. The sheet names those papers: look at them again, the items are not there.
+
+Rails are printed in feet and inches.
 
 ### 5.7 Monthly return (B.R.E/1730)
 
@@ -302,13 +353,18 @@ flowchart TD
 | Going live (in the office card of the organogram) | A new store is "In preparation" and moves no stock. The card lists what is missing: an SSAE with a valid mobile number, approved opening stock. When nothing is missing, **Turn the store live**. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
-| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), issue limits (per issue, per month, per item or category), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
+| Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), limits (see below), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
 | Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
 | Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
 | Audit log `/admin/audit` | Who did what and when; cannot be edited. |
 | Mock SMS outbox `/br/dev/sms-outbox` | Demo only: the SMS texts that a real gateway would send. |
 | OTP preference `/br/otp-preference` | Each person chooses the channel of their codes (e-mail, SMS or both) within what the admin allows. |
+
+**Limits** (Store settings > Limits): how much a mate, keyman, wayman, somebody of another post, or one named person may take per issue and per month before the AEN/SAEN has to agree.
+1. Choose "Every store" or one store. A store's own limit comes before the one for every store, a person's own before that of the post, an item's before that of the category.
+2. **Add limit**: for whom, item or category, the quantities. An empty box limits nothing.
+3. **Copy to other SSAE/WAY** copies the limits of the posts. **Download Excel**, change the rows, **Bring in Excel**: the page first shows what would change and which rows are wrong; nothing is saved before "Save these limits".
 
 **New user flow**
 
@@ -355,13 +411,13 @@ Before the demo: `make seed-br-reset`, then `deploy/br/smoke.sh`. Open the app (
 | Step | Who | Clicks | Expected |
 |---|---|---|---|
 | 1 | `br.admin` | Organogram → **New office** (SSAE/WAY, পরীক্ষা / Test, `TST`, parent AEN/SAEN Cumilla) → Save; Users & roles → **New user** (office TST, role `SK-TST`) | "Office saved"; roles `SSAE-TST`, `SK-TST`; login message in Mailpit (offices are never deleted: use another code next time) |
-| 2 | `br.admin` | Store settings → Enforcement (Cumilla, Direct stock out, On, reason "two people work here" → Save override); Issue limits (Cumilla) | Override in the list; ERC limit 500 per issue, above it AEN/SAEN, then DEN |
+| 2 | `br.admin` | Store settings → Limits (choose Cumilla) | ERC limit 500 per issue and 4,000 per month for each post; above it the AEN/SAEN decides |
 | 3 | `sk.cml` | Sign in, look at the dashboard | "Waiting for me", reorder list, reminder to submit last month's return |
-| 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Send for approval** | Warning that 800 is over the limit of 500; "Waiting for the Store In-Charge" |
-| 5 | `ssae.cml`, `aen.cml`, `sk.cml` | In-Charge Approve; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** each part → code from Mailpit → Confirm → Print | Liners ready after the In-Charge, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
-| 6 | `sk.cml`, `ssae.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
-| 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Dispatch → print challan and gate pass; Cumilla: Receive | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
-| 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge approves | "In approval", "Awaiting supply", then "Closed" |
+| 4 | `sk.cml` | **Direct stock out**: Gang 74, Abdul Karim; ERC **800** and GFN liner **350**; work type; km; recovered 300 → **Issue with OTP** | Warning that 800 is over the limit of 500; the code goes to `ssae.cml` |
+| 5 | `ssae.cml`, `sk.cml`, `aen.cml` | SSAE reads the code in Mailpit, sees the issue on the phone under Quick stock out; keeper types the code → Confirm → Print; AEN Approve (clips); keeper: Issues in progress → **Issue with OTP** → new code of the SSAE → Confirm → Print | Liners go out at once, clips after the AEN; two challans `CH/SSAEWAY-CML/<year>/<no>` |
+| 6 | `sk.cml`, `ssae.cml`, `aen.cml` | Returns → Recovered: challan of the clips, ERC, U/S, **285** → Receive; In-Charge Approve; AEN Approve | Current stock: 285 more ERC in S A Return, U/S (clips 1,050 in Petty) |
+| 7 | Mate (phone), `ssae.cml`, `aen.cml`, `ssae.lkm`, `ssae.cml` | Mate: request fish plate **20**, fish bolt **80**; In-Charge approves 12, Ask for a transfer; AEN: Find stock → Laksam → Order; Laksam: carrier → Items ready, send the code to the SSAE → type the code of `ssae.lkm` → print challan and gate pass; Cumilla: Received | "8 short"; finder shows Laksam 184; transfer ends "Received"; the mate gets a message |
+| 8 | `ssae.cml`, `aen.cml`, `den1.ctg`, `sk.cml` | Purchase requisition: ERC, **Petty Stock**, 2000, rate 120 → Save draft → Send for approval; AEN, DEN approve; keeper Stock in against it; In-Charge and AEN approve | "In approval", "Awaiting supply", then "Closed" |
 | 9 | `sk.cml`, `ssae.cml` | Monthly return → last month → Mark as checked; In-Charge Submit | Draft → Checked → Locked; mail with PDF and Excel to AEN, SAEN, DEN, CE, ADG |
 | 10 | `den1.ctg`, `adg.infra`, `aen.cml` | Dashboards; AEN opens a Feni document address | DEN sees its stores; HQ all; AEN gets "not found" for Feni |
 | 11 | `adg.infra` | Rail map → click the track Laksam–Cumilla → click an office | Gauge, km, speed, responsible people with phone numbers; stock summary |
@@ -395,7 +451,7 @@ On a server with HTTPS only steps 3 to 5 are needed, with the server's address.
 | Login locked | Wait 15 minutes. |
 | "Code entry is locked" at a stock out | Three unused codes in a row lock it. The admin: Users & roles → Unlock code entry. |
 | No code arrives | Demo: look in Mailpit (e-mail) or the mock SMS outbox (people without an e-mail address). Real: check the Delivery log. |
-| "Issue limit exceeded" | The line goes up the approval chain; the other lines go on. |
+| "Above the limit" | The line goes up the approval chain; the other lines go on. |
 | "Not found" on a document of another office | Office scope: you only see your own office and the offices below it. |
 | "Not allowed" page | Your role does not have that permission. Ask the admin. |
 | "This item cannot be held in that stock category" when you save a stock in, a purchase requisition or a stock-out line | The item is not kept in the category chosen (the form starts with Imprest). Choose one of the categories the message lists, for example Petty Stock. |

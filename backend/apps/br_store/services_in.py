@@ -4,9 +4,9 @@ contract or a section rehabilitation (S A Return stock with its source batch), r
 issue it follows) and direct.
 
 The lines live in a core stock document (kind STOCK_IN, BR's own permission `br.store.receive`); `BrReceiptInfo` holds
-the variant and the stage. Papers are attached through core's files service. Flow: draft -> submit -> [Store In-Charge
-approves when `policy.incharge_required(office, "direct_in")` and the actor is not the In-Charge] -> posted through
-core. Stock changes only through core posting."""
+the variant and the stage. Papers are attached through core's files service. Flow: draft -> submit -> the steps
+of the rule book (`rulebook.py`, `stock_in`: the Store In-Charge checks, the AEN/SAEN approves) -> posted through core.
+Stock changes only through core posting."""
 
 from __future__ import annotations
 
@@ -16,28 +16,30 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
-from apps.br_org import holders
 from apps.br_org.models import Office
-from apps.inventory.models import DocumentState, StockDocument, StockGrade, StockPool
+from apps.inventory.models import DocumentState, StockDocument, StockDocumentLine, StockGrade, StockPool
 from apps.inventory.services.documents import drafts, stock_in
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, ValidationFailed
+from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError, ValidationFailed
 from core.files.models import Attachment
 from core.organizations.models import Organization
+from core.settings_registry import selectors as settings_selectors
 
-from . import chains, hooks, policy
+from . import hooks, rulebook, services_dates
 from .models import (
     BrIssueInfo,
     BrReceiptInfo,
+    BrReturn,
     IssueStage,
     ReceiptKind,
     ReceiptStage,
@@ -45,15 +47,17 @@ from .models import (
     SourceBatch,
     SourceKind,
 )
+from .selectors import standing
 from .services_out import _invalid, _read_lines, _uuid, _version, _wh
 
 RECEIVE = "br.store.receive"
-INCHARGE_APPROVE = "br.store.approve"
-INCHARGE_TYPE = "br_stock_in_incharge"
+INCHARGE_TYPE = "br_stock_in_incharge"  # the code of the first build; it covers the AEN/SAEN step too
+APPROVE = "br.stock_in.approve"
 OWNER_TYPE = "br_store.stockin"
 BATCH_FIELDS = ("title_bn", "reference_no", "date", "is_active")
 SOURCE_KINDS = (ReceiptKind.PROJECT, ReceiptKind.CONTRACT, ReceiptKind.SECTION_REHAB)
-PAPER_KINDS = (ReceiptKind.AGAINST_PR, *SOURCE_KINDS)  # procurement papers are required
+PAPER_KINDS = tuple(k for k in ReceiptKind.values if k != ReceiptKind.RECOVERED)  # at least one paper
+BOUGHT = (ReceiptKind.AGAINST_PR, ReceiptKind.CONTRACT, ReceiptKind.DIRECT)  # a rate is required
 RECOVERED_GRADES = ("SH", "US")
 RATE_MAX = Decimal(10) ** 9
 ZERO = Decimal(0)
@@ -131,16 +135,29 @@ def _issue_of(organization: Organization, office: Office, raw: Any) -> BrIssueIn
 
 
 def recovery_state(info: BrIssueInfo) -> dict[str, Any] | None:
-    """`None` when no recovery was expected; else expected, received, and `due` (the badge)."""
+    """`None` when no recovery was expected; else what is expected (nothing entered: as much old as new was handed out,
+    or unknown when the items are measured in different units),
+    what came back unused and as S/H and U/S, what is still open, and `due` (the badge). Items that come back unused
+    replaced nothing, so no old piece is expected for them."""
     if not info.expects_recovery:
         return None
-    received = (
-        RecoveryLink.objects.filter(issue=info, receipt__stage=ReceiptStage.POSTED).aggregate(t=Sum("qty"))["t"] or ZERO
-    )
-    expected = info.expected_recovery_qty
-    closed = info.recovery_closed_at is not None or (expected is not None and received >= expected and expected > 0)
+    came = StockDocumentLine.objects.filter(document__br_receipt__issue=info, document__br_receipt__stage=ReceiptStage.POSTED)  # fmt: skip
+    by_grade = dict(came.values_list("grade__code").annotate(t=Sum("qty")).order_by())
+    received = sum(by_grade.values(), ZERO)
+    out = list(info.document.lines.values_list("item__base_uom", "qty"))
+    issued = sum((q for _, q in out), ZERO) if len({uom for uom, _ in out}) == 1 else None
+    unused = standing(BrReturn.objects.filter(issue=info)).aggregate(t=Sum("qty"))["t"] or ZERO
+    given = info.expected_recovery_qty
+    whole = issued if given is None else given
+    expected = None if whole is None else max(whole - unused, ZERO)
+    closed = info.recovery_closed_at is not None or (expected is not None and received >= expected)
     return {
-        "expected": expected,
+        "expected": given,
+        "issued": issued,
+        "unused": unused,
+        "sh": by_grade.get("SH", ZERO),
+        "us": by_grade.get("US", ZERO),
+        "open": ZERO if closed else None if expected is None else expected - received,
         "received": received,
         "closed": closed,
         "due": info.stage == IssueStage.POSTED and not closed,
@@ -158,9 +175,8 @@ def _prepare(
     if kind not in ReceiptKind.values:
         raise _invalid("kind", "Choose where the items came from.", "মাল কোথা থেকে এলো তা বাছাই করুন।", "required")
     header = data.get("header") or {}
-    from core.settings_registry import selectors as settings_selectors
 
-    rate_needed = bool(settings_selectors.get("br.stock_in.rate_required", org=organization))
+    rate_needed = kind in rate_kinds(organization)
     rows = list(data.get("lines") or [])
     if kind in SOURCE_KINDS:
         rows = [{**r, "pool": r.get("pool") or "SAR"} for r in rows]
@@ -194,11 +210,10 @@ def _prepare(
         )
     if kind == ReceiptKind.AGAINST_PR:
         hooks.check_receipt(office, pr, lines, str(header.get("pool_reason", "")))
-    from apps.br_reports import lock
-
-    received_on = _date(header.get("received_on"), "header.received_on")
-    lock.assert_open(office, received_on)  # a month that was submitted and locked takes no back-dated receipt
-    out.update(pr_ref=pr[:60], received_on=received_on,
+    received_on = services_dates.read(header.get("received_on"), "header.received_on")
+    late_reason = services_dates.reason(office, received_on, header.get("late_reason"), "header.late_reason")
+    services_dates.counting_day(office, received_on)  # refused when even this month is submitted
+    out.update(pr_ref=pr[:60], received_on=received_on, late_reason=late_reason,
                pool_reason=str(header.get("pool_reason", "")).strip()[:500],
                from_whom=str(header.get("from_whom", ""))[:200], voucher_no=str(header.get("voucher_no", ""))[:80])  # fmt: skip
     return out
@@ -221,7 +236,7 @@ def create_stock_in(actor: User, organization: Organization, office: Office, dat
     )  # fmt: skip
     BrReceiptInfo.objects.create(
         organization=organization, document=document, office=office, kind=prepared["kind"], source_batch=prepared["source"],
-        pr_ref=prepared["pr_ref"], issue=prepared["issue"], received_on=prepared["received_on"], from_whom=prepared["from_whom"],
+        pr_ref=prepared["pr_ref"], issue=prepared["issue"], received_on=prepared["received_on"], late_reason=prepared["late_reason"], from_whom=prepared["from_whom"],
         voucher_no=prepared["voucher_no"], note=prepared["pool_reason"], created_by=actor, updated_by=actor,
     )  # fmt: skip
     _record(actor, "created", document, organization, kind=prepared["kind"])
@@ -260,7 +275,7 @@ def update_stock_in(actor: User, organization: Organization, pk: uuid.UUID, data
         prepared["voucher_no"],
         actor,
     )
-    info.note = prepared["pool_reason"]
+    info.note, info.late_reason = prepared["pool_reason"], prepared["late_reason"]
     info.save()
     _record(actor, "updated", document, organization)
     return document
@@ -268,7 +283,7 @@ def update_stock_in(actor: User, organization: Organization, pk: uuid.UUID, data
 
 def _header_of(info: BrReceiptInfo) -> dict[str, Any]:
     return {
-        "pr_ref": info.pr_ref, "received_on": info.received_on.isoformat(), "from_whom": info.from_whom, "voucher_no": info.voucher_no,
+        "pr_ref": info.pr_ref, "received_on": info.received_on.isoformat(), "late_reason": info.late_reason, "from_whom": info.from_whom, "voucher_no": info.voucher_no,
         "pool_reason": info.note if info.kind == ReceiptKind.AGAINST_PR else "",
         "source": {"id": str(info.source_batch_id)} if info.source_batch_id else {}, "issue": str(info.issue.document_id) if info.issue else "",
     }  # fmt: skip
@@ -293,14 +308,34 @@ def txn_of(kind: str) -> str:
     return "direct_in" if kind in ("", ReceiptKind.DIRECT) else f"in_{str(kind).lower()}"
 
 
-def waits_for_incharge(actor: User, organization: Organization, office: Office, kind: str = "") -> bool:
-    return policy.incharge_required(office, txn_of(kind)) and not holders.is_in_charge(actor, organization, office)
+def rate_kinds(organization: Organization) -> list[str]:
+    """The kinds that need a unit rate: what was bought, unless the Admin has switched the rule off."""
+    return [str(k) for k in BOUGHT] if settings_selectors.get("br.stock_in.rate_required", org=organization) else []
+
+
+def approvers(actor: User, office: Office) -> dict[str, list[str]]:
+    """Who approves a paper this person sends, by kind and in order (`incharge`, `subdiv`); an empty list: nobody."""
+    own = rulebook.by_incharge(office, [actor.pk])
+    names = {rulebook.INCHARGE: "incharge"}
+    return {
+        str(kind): [
+            names.get(s.resolver, "subdiv")
+            for s in rulebook.steps("stock_in", office, by_incharge=own, switch=txn_of(kind))
+        ]
+        for kind in ReceiptKind.values
+    }
+
+
+def _writers(info: BrReceiptInfo) -> frozenset[uuid.UUID]:
+    document = info.document
+    return rulebook.writers(document.created_by_id, document.updated_by_id, info.created_by_id, info.updated_by_id)
 
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocument:
-    """Send the draft on. Procurement papers must be attached first. The Store In-Charge approves (when the store's
-    switch for stock in is on and the actor is not the In-Charge); otherwise the receipt is posted now."""
+    """Send the draft for approval (rulebook `stock_in`): the Store In-Charge checks it, unless they entered it, and the
+    AEN/SAEN approves. Each of the two can be switched off per store and kind; with both off it is posted at once. It
+    counts as stock only after that. Papers must be attached first, except for recovered material."""
     info = _info(organization, pk, lock=True)
     if info.stage != ReceiptStage.DRAFT:
         raise InvalidState()
@@ -310,30 +345,34 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocum
     if info.kind in PAPER_KINDS and attachment_count(organization, pk) == 0:
         raise _invalid(
             "attachments",
-            "Attach the procurement papers first.",
-            "আগে ক্রয়ের কাগজপত্র সংযুক্ত করুন।",
+            "Attach at least one photo or PDF of the papers first.",
+            "আগে কাগজপত্রের অন্তত একটি ছবি বা পিডিএফ সংযুক্ত করুন।",
             "papers_required",
         )
+    # what has changed since the draft was written is said to the keeper now, not to the AEN at the approval
+    services_dates.reason(office, info.received_on, info.late_reason, "header.late_reason")
+    services_dates.counting_day(office, info.received_on)
+    if info.kind == ReceiptKind.AGAINST_PR:
+        hooks.check_receipt(office, info.pr_ref, list(document.lines.select_related("item", "pool")), info.note)
     _record(actor, "submitted", document, organization)
-    if waits_for_incharge(actor, organization, office, info.kind):
-        chains.ensure_workflow(actor, organization, INCHARGE_TYPE, office, [policy.INCHARGE], "স্টক ইন: স্টোর ইনচার্জ")
-        instance = engine.submit(actor, organization, INCHARGE_TYPE, pk)
-        info.stage, info.updated_by = ReceiptStage.WAITING_INCHARGE, actor
-        info.save()
-        if instance.status == InstanceStatus.PENDING:
-            emit("br.stock_in.submitted", office=office, actor=actor, ref=("br_store.stockin", str(pk)),
-                 context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code})  # fmt: skip
-        return document
-    return _post(actor, organization, info)
+    info.stage, info.updated_by = ReceiptStage.WAITING_INCHARGE, actor
+    info.save()
+    instance = rulebook.ask(
+        actor, organization, "stock_in", office, pk, written_by=_writers(info), switch=txn_of(info.kind)
+    )
+    if instance is None:  # both approvals are switched off for this kind
+        return _post(actor, organization, info)
+    if instance.status == InstanceStatus.PENDING:
+        emit("br.stock_in.submitted", office=office, actor=actor, ref=("br_store.stockin", str(pk)),
+             context={"approver_user_ids": [str(u) for u in instance.waiting_on], "office": office.display_code})  # fmt: skip
+    return document
 
 
 def _post(actor: User, organization: Organization, info: BrReceiptInfo) -> StockDocument:
-    from apps.br_reports import lock
-
-    lock.assert_open(info.office, info.received_on)  # a draft saved before the lock must not post into a locked month
     document, _ = drafts.post(
-        KIND, actor, organization, info.document_id, _version(info.document_id), f"br-stock-in-{info.document_id.hex}"
-    )
+        KIND, actor, organization, info.document_id, _version(info.document_id), f"br-stock-in-{info.document_id.hex}",
+        real_date=info.received_on, counts_on=services_dates.counting_day(info.office, info.received_on),
+    )  # fmt: skip
     info.stage, info.updated_by = ReceiptStage.POSTED, actor
     info.save()
     if info.kind == ReceiptKind.RECOVERED and info.issue is not None:
@@ -354,16 +393,26 @@ def _post(actor: User, organization: Organization, info: BrReceiptInfo) -> Stock
     return document
 
 
+def receipt_of_the_past(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> StockDocument:
+    """For the demo seeder only: a stock in that is over, written and posted at once with nobody asked. Refused outside
+    demo mode."""
+    if not getattr(settings, "BR_DEMO_MODE", False):
+        raise PermissionDeniedError()
+    document = create_stock_in(actor, organization, office, data)
+    return _post(actor, organization, _info(organization, document.pk, lock=True))
+
+
 def _on_approved(actor: Any, organization: Organization, document_id: uuid.UUID, comment: str) -> None:
     info = _info(organization, document_id, lock=True)
     if info.stage == ReceiptStage.WAITING_INCHARGE:
-        _record(actor, "incharge_approved", info.document, organization, comment=comment)
-        posted = _post(actor, organization, info)
+        _record(actor, "approved", info.document, organization, comment=comment)
+        # posted in the name of who received it: the approver needs no stock right of the store
+        posted = _post(rulebook.posts_as(info.document.created_by, info.office, RECEIVE), organization, info)
         _tell_keeper("br.stock_in.approved", actor, info, number=posted.number)
 
 
 def _tell_keeper(code: str, actor: Any, info: BrReceiptInfo, comment: str = "", number: str = "") -> None:
-    """The person who wrote the receipt hears the In-Charge's answer, with the reason or the receipt number."""
+    """The person who wrote the receipt hears the answer, with the reason or the receipt number."""
     emit(
         code, office=info.office, actor=actor, ref=("br_store.stockin", str(info.document_id)),
         context={"subject_user_id": str(info.document.created_by_id), "office": info.office.display_code, "reason": comment, "number": number},
@@ -402,7 +451,7 @@ def _load(organization: Organization, document_id: uuid.UUID) -> workflow_regist
     return workflow_registry.DocumentInfo(
         number="", title=f"Stock in {info.office.display_code} {info.received_on:%d.%m.%Y}", version=document.version,
         open_for_approval=document.state == DocumentState.DRAFT, warehouse_id=document.warehouse_id,
-        requester_id=document.created_by_id, authors=frozenset({document.created_by_id} if document.created_by_id else ()),
+        requester_id=document.created_by_id, authors=_writers(info),
     )  # fmt: skip
 
 
@@ -419,8 +468,8 @@ def register() -> None:
     owners.register(OWNER_TYPE, _owner, view_permission=None)
     workflow_registry.register(
         workflow_registry.DocumentType(
-            code=INCHARGE_TYPE, name_en="Stock in: Store In-Charge", name_bn="স্টক ইন: স্টোর ইনচার্জ",
-            approve_permission=INCHARGE_APPROVE, submit_permission=RECEIVE, load=_load, on_approved=_on_approved,
+            code=INCHARGE_TYPE, name_en="Stock in", name_bn="স্টক ইন",
+            approve_permission=APPROVE, submit_permission=RECEIVE, load=_load, on_approved=_on_approved,
             on_rejected=_on_rejected, on_returned=_on_returned, link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip
@@ -482,6 +531,10 @@ def close_recovery(
         raise NotFoundError()
     if not info.expects_recovery or info.stage != IssueStage.POSTED or info.recovery_closed_at is not None:
         raise InvalidState()
+    if not reason.strip():
+        raise _invalid(
+            "reason", "Say why the rest is not coming back.", "বাকি মাল কেন ফেরত আসবে না তা লিখুন।", "required"
+        )
     info.recovery_closed_at, info.recovery_closed_by, info.updated_by = timezone.now(), actor, actor
     info.save()
     audit.record(
@@ -499,7 +552,6 @@ def remind_recovery(now: Any = None) -> int:
     """Tell the store keepers about issues whose recovered material is still out after `br.recovery.remind_days`. Once
     per issue. Returns how many reminders went out."""
     from apps.br_org import services as org_services
-    from core.settings_registry import selectors as settings_selectors
 
     now = now or timezone.now()
     organization = org_services.br_organization()

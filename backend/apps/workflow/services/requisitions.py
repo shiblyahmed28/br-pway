@@ -13,6 +13,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from apps.inventory.services import door
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata import services as masterdata
 from apps.warehouses import selectors as warehouses
@@ -123,6 +124,7 @@ def _store(organization: Organization, warehouse_id: uuid.UUID) -> Any:
         raise NotFoundError()
     if not store.is_active:
         raise invalid("warehouse", "This warehouse is deactivated.", "গুদামটি নিষ্ক্রিয়।", "inactive")
+    door.check([warehouse_id])
     return store
 
 
@@ -161,6 +163,7 @@ def _own(actor: User, organization: Organization, pk: uuid.UUID, if_match: str |
     requisition = Requisition.objects.select_for_update().get(pk=pk)
     if requisition.requester_id != actor.pk or not rbac.effective_scope(actor, organization, CREATE).granted:
         raise PermissionDeniedError()
+    door.check([requisition.warehouse_id])
     requisition.check_if_match(if_match)
     return requisition
 
@@ -252,6 +255,32 @@ def submit(
         _announce("submitted", requisition)
         engine.start(actor, organization, APPROVAL_TYPE, requisition.pk)
     return Requisition.objects.get(pk=pk)
+
+
+@transaction.atomic
+def split_off(actor: User, organization: Organization, pk: uuid.UUID, line_ids: Sequence[uuid.UUID]) -> Requisition:
+    """Some lines of a requisition that waits go on by themselves: they move to a requisition of their own, with the
+    same person, purpose and time of sending, and the first one keeps the rest and its approval. For an edition's own
+    services only, which have checked that nobody needs to answer these lines any more; `approved` lets it go."""
+    first = Requisition.objects.for_org(organization).select_for_update().get(pk=pk)
+    moved = list(first.lines.filter(pk__in=line_ids).order_by("line_no"))
+    if first.state != RequisitionState.PENDING_APPROVAL or not moved or len(moved) == first.lines.count():
+        raise InvalidState()
+    number = settings_services.next_number(
+        organization, DOC_TYPE, timezone.localdate(), default_prefix="REQ", warehouse_id=first.warehouse_id
+    )
+    made = Requisition.objects.create(
+        organization=organization, number=number, warehouse=first.warehouse, requester=first.requester,
+        employee=first.employee, org_unit=first.org_unit, state=RequisitionState.PENDING_APPROVAL,
+        submitted_at=first.submitted_at, created_by=first.created_by, updated_by=actor,
+        **{n: getattr(first, n) for n in HEADER_FIELDS},
+    )  # fmt: skip
+    for line_no, line in enumerate(moved, start=1):
+        line.requisition, line.line_no = made, line_no
+        line.save(update_fields=["requisition", "line_no", "updated_at"])
+    _audit(actor, "split", made, {})
+    audit.record(actor, "workflow.requisition.lines_moved", first, {"after": {"to": number, "lines": len(moved)}})
+    return made
 
 
 @transaction.atomic

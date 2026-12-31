@@ -9,11 +9,15 @@ interface Props {
   error: string;
   busy: boolean;
   onConfirm: (codes: Codes) => void;
-  onCancel: () => void;
+  /** Closes the box; the paper stays in the list of open issues, for when the code comes later. */
+  onLater: () => void;
+  /** Gives the issue up. Left out: only closing is offered. */
+  onCancel?: () => void;
 }
 
-/** The code step: one box of six digits for each person asked (the issuer, and the receiver when the setting says so). */
-export function OtpModal({ ask, error, busy, onConfirm, onCancel }: Props) {
+/** The code step: one box of six digits for each person asked (the In-Charge of the store, the receiver or the issuer,
+ *  as the setting says). */
+export function OtpModal({ ask, error, busy, onConfirm, onLater, onCancel }: Props) {
   const { t } = useTranslation(BR_STORE_NS);
   const roles = Object.keys(ask.challenges ?? {});
   const [codes, setCodes] = useState<Record<string, string>>({});
@@ -28,7 +32,14 @@ export function OtpModal({ ask, error, busy, onConfirm, onCancel }: Props) {
       ),
     );
   return (
-    <Modal open footer={null} onCancel={onCancel} title={t('out.otp.title')} destroyOnHidden>
+    <Modal
+      open
+      footer={null}
+      maskClosable={false}
+      onCancel={onLater}
+      title={t('out.otp.title')}
+      destroyOnHidden
+    >
       {roles.map((r) => (
         <div key={r} className="br-out-otp">
           <div className="br-out-hint">
@@ -52,7 +63,12 @@ export function OtpModal({ ask, error, busy, onConfirm, onCancel }: Props) {
         </div>
       )}
       <div className="br-out-actions">
-        <Button onClick={onCancel}>{t('out.otp.cancel')}</Button>
+        {onCancel && (
+          <Button danger onClick={onCancel}>
+            {t('out.otp.cancel')}
+          </Button>
+        )}
+        <Button onClick={onLater}>{t('out.otp.later')}</Button>
         <Button type="primary" disabled={!complete} loading={busy} onClick={submit}>
           {t('out.otp.confirm')}
         </Button>

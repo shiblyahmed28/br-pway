@@ -1,39 +1,36 @@
 # ruff: noqa: E501
-"""br_transfer: store-to-store transfer (docs/modules/br_transfer.md).
+"""br_transfer: store-to-store transfer (docs/modules/br_transfer.md): the finder, the request and the order.
 
-Request (the store lacks material) -> order (the AEN/SAEN, or the DEN across sub-divisions, picks a source store with
-spare stock; core writes and holds the transfer) -> dispatch (carrier, challan and gate pass; the Store In-Charge
-first when the `transfer_dispatch` switch is on) -> on the road (core in-transit state) -> inspection when required
--> receive. A shortage (sent less received) goes up the damage chain at the source store and is written off in core
-on approval. Every stock change is a core transfer step; BR writes no ledger rows."""
+Request (the store lacks items) -> order (the officer over both stores, `services_who`, picks a store with spare stock;
+core writes and holds the transfer) -> the code of the sending SSAE lets it go (`services_send`) -> on the way ->
+inspection where it is on, and the count on arrival (`services_arrival`). Every stock change is a core transfer step;
+BR writes no ledger rows."""
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
 from apps.br_items import selectors as item_selectors
-from apps.br_org import approvals as org_approvals
 from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
-from apps.br_org.models import Employee, Office
-from apps.br_store import chains, policy
-from apps.br_store import services_req as store_requisitions
-from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid, engine_challan
-from apps.inventory.models import InventoryBalance, StockGrade, StockPool, StockTransfer, TransferState
+from apps.br_org.approvals import ancestor
+from apps.br_org.models import Employee, Office, OfficeStatus
+from apps.br_store import policy
+from apps.br_store.services_limits import lock_store
+from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid
+from apps.inventory.models import InventoryBalance, StockGrade, StockPool, TransferState
 from apps.inventory.services import transfers as core
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item, Tracking
-from apps.workflow import registry as workflow_registry
-from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
@@ -48,15 +45,14 @@ from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
 
 from .models import (
-    InspectionResult,
-    InspectionStatus,
     RequestStatus,
-    TransferInspection,
     TransferOrderInfo,
+    TransferOrderLine,
     TransferRequest,
     TransferRequestLine,
     TransferStage,
 )
+from .services_who import Orderer, post_held, posts_of, printed_name, who_orders
 
 REQUEST_PERM, ORDER_PERM = "br.transfer.request", "br.transfer.order"
 DISPATCH_PERM, RECEIVE_PERM, INSPECT_PERM = "br.transfer.dispatch", "br.transfer.receive", "br.transfer.inspect"
@@ -82,14 +78,21 @@ def _record(actor: User | None, action: str, subject: Any, organization: Organiz
     audit.record(actor, f"br_transfer.{action}", subject, {"after": after} if after else {}, organization=organization)
 
 
-def _words(info: TransferOrderInfo) -> dict[str, str]:
-    """What every message about an order may say, in both languages."""
+def _words(info: TransferOrderInfo, lines: list[TransferOrderLine] | None = None) -> dict[str, str]:
+    """What every message about an order may say, in both languages: the first item, and how many more there are."""
+    lines = lines_of(info) if lines is None else lines
+    first, more = lines[0], len(lines) - 1
     return {
-        "challan_no": info.challan_no, "qty": str(info.shortage_qty or info.qty), "uom": info.item.base_uom.code,
+        "challan_no": info.challan_no, "qty": f"{first.qty.normalize():f}", "uom": first.item.base_uom.code,
         "source_name_bn": info.source.name_bn, "source_name_en": info.source.name_en or info.source.name_bn,
         "destination_name_bn": info.destination.name_bn, "destination_name_en": info.destination.name_en or info.destination.name_bn,
-        "item_name_bn": info.item.name_bn, "item_name_en": info.item.name_en or info.item.name_bn,
+        "item_name_bn": first.item.name_bn + (f" (আরও {_bn(str(more))}টি আইটেম)" if more else ""),
+        "item_name_en": (first.item.name_en or first.item.name_bn) + (f" (and {more} more)" if more else ""),
     }  # fmt: skip
+
+
+def lines_of(info: TransferOrderInfo) -> list[TransferOrderLine]:
+    return list(info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no"))
 
 
 def _store(organization: Organization, office: Office | None) -> Office:
@@ -148,38 +151,29 @@ def availability(
     for_office: Office | None = None,
 ) -> list[dict[str, Any]]:
     """The stores in the caller's reach that hold spare stock of the item, most spare first, then nearest (straight line
-    from `for_office`). Only offices the caller may order for; a store outside the reach is never listed."""
+    from `for_office`). A store outside the reach is never listed. `orders` names the office and the posts that order from
+    this store, and `may_order` says whether that is the caller."""
     offices = [
-        o for o in org_selectors.office_qs(actor, organization, ORDER_PERM).filter(warehouse__isnull=False)
+        o
+        for o in org_selectors.office_qs(actor, organization, ORDER_PERM)
+        .filter(warehouse__isnull=False, status=OfficeStatus.LIVE)
+        .select_related("level", "parent__level", "parent__parent__level", "parent__parent__parent__level")
         if for_office is None or o.pk != for_office.pk
-    ]  # fmt: skip
+    ]
     if not offices:
         return []
     away = distances(organization, for_office, offices) if for_office else {}
     found = []
     for row in _spare_rows(organization, offices, item, grade, pool):
         office = row["office"]
+        orderer = who_orders(office, for_office) if for_office else None
         found.append({
             "office": office.key, "office_name_bn": office.name_bn, "office_name_en": office.name_en, "pool": row["pool"],
             "free": row["free"], "reorder": row["reorder"], "spare": row["spare"], "covers": row["spare"] >= qty,
-            "distance_km": away.get(office.pk),
+            "distance_km": away.get(office.pk), "may_order": bool(post_held(actor, orderer)),
+            "orders": {"name_bn": orderer.office.name_bn, "name_en": orderer.office.name_en, "posts": list(orderer.posts)} if orderer else None,
         })  # fmt: skip
     return sorted(found, key=lambda r: (-r["spare"], r["distance_km"] is None, r["distance_km"] or 0, r["office"]))
-
-
-def common_office(a: Office, b: Office) -> Office | None:
-    """The lowest office whose subtree holds both (the sub-division, else the division, else the zone)."""
-    up_a: list[uuid.UUID] = []
-    node: Office | None = a
-    while node is not None:
-        up_a.append(node.pk)
-        node = node.parent
-    node = b
-    while node is not None:
-        if node.pk in up_a:
-            return node
-        node = node.parent
-    return None
 
 
 # ---------------------------------------------------------------- request
@@ -223,9 +217,40 @@ def _request_lines(organization: Organization, rows: Any) -> list[dict[str, Any]
     return out
 
 
+def _officer_above(actor: User, office: Office) -> Office | None:
+    """The lowest office above this store at which the person holds, now, a post that orders transfers."""
+    for level in ("SUBDIV", "DIV", "ZONE"):
+        above = ancestor(office, level)
+        if above is not None and post_held(actor, Orderer(above, posts_of(above))):
+            return above
+    return None
+
+
+def stores_to_ask_for(actor: User, organization: Organization) -> list[Office]:
+    """The stores in whose name this person writes a request: the own ones, and those that are not live and have no
+    users yet, by the officer above them (D-BR-136). A live store asks for itself."""
+    stores = Office.objects.filter(level__is_store=True, warehouse__isnull=False).select_related("level", "parent")
+    own = stores.filter(pk__in=org_selectors.office_qs(actor, organization, REQUEST_PERM).values("pk"))
+    found = {o.pk: o for o in own.exclude(status=OfficeStatus.CLOSED)}
+    waiting = stores.filter(
+        pk__in=org_selectors.office_qs(actor, organization, ORDER_PERM).values("pk"),
+        status__in=(OfficeStatus.PROPOSED, OfficeStatus.PREPARING),
+    )
+    found.update({o.pk: o for o in waiting if o.pk not in found and _officer_above(actor, o)})
+    return sorted(found.values(), key=lambda o: o.key)
+
+
+def store_to_ask_for(actor: User, organization: Organization, key: str) -> Office:
+    office = next((o for o in stores_to_ask_for(actor, organization) if o.key == key), None)
+    if office is None:
+        raise NotFoundError()
+    return office
+
+
 @transaction.atomic
 def create_request(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> TransferRequest:
-    """The store (`office`) tells its AEN/SAEN what it lacks. Nothing moves yet."""
+    """The store (`office`) tells its AEN/SAEN what it lacks. Nothing moves yet. Written by a DEN or CE for a store that
+    is not live, it waits for that officer."""
     _store(organization, office)
     reason = str(data.get("reason", "")).strip()
     if not reason:
@@ -236,7 +261,10 @@ def create_request(actor: User, organization: Organization, office: Office, data
     number = settings_services.next_number(
         organization, REQUEST_SERIES, day, default_prefix="TRQ", warehouse_id=office.warehouse_id
     )
+    writer = _officer_above(actor, office) if office.status != OfficeStatus.LIVE else None
+    asked = writer or ancestor(office, "SUBDIV")
     request = TransferRequest.objects.create(
+        passed_to=writer if writer is not None and writer.level.code != "SUBDIV" else None,
         organization=organization, no=number, office=office, reason=reason[:300], needed_by=needed_by,
         requisition_ref=str(data.get("requisition_ref", ""))[:60], created_by=actor, updated_by=actor,
     )  # fmt: skip
@@ -256,7 +284,7 @@ def create_request(actor: User, organization: Organization, office: Office, data
         ]
     )
     _record(actor, "requested", request, organization, no=number)
-    approvers = holders.holder_ids(org_approvals.ancestor(office, "SUBDIV"), ("AEN", "SAEN"))
+    approvers = [pk for pk in holders.holder_ids(asked, posts_of(asked)) if pk != actor.pk] if asked else []
     emit("br.transfer.requested", office=office, actor=actor, ref=("br_transfer.request", str(request.pk)),
          context={"approver_user_ids": [str(u) for u in approvers], "office": office.display_code, "no": number})  # fmt: skip
     return request
@@ -279,7 +307,7 @@ def reject_request(actor: User, organization: Organization, pk: uuid.UUID, reaso
         raise InvalidState()
     if not reason.strip():
         raise _invalid("reason", "Say why it is rejected.", "বাতিলের কারণ লিখুন।", "required")
-    if TransferOrderInfo.objects.filter(request_line__request=request).exclude(stage=TransferStage.CANCELLED).exists():
+    if request.orders.exclude(stage=TransferStage.CANCELLED).exists():
         raise InvalidState(
             "Some of this request is already ordered.", message_bn="এই অনুরোধের কিছু অংশ আদেশ হয়ে গেছে।"
         )
@@ -289,16 +317,62 @@ def reject_request(actor: User, organization: Organization, pk: uuid.UUID, reaso
     return request
 
 
+def asking_store(actor: User, organization: Organization, key: str) -> Office | None:
+    """The store that needs the items: in the officer's reach, or the store of a request that was passed to them."""
+    reach = org_selectors.office_qs(actor, organization, ORDER_PERM)
+    passed = TransferRequest.objects.filter(organization=organization, passed_to__in=reach).values("office_id")
+    return Office.objects.filter(
+        Q(pk__in=reach.values("pk")) | Q(pk__in=passed), organization=organization, key=key
+    ).first()
+
+
 def _request_for_order(actor: User, organization: Organization, pk: uuid.UUID) -> TransferRequest:
-    """The request, locked, when its store is in the caller's order reach (else 404)."""
+    """The request, locked, when its store or the office it was passed to is in the caller's order reach (else 404)."""
+    reach = org_selectors.office_qs(actor, organization, ORDER_PERM)
     request = (
         TransferRequest.objects.select_for_update(of=("self",))
-        .filter(organization=organization, pk=pk, office__in=org_selectors.office_qs(actor, organization, ORDER_PERM))
-        .select_related("office")
+        .filter(Q(office__in=reach) | Q(passed_to__in=reach), organization=organization, pk=pk)
+        .select_related("office", "passed_to__level")
         .first()
     )
     if request is None:
         raise NotFoundError()
+    return request
+
+
+def next_office(request: TransferRequest) -> Office | None:
+    """Who is asked next when the officers so far have no store to order from: the DEN, then the CE, then the CE of the
+    other zone. None: everybody was asked."""
+    now = request.passed_to or ancestor(request.office, "SUBDIV")
+    if now is None:
+        return ancestor(request.office, "DIV") or ancestor(request.office, "ZONE")
+    if now.level.code != "ZONE":
+        return ancestor(now.parent, "DIV" if now.level.code == "SUBDIV" else "ZONE")
+    if now != ancestor(request.office, "ZONE"):
+        return None
+    others = Office.objects.filter(organization=request.organization, level__code="ZONE", status=OfficeStatus.LIVE)
+    return others.exclude(pk=now.pk).order_by("key").first()
+
+
+@transaction.atomic
+def pass_on(actor: User, organization: Organization, pk: uuid.UUID) -> TransferRequest:
+    """No spare stock here: the next office is asked as well. The officers so far still see the request."""
+    request = _request_for_order(actor, organization, pk)
+    if request.status not in (RequestStatus.OPEN, RequestStatus.PARTLY_ORDERED):
+        raise InvalidState()
+    now, target = request.passed_to or ancestor(request.office, "SUBDIV"), next_office(request)
+    post = post_held(actor, Orderer(now, posts_of(now))) if now else ""
+    if now is None or not post:
+        raise PermissionDeniedError()  # only the officer it waits for now
+    if target is None:
+        raise InvalidState("Every office was asked already.", message_bn="সব দপ্তরকে আগেই জানানো হয়েছে।")
+    request.passed_to, request.updated_by = target, actor
+    request.passed_by = [*request.passed_by, printed_name(actor, now, post)]
+    request.save()
+    _record(actor, "request_passed_on", request, organization, office=target.key)
+    emit("br.transfer.requested", office=request.office, actor=actor, ref=("br_transfer.request", str(request.pk)),
+         context={"approver_user_ids": [str(u) for u in holders.holder_ids(target, posts_of(target))],
+                  "office": request.office.display_code, "no": request.no})  # fmt: skip
     return request
 
 
@@ -313,113 +387,157 @@ def order_text_template(organization: Organization) -> str:
     return str(settings_selectors.get("br.transfer.order_text_bn", org=organization) or "").strip()
 
 
-def _order_text(organization: Organization, dest: Office, source: Office, item: Item, qty: Decimal) -> str:
-    template = order_text_template(organization)
-    values = {"item": item.name_bn or item.name_en, "qty": f"{qty:f}", "uom": item.base_uom.code,
-              "source": source.name_bn, "destination": dest.name_bn}  # fmt: skip
-    if template:
+def _order_text(organization: Organization, dest: Office, source: Office, lines: list[Line]) -> str:
+    """One item is named with its quantity; several are listed on the challan, so the sentence says how many."""
+    first = lines[0]
+    item = first.item.name_bn or first.item.name_en
+    qty, uom = f"{first.qty.normalize():f}", first.item.base_uom.code
+    if len(lines) > 1:
+        item, qty, uom = "তালিকার", str(len(lines)), "প্রকার মালামাল"
+    values = {"item": item, "qty": qty, "uom": uom, "source": source.name_bn, "destination": dest.name_bn}
+    if template := order_text_template(organization):
         try:
             return _bn(template.format(**values))
         except (KeyError, IndexError, ValueError):
             pass
-    text = (f"{dest.name_bn} এর চাহিদা অনুযায়ী {values['item']} {values['qty']} {values['uom']} "
-            f"{source.name_bn} থেকে {dest.name_bn}-এ স্থানান্তরের আদেশ দেওয়া হলো।")  # fmt: skip
-    return _bn(text)
+    return _bn(
+        f"{dest.name_bn} এর চাহিদা অনুযায়ী {item} {qty} {uom} "
+        f"{source.name_bn} থেকে {dest.name_bn}-এ স্থানান্তরের আদেশ দেওয়া হলো।"
+    )
 
 
-def _poster(actor: User, organization: Organization) -> str:
-    posts = {p.post for p in holders.posts_now(actor, organization)} & {"DEN", "AEN", "SAEN"}
-    return next(iter(sorted(posts, key={"DEN": 0, "AEN": 1, "SAEN": 2}.get)), "")  # type: ignore[arg-type]
+def _order_lines(
+    organization: Organization, request: TransferRequest, rows: Any
+) -> tuple[list[Line], list[TransferRequestLine]]:
+    """What the officer orders: lines of the request, none for more than is still needed."""
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 50:
+        raise _invalid("lines", "An order has 1 to 50 lines.", "লাইন সংখ্যা ১ থেকে ৫০।", "out_of_range")
+    asked = {
+        x.pk: x
+        for x in TransferRequestLine.objects.select_for_update(of=("self",))
+        .filter(request=request)
+        .select_related("item__base_uom", "grade", "pool")
+    }
+    ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
+    pools = {p.code: p for p in StockPool.objects.for_org(organization).filter(is_active=True)}
+    lines: list[Line] = []
+    found: list[TransferRequestLine] = []
+    seen: set[Any] = set()
+    for n, row in enumerate(rows, start=1):
+        row = row if isinstance(row, dict) else {}
+        line = asked.get(_uuid(row.get("request_line")))
+        if line is None or line.pk in seen:
+            raise _invalid(f"lines[{n}].request_line", "Choose a line of the request.", "অনুরোধের একটি লাইন বেছে নিন।", "request_line")  # fmt: skip
+        try:
+            qty = _quantity(line.item, row.get("qty"), ft_in)
+        except ValueError:
+            raise _invalid(
+                f"lines[{n}].qty", "Enter a quantity above zero.", "শূন্যের বেশি পরিমাণ লিখুন।", "qty"
+            ) from None
+        left = line.qty_needed - line.qty_ordered
+        if qty > left:
+            said = f"{line.item.code}: only {left.normalize():f} is still needed."
+            raise UnprocessableError(said, message_bn=f"{line.item.code}: আর মাত্র {_bn(f'{left.normalize():f}')} প্রয়োজন।", code="over_ordered",
+                                     details=[{"field": f"lines[{n}].qty", "code": "over_ordered", "message": said}])  # fmt: skip
+        pool = line.pool or pools.get(str(row.get("pool") or "").upper())
+        if pool is None:
+            raise _invalid(f"lines[{n}].pool", "Choose the stock category.", "স্টক ক্যাটাগরি বেছে নিন।", "pool")
+        if (line.item_id, pool.pk, line.grade_id) in seen:
+            raise _invalid(
+                f"lines[{n}].pool", "This item is in the order twice.", "এই আইটেমটি আদেশে দুইবার আছে।", "twice"
+            )
+        seen.update((line.pk, (line.item_id, pool.pk, line.grade_id)))
+        lines.append(Line(line.item, pool, line.grade, qty))
+        found.append(line)
+    return lines, found
+
+
+def _check_spare(organization: Organization, source: Office, lines: list[Line]) -> None:
+    for n, line in enumerate(lines, start=1):
+        spare = next((r["spare"] for r in _spare_rows(organization, [source], line.item, line.grade, line.pool)), ZERO)
+        if line.qty > spare:
+            said = f"{source.display_code} has only {spare.normalize():f} of {line.item.code} to spare."
+            raise UnprocessableError(
+                said, message_bn=f"{source.display_code} এ {line.item.code} উদ্বৃত্ত আছে মাত্র {_bn(f'{spare.normalize():f}')}।", code="over_spare",
+                details=[{"field": f"lines[{n}].qty", "code": "over_spare", "message": said}],
+            )  # fmt: skip
 
 
 @transaction.atomic
-def order(
-    actor: User, organization: Organization, request_line_id: uuid.UUID, data: dict[str, Any]
-) -> TransferOrderInfo:
-    """`{source, qty, pool?, order_text?, carrier?, inspection?}`. The caller holds the post that covers both stores
-    (the sub-division's AEN/SAEN, or the DEN when the stores are in different sub-divisions). Core writes the transfer
-    and holds the stock; two orders can never take the same spare stock."""
-    line = (
-        TransferRequestLine.objects.select_for_update(of=("self",))
-        .filter(organization=organization, pk=request_line_id)
-        .select_related("request__office", "item__base_uom", "grade", "pool")
-        .first()
-    )
-    if line is None:
-        raise NotFoundError()
-    request = _request_for_order(actor, organization, line.request_id)
+def order(actor: User, organization: Organization, request_id: uuid.UUID, data: dict[str, Any]) -> TransferOrderInfo:
+    """`{source, lines: [{request_line, qty, pool?}], order_text?, carrier?, inspection?}`. Only the officer over both
+    stores orders (`who_orders`). Core writes one transfer for all lines and holds the stock; the lock on the sending
+    store is the one its stock outs take, so nothing is promised twice."""
+    request = _request_for_order(actor, organization, request_id)
     dest = _store(organization, request.office)
     if request.status not in (RequestStatus.OPEN, RequestStatus.PARTLY_ORDERED):
         raise InvalidState()
     source = _store(
         organization,
-        Office.objects.filter(organization=organization, key=str(data.get("source", "")))
+        Office.objects.filter(organization=organization, key=str(data.get("source", "")), status=OfficeStatus.LIVE)
         .select_related("parent")
         .first(),
     )
     if source.pk == dest.pk:
         raise _invalid("source", "Choose another store.", "অন্য স্টোর বেছে নিন।", "same_office")
-    reach = org_selectors.office_qs(actor, organization, ORDER_PERM)
-    resolver = common_office(source, dest)
-    if resolver is None or not reach.filter(pk=source.pk).exists():
+    orderer = who_orders(source, dest)
+    post = post_held(actor, orderer)
+    if orderer is None or not post:
+        who = "/".join(orderer.posts) if orderer else "—"
+        where_bn, where_en = (orderer.office.name_bn, orderer.office.name_en) if orderer else ("", "")
         raise PermissionDeniedError(
-            "This store is outside your sub-division. Ask the DEN (or the office that covers both stores) to order.",
-            message_bn="এই স্টোর আপনার উপ-বিভাগের বাইরে। ডিইএনকে (বা উভয় স্টোরের দায়িত্বপ্রাপ্ত দপ্তরকে) আদেশ দিতে বলুন।",
+            f"Between these two stores the {who} of {where_en} orders. Pass the request on.",
+            message_bn=f"এই দুই স্টোরের মধ্যে স্থানান্তরের আদেশ দেন {where_bn} এর {who}। অনুরোধটি তাঁকে পাঠান।",
         )
-    item = line.item
-    try:
-        qty = _quantity(item, data.get("qty"), set(masterdata_selectors.ft_in_unit_codes(organization)))
-    except ValueError:
-        raise _invalid("qty", "Enter a quantity above zero.", "শূন্যের বেশি পরিমাণ লিখুন।", "qty") from None
-    left = line.qty_needed - line.qty_ordered
-    if qty > left:
-        raise UnprocessableError(f"Only {left:f} is still needed.", message_bn=f"আর মাত্র {left:f} প্রয়োজন।", code="over_ordered",
-                                 details=[{"field": "qty", "code": "over_ordered", "message": f"Only {left:f} is still needed."}])  # fmt: skip
-    pool = (
-        line.pool
-        or StockPool.objects.for_org(organization)
-        .filter(code=str(data.get("pool", "")).upper(), is_active=True)
-        .first()
-    )
-    if pool is None:
-        raise _invalid("pool", "Choose the stock category.", "স্টক ক্যাটাগরি বেছে নিন।", "pool")
-    Office.objects.select_for_update().get(pk=source.pk)  # orders on one source take turns
-    spare = next((r["spare"] for r in _spare_rows(organization, [source], item, line.grade, pool)), ZERO)
-    if qty > spare:
-        raise UnprocessableError(
-            f"{source.display_code} has only {spare:f} to spare.", message_bn=f"{source.display_code} এ উদ্বৃত্ত আছে মাত্র {spare:f}।",
-            code="over_spare", details=[{"field": "qty", "code": "over_spare", "message": f"Spare {spare:f}"}],
-        )  # fmt: skip
-    chunks = _allocate(organization, source, Line(item, pool, line.grade, qty))
-    value = sum((q * c for _p, q, c in chunks), ZERO)
-    text = str(data.get("order_text") or "").strip() or _order_text(organization, dest, source, item, qty)
+    lock_store(source)
+    lines, asked = _order_lines(organization, request, data.get("lines"))
+    _check_spare(organization, source, lines)
+    chunks = [(line, place, qty, cost) for line in lines for place, qty, cost in _allocate(organization, source, line)]
+    value = sum((qty * cost for _line, _place, qty, cost in chunks), ZERO)
+    text = str(data.get("order_text") or "").strip() or _order_text(organization, dest, source, lines)
+    system = org_services.system_actor()
     transfer = core.create(
-        org_services.system_actor(), organization, source.warehouse_id, dest.warehouse_id,  # type: ignore[arg-type]
+        system, organization, source.warehouse_id, dest.warehouse_id,  # type: ignore[arg-type]
         {"remarks": text[:1000]},
-        [core.TransferLine(item_id=item.pk, qty=q, from_location_id=place.pk, pool_id=pool.pk, grade_id=line.grade_id) for place, q, _c in chunks],
+        [
+            core.TransferLine(item_id=x.item.pk, qty=qty, from_location_id=place.pk, pool_id=x.pool.pk, grade_id=x.grade.pk)
+            for x, place, qty, _cost in chunks
+        ],
     )  # fmt: skip
-    transfer = core.approve(org_services.system_actor(), organization, transfer.pk)
+    transfer = core.approve(system, organization, transfer.pk)
     if transfer.state != TransferState.APPROVED:
         raise UnprocessableError(
             "Core transfer approval is on; BR orders need it off.",
             message_bn="কোর স্থানান্তর অনুমোদন চালু আছে।",
             code="core_approval_on",
         )
-    carrier = _carrier(organization, data.get("carrier"), required=False, offices=(source, dest))
+    names = [*request.passed_by, printed_name(actor, orderer.office, post)]
     info = TransferOrderInfo.objects.create(
-        organization=organization, transfer=transfer, request_line=line, source=source, destination=dest, item=item, pool=pool,
-        grade=line.grade, qty=qty, stage=TransferStage.ORDERED, ordered_by=actor, ordered_by_role=_poster(actor, organization),
-        resolver_office=resolver, order_text_bn=text, carrier=carrier,
+        organization=organization, transfer=transfer, request=request, source=source, destination=dest,
+        stage=TransferStage.ORDERED, ordered_by=actor, ordered_by_role=post, resolver_office=orderer.office,
+        order_text_bn=text, officers_bn="; ".join(dict.fromkeys(names))[:500],
+        carrier=_carrier(organization, data.get("carrier"), required=False, offices=(source, dest)),
         inspection_required=bool(data.get("inspection")) or policy.inspection_required(dest, value),
         created_by=actor, updated_by=actor,
     )  # fmt: skip
-    line.qty_ordered += qty
-    line.updated_by = actor
-    line.save()
+    TransferOrderLine.objects.bulk_create(
+        TransferOrderLine(
+            organization=organization, order=info, line_no=n, request_line=wanted, item=line.item, pool=line.pool,
+            grade=line.grade, qty=line.qty, created_by=actor, updated_by=actor,
+        )
+        for n, (line, wanted) in enumerate(zip(lines, asked, strict=True), start=1)
+    )  # fmt: skip
+    for line, wanted in zip(lines, asked, strict=True):
+        wanted.qty_ordered += line.qty
+        wanted.updated_by = actor
+        wanted.save()
     _request_state(request)
     request.updated_by = actor
     request.save()
-    _record(actor, "ordered", info, organization, source=source.key, qty=str(qty), resolver=resolver.key)
+    _record(
+        actor, "ordered", info, organization, source=source.key, resolver=orderer.office.key,
+        lines=[{"item": x.item.code, "qty": str(x.qty)} for x in lines],
+    )  # fmt: skip
     emit("br.transfer.ordered", office=source, actor=actor, ref=("br_transfer.order", str(info.pk)),
          context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code})  # fmt: skip
     return info
@@ -445,7 +563,7 @@ def _info(organization: Organization, pk: uuid.UUID, *, lock: bool = False) -> T
     query = TransferOrderInfo.objects.filter(organization=organization, pk=pk)
     if lock:
         query = query.select_for_update(of=("self",))
-    found = query.select_related("transfer", "source", "destination", "item__base_uom", "carrier").first()
+    found = query.select_related("transfer", "source", "destination", "request", "carrier").first()
     if found is None:
         raise NotFoundError()
     return found
@@ -459,422 +577,25 @@ def _in_reach(actor: User, organization: Organization, office: Office, perm: str
 # ---------------------------------------------------------------- cancel
 @transaction.atomic
 def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> TransferOrderInfo:
-    """Before it leaves the source: the hold is given back and the request line gets its quantity back."""
+    """Before it leaves the source: the hold is given back and the request gets its quantities back. By the officers over
+    both stores."""
     info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, ORDER_PERM)
-    if info.stage not in (TransferStage.ORDERED, TransferStage.WAITING_DISPATCH):
+    if not post_held(actor, who_orders(info.source, info.destination)):
+        _in_reach(actor, organization, info.destination, ORDER_PERM)
+        raise PermissionDeniedError()
+    if info.stage not in (TransferStage.ORDERED, TransferStage.READY, TransferStage.WAITING_DISPATCH):
         raise InvalidState()
-    if info.stage == TransferStage.WAITING_DISPATCH:
-        engine.withdraw(actor, organization, DISPATCH_TYPE, info.pk)
+    engine.withdraw(actor, organization, DISPATCH_TYPE, info.pk)  # of an order prepared before 13.6
     core.cancel(org_services.system_actor(), organization, info.transfer_id)
-    _closed(actor, info, TransferStage.CANCELLED)
+    info.stage, info.updated_by = TransferStage.CANCELLED, actor
+    info.save()
+    for line in info.lines.exclude(request_line=None):
+        assert line.request_line_id is not None
+        wanted = TransferRequestLine.objects.select_for_update().get(pk=line.request_line_id)
+        wanted.qty_ordered = max(wanted.qty_ordered - line.qty, ZERO)
+        wanted.save()
+    if info.request is not None:
+        _request_state(info.request)
+        info.request.save()
     _record(actor, "cancelled", info, organization)
     return info
-
-
-def _closed(actor: User, info: TransferOrderInfo, stage: str) -> None:
-    info.stage, info.updated_by = stage, actor
-    info.save()
-    if stage == TransferStage.CANCELLED and info.request_line_id:
-        line = TransferRequestLine.objects.select_for_update().select_related("request").get(pk=info.request_line_id)
-        line.qty_ordered = max(line.qty_ordered - info.qty, ZERO)
-        line.save()
-        _request_state(line.request)
-        line.request.save()
-
-
-# ---------------------------------------------------------------- dispatch
-def dispatch_needs_incharge(actor: User, organization: Organization, source: Office) -> bool:
-    return policy.incharge_required(source, "transfer_dispatch") and not holders.is_in_charge(
-        actor, organization, source
-    )
-
-
-@transaction.atomic
-def dispatch(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> TransferOrderInfo:
-    """The source store sends it. A carrier is required. With the In-Charge switch on, the Store In-Charge releases it
-    first (unless the sender is the In-Charge)."""
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.source, DISPATCH_PERM)
-    if info.stage != TransferStage.ORDERED:
-        raise InvalidState()
-    info.carrier = _carrier(
-        organization, data.get("carrier") or info.carrier_id, required=True, offices=(info.source, info.destination)
-    )
-    info.updated_by = actor
-    if dispatch_needs_incharge(actor, organization, info.source):
-        info.stage = TransferStage.WAITING_DISPATCH
-        info.save()
-        chains.ensure_workflow(actor, organization, DISPATCH_TYPE, info.source, [policy.INCHARGE], "স্থানান্তর প্রেরণ")
-        instance = engine.submit(actor, organization, DISPATCH_TYPE, info.pk)
-        if instance.status == InstanceStatus.PENDING:
-            emit("br.transfer.dispatch_waiting", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-                 context={**_words(info), "approver_user_ids": [str(u) for u in instance.waiting_on], "office": info.source.display_code})  # fmt: skip
-        return info
-    return _send(actor, organization, info)
-
-
-def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> TransferOrderInfo:
-    challan = engine_challan(organization, info.source)
-    if settings_selectors.get("br.gatepass.on_dispatch", org=organization):
-        info.gate_pass_no = settings_services.next_number(
-            organization,
-            GATEPASS_SERIES,
-            timezone.localdate(),
-            default_prefix="GP",
-            warehouse_id=info.source.warehouse_id,
-        )
-    StockTransfer.objects.filter(pk=info.transfer_id).update(reference_no=challan)
-    core.dispatch(org_services.system_actor(), organization, info.transfer_id, f"br-transfer-dispatch-{info.pk.hex}")
-    info.challan_no, info.stage, info.dispatched_at, info.updated_by = (
-        challan,
-        TransferStage.IN_TRANSIT,
-        timezone.now(),
-        actor,
-    )
-    info.save()
-    _record(actor, "dispatched", info, organization, challan_no=challan, gate_pass_no=info.gate_pass_no)
-    emit("br.transfer.dispatched", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code})  # fmt: skip
-    return info
-
-
-# ---------------------------------------------------------------- inspection
-@transaction.atomic
-def assign_team(actor: User, organization: Organization, pk: uuid.UUID, employee_ids: list[Any]) -> TransferInspection:
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, INSPECT_PERM)
-    if not info.inspection_required or info.stage != TransferStage.IN_TRANSIT:
-        raise InvalidState(
-            "This transfer is not waiting for an inspection.", message_bn="এই স্থানান্তরে পরিদর্শনের অপেক্ষা নেই।"
-        )
-    ids = {_uuid(x) for x in employee_ids or []}
-    team = list(
-        Employee.objects.filter(
-            organization=organization, pk__in=ids, is_active=True, office__in=(info.source, info.destination)
-        )
-    )
-    if not team or len(team) != len(ids):
-        raise _invalid("team", "Choose the inspection team.", "পরিদর্শন দল বেছে নিন।", "required")
-    inspection = TransferInspection.objects.create(
-        organization=organization, order=info, team=[e.pk for e in team], created_by=actor, updated_by=actor
-    )
-    info.stage, info.updated_by = TransferStage.INSPECTION, actor
-    info.save()
-    _record(actor, "inspection_team", info, organization, team=len(team))
-    return inspection
-
-
-def _inspection(info: TransferOrderInfo) -> TransferInspection:
-    found = TransferInspection.objects.select_for_update().filter(order=info).first()
-    if found is None or info.stage != TransferStage.INSPECTION:
-        raise InvalidState("This transfer is not being inspected.", message_bn="এই স্থানান্তরের পরিদর্শন চলছে না।")
-    return found
-
-
-@transaction.atomic
-def submit_report(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> TransferInspection:
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, INSPECT_PERM)
-    inspection = _inspection(info)
-    if inspection.status != InspectionStatus.ASSIGNED:
-        raise InvalidState()
-    result, text = str(data.get("result", "")), str(data.get("report", "")).strip()
-    if result not in InspectionResult.values:
-        raise _invalid(
-            "result",
-            "Choose accepted, partly accepted or rejected.",
-            "গৃহীত, আংশিক বা প্রত্যাখ্যাত বেছে নিন।",
-            "result",
-        )
-    if not text:
-        raise _invalid("report", "Write the report.", "প্রতিবেদন লিখুন।", "required")
-    accepted = info.qty
-    if result == InspectionResult.REJECTED:
-        accepted = ZERO
-    elif result == InspectionResult.PARTIAL:
-        try:
-            accepted = _quantity(
-                info.item, data.get("accepted_qty"), set(masterdata_selectors.ft_in_unit_codes(organization))
-            )
-        except ValueError:
-            raise _invalid("accepted_qty", "Enter the accepted quantity.", "গৃহীত পরিমাণ লিখুন।", "qty") from None
-        if accepted >= info.qty:
-            raise _invalid(
-                "accepted_qty", "Partly accepted is less than was sent.", "আংশিক গ্রহণ পাঠানোর চেয়ে কম।", "qty"
-            )
-    inspection.result, inspection.report_bn, inspection.accepted_qty = result, text, accepted
-    inspection.status, inspection.updated_by, inspection.reported_by = InspectionStatus.SUBMITTED, actor, actor
-    inspection.save()
-    _record(actor, "inspection_reported", info, organization, result=result, accepted=str(accepted))
-    # the report is approved on the page of the transfer, not in the inbox
-    emit("br.transfer.report_submitted", office=info.destination, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"approver_user_ids": [str(u) for u in report_approvers(organization, info) if u != actor.pk],
-                  **_words(info), "office": info.destination.display_code, "link": f"/br/transfer/{info.pk}"})  # fmt: skip
-    return inspection
-
-
-def _approver_posts(organization: Organization) -> set[str]:
-    raw = str(settings_selectors.get(APPROVER_POSTS_SETTING, org=organization))
-    return {x.strip().upper() for x in raw.split(",") if x.strip()}
-
-
-def holds_approver_post(actor: User, organization: Organization) -> bool:
-    posts = _approver_posts(organization)
-    return any(p.post.upper() in posts for p in holders.posts_now(actor, organization))
-
-
-def report_approvers(organization: Organization, info: TransferOrderInfo) -> list[uuid.UUID]:
-    """The holders of the approver posts in the nearest office above the receiving store that has any."""
-    office = info.destination.parent
-    while office is not None:
-        if found := holders.holder_ids(office, _approver_posts(organization)):
-            return found
-        office = office.parent
-    return []
-
-
-@transaction.atomic
-def approve_report(actor: User, organization: Organization, pk: uuid.UUID) -> TransferInspection:
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, INSPECT_APPROVE_PERM)
-    if not holds_approver_post(actor, organization):
-        raise PermissionDeniedError()  # master settings say which posts approve a report
-    inspection = _inspection(info)
-    if inspection.status != InspectionStatus.SUBMITTED:
-        raise InvalidState()
-    if inspection.reported_by_id == actor.pk:  # the writer never approves their own report
-        raise PermissionDeniedError()
-    inspection.status, inspection.approved_by, inspection.updated_by = InspectionStatus.APPROVED, actor, actor
-    inspection.save()
-    _record(actor, "inspection_approved", info, organization)
-    return inspection
-
-
-# ---------------------------------------------------------------- receive
-def _is_zero(raw: Any) -> bool:
-    try:
-        return Decimal(str(raw).strip()) == 0
-    except InvalidOperation:
-        return False
-
-
-@transaction.atomic
-def receive(actor: User, organization: Organization, pk: uuid.UUID, data: dict[str, Any]) -> TransferOrderInfo:
-    """`{qty_received, shortage_reason}`. With inspection required the approved report comes first and caps the
-    quantity. A shortage (sent less received) needs a reason and goes up the damage chain at the source store."""
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, RECEIVE_PERM)
-    if info.stage not in (TransferStage.IN_TRANSIT, TransferStage.INSPECTION):
-        raise InvalidState()
-    cap = info.qty
-    if info.inspection_required:
-        inspection = TransferInspection.objects.filter(order=info).first()
-        if inspection is None or inspection.status != InspectionStatus.APPROVED:
-            raise UnprocessableError("The inspection report is not approved yet.", message_bn="পরিদর্শন প্রতিবেদন এখনও অনুমোদিত নয়।", code="inspection_pending",
-                                     details=[{"field": "stage", "code": "inspection_pending", "message": "Inspection pending"}])  # fmt: skip
-        cap = inspection.accepted_qty if inspection.accepted_qty is not None else info.qty
-    raw = data.get("qty_received")
-    try:
-        got = (
-            ZERO
-            if _is_zero(raw)
-            else _quantity(info.item, raw, set(masterdata_selectors.ft_in_unit_codes(organization)))
-        )
-    except ValueError:
-        raise _invalid(
-            "qty_received", "Enter the quantity that arrived.", "যা পৌঁছেছে তার পরিমাণ লিখুন।", "qty"
-        ) from None
-    if got > cap:
-        raise UnprocessableError(f"At most {cap:f} can be received.", message_bn=f"সর্বোচ্চ {cap:f} গ্রহণ করা যায়।", code="over_received",
-                                 details=[{"field": "qty_received", "code": "over_received", "message": f"At most {cap:f}"}])  # fmt: skip
-    refused = info.qty - cap  # refused at inspection: goes back to the source store, not a shortage
-    shortage = cap - got
-    reason = str(data.get("shortage_reason", "")).strip()
-    if shortage > 0 and not reason:
-        raise _invalid(
-            "shortage_reason", "Say why some of it did not arrive.", "কিছু মাল কেন পৌঁছায়নি তা লিখুন।", "required"
-        )
-    if got > 0:
-        parts, left = [], got
-        for line in info.transfer.lines.order_by("line_no"):
-            take = min(line.base_qty, left)
-            if take > 0:
-                parts.append(core.Part(line.pk, take))
-                left -= take
-        core.receive(
-            org_services.system_actor(), organization, info.transfer_id, parts, f"br-transfer-receive-{info.pk.hex}"
-        )
-    if refused > 0:  # core returns it to where it left from
-        back, left, taken = [], refused, got
-        for line in info.transfer.lines.order_by("line_no"):
-            used = min(line.base_qty, taken)  # what the receipt above took from this line
-            taken -= used
-            take = min(line.base_qty - used, left)
-            if take > 0:
-                back.append(core.Part(line.pk, take))
-                left -= take
-        core.resolve_discrepancy(
-            org_services.system_actor(), organization, info.transfer_id, core.RETURN, back,
-            f"br-transfer-return-{info.pk.hex}", reason_code="", remarks=f"পরিদর্শনে প্রত্যাখ্যাত {info.challan_no}",
-        )  # fmt: skip
-        info.qty_returned = refused
-        _record(actor, "returned_to_source", info, organization, qty=str(refused))
-    info.qty_received, info.shortage_qty, info.shortage_reason = got, shortage, reason[:300]
-    info.received_at, info.updated_by = timezone.now(), actor
-    info.stage = (
-        TransferStage.SHORTAGE
-        if shortage > 0
-        else (TransferStage.RETURNED if got == 0 and refused > 0 else TransferStage.RECEIVED)
-    )
-    info.save()
-    _record(actor, "received", info, organization, qty=str(got), shortage=str(shortage))
-    asked = info.request_line.request.created_by_id if info.request_line else None
-    requester = str(asked) if asked else None
-    context = {"extra_office_ids": [str(info.source_id)], **_words(info), "office": info.destination.display_code,
-               "requester_user_id": requester, "subject_user_id": str(info.ordered_by_id)}  # fmt: skip
-    emit(
-        "br.transfer.received",
-        office=info.destination,
-        actor=actor,
-        ref=("br_transfer.order", str(info.pk)),
-        context=context,
-    )
-    if got > 0 and info.request_line:
-        store_requisitions.tell_stock_arrived(
-            organization, info.destination, info.request_line.request.requisition_ref, actor
-        )
-    if shortage > 0:
-        _propose_shortage(actor, organization, info)
-    return info
-
-
-@transaction.atomic
-def resubmit_shortage(actor: User, organization: Organization, pk: uuid.UUID, reason: str) -> TransferOrderInfo:
-    """D-BR-052: after the source store refused the write-off, the receiving store may send it up again with a new
-    reason. 409 unless the order is still in SHORTAGE and no request is waiting."""
-    info = _info(organization, pk, lock=True)
-    _in_reach(actor, organization, info.destination, RECEIVE_PERM)
-    if info.stage != TransferStage.SHORTAGE:
-        raise InvalidState()
-    if ApprovalInstance.objects.filter(
-        organization=organization, document_id=info.pk, document_type=SHORTAGE_TYPE, status=InstanceStatus.PENDING
-    ).exists():
-        raise InvalidState()
-    reason = reason.strip()
-    if not reason:
-        raise _invalid("shortage_reason", "Give the reason again.", "কারণ আবার লিখুন।", "required")
-    info.shortage_reason, info.note, info.updated_by = reason[:300], "", actor
-    info.save()
-    _record(actor, "shortage_resubmitted", info, organization, reason=reason[:300])
-    _propose_shortage(actor, organization, info)
-    return info
-
-
-def _propose_shortage(actor: User, organization: Organization, info: TransferOrderInfo) -> None:
-    chain = policy.chain_for("damage", info.source)
-    chains.ensure_workflow(actor, organization, SHORTAGE_TYPE, info.source, chain, "স্থানান্তরে ঘাটতি")
-    instance = engine.start(
-        actor, organization, SHORTAGE_TYPE, info.pk
-    )  # the receiver is outside the source store's reach, so no `submit`
-    _record(actor, "shortage_proposed", info, organization, qty=str(info.shortage_qty))
-    emit("br.transfer.shortage", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code, "subject_user_id": str(info.ordered_by_id),
-                  "approver_user_ids": [str(u) for u in instance.waiting_on] if instance.status == InstanceStatus.PENDING else []})  # fmt: skip
-
-
-# ---------------------------------------------------------------- approval wiring
-def _dispatch_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
-    info = _info(organization, pk, lock=True)
-    if info.stage == TransferStage.WAITING_DISPATCH:
-        _send(actor, organization, info)
-
-
-def _dispatch_closed(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
-    """Not released: the transfer is ordered again, the In-Charge's words kept."""
-    info = _info(organization, pk, lock=True)
-    if info.stage == TransferStage.WAITING_DISPATCH:
-        info.stage, info.note, info.updated_by = TransferStage.ORDERED, comment[:500], actor
-        info.save()
-        _record(actor, "dispatch_refused", info, organization, comment=comment)
-
-
-def _shortage_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
-    """The write-off is posted in core as the BR system actor (D-BR-037); the approver is named in BR's own audit."""
-    info = _info(organization, pk, lock=True)
-    if info.stage != TransferStage.SHORTAGE:
-        return
-    core.resolve_discrepancy(
-        org_services.system_actor(), organization, info.transfer_id, core.WRITE_OFF, [], f"br-transfer-writeoff-{info.pk.hex}",
-        reason_code="", remarks=f"ঘাটতি {info.challan_no}: {info.shortage_reason}",
-    )  # fmt: skip
-    _closed(actor, info, TransferStage.CLOSED)
-    _record(actor, "shortage_written_off", info, organization, qty=str(info.shortage_qty), approver=str(actor.pk))
-
-
-def _shortage_refused(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
-    info = _info(organization, pk, lock=True)
-    if info.stage == TransferStage.SHORTAGE:
-        info.note, info.updated_by = f"write-off refused: {comment}"[:500], actor
-        info.save()
-        _record(actor, "shortage_refused", info, organization, comment=comment)
-
-
-def _load_for(open_stage: str, title: str, *, use_destination: bool = False) -> Any:
-    def load(organization: Organization, pk: uuid.UUID) -> workflow_registry.DocumentInfo | None:
-        info = (
-            TransferOrderInfo.objects.filter(organization=organization, pk=pk)
-            .select_for_update(of=("self",))
-            .select_related("transfer", "source", "destination")
-            .first()
-        )
-        if info is None:
-            return None
-        return workflow_registry.DocumentInfo(
-            number=info.challan_no, title=f"{title} {info.source.display_code}→{info.destination.display_code}",
-            version=info.transfer.version, open_for_approval=info.stage == open_stage,
-            warehouse_id=info.source.warehouse_id,  # type: ignore[arg-type]
-            requester_id=info.updated_by_id,
-            authors=frozenset({info.updated_by_id} if info.updated_by_id else ()),
-        )  # fmt: skip
-
-    return load
-
-
-def _report_owner(organization: Organization, pk: uuid.UUID) -> Any:
-    """Files of an inspection report hang off the order; whoever reaches the receiving store may read them."""
-    from core.files.owners import OwnerRecord
-
-    info = TransferOrderInfo.objects.filter(organization=organization, pk=pk).select_related("destination").first()
-    return OwnerRecord(info, info.destination.org_unit_id, info.destination.warehouse_id) if info else None
-
-
-def _report_is_open(organization: Organization, pk: uuid.UUID) -> bool:
-    """Files are added while the report is being written, never after it was sent."""
-    return TransferInspection.objects.filter(
-        order__organization=organization, order_id=pk, status=InspectionStatus.ASSIGNED
-    ).exists()
-
-
-def register() -> None:
-    from core.files import owners
-
-    owners.register(
-        REPORT_OWNER, _report_owner, view_permission=None, manage_permission=INSPECT_PERM, is_open=_report_is_open
-    )
-    workflow_registry.register(
-        workflow_registry.DocumentType(
-            code=DISPATCH_TYPE, name_en="Transfer dispatch: Store In-Charge", name_bn="স্থানান্তর প্রেরণ: স্টোর ইনচার্জ",
-            approve_permission=INCHARGE_APPROVE, submit_permission=DISPATCH_PERM, load=_load_for(TransferStage.WAITING_DISPATCH, "Dispatch"),
-            on_approved=_dispatch_approved, on_rejected=_dispatch_closed, on_returned=_dispatch_closed,
-            link=lambda pk: f"/br/transfer/{pk}", announces_outcome=False,
-        )
-    )  # fmt: skip
-    workflow_registry.register(
-        workflow_registry.DocumentType(
-            code=SHORTAGE_TYPE, name_en="Transfer shortage write-off", name_bn="স্থানান্তরে ঘাটতি বাতিল",
-            approve_permission=DAMAGE_APPROVE, submit_permission=RECEIVE_PERM, load=_load_for(TransferStage.SHORTAGE, "Shortage"),
-            on_approved=_shortage_approved, on_rejected=_shortage_refused, on_returned=_shortage_refused,
-            link=lambda pk: f"/br/transfer/{pk}", announces_outcome=False,
-        )
-    )  # fmt: skip

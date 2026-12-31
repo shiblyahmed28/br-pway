@@ -29,7 +29,7 @@ def test_a_stock_in_posted_through_the_api_is_refused_in_a_locked_month(org, w):
     refused = send(w.sk, "post", IN, body(w, header={"received_on": today().isoformat()}))
     assert refused.status_code == 400 and "month_locked" in str(refused.json())  # a back-dated receipt into the month
     earlier = send(w.sk, "post", IN, body(w, header={"received_on": f"{today().year - 1}-01-15"}))
-    assert earlier.status_code == 201, earlier.json()  # a month with no locked return stays open
+    assert earlier.status_code == 400  # it would change the opening of the submitted month, and this one is closed
 
 
 def test_a_stranger_cannot_submit_remind_reopen_or_answer_another_stores_return(org, w):  # noqa: F811

@@ -15,12 +15,20 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
 from apps.br_org.models import Office
-from apps.inventory.models import InventoryBalance, StockGrade, StockPool, TransactionType
+from apps.inventory.models import (
+    InventoryBalance,
+    ReservationState,
+    StockGrade,
+    StockPool,
+    StockReservation,
+    TransactionType,
+)
+from apps.inventory.services import reservations
 from apps.inventory.services.documents import adjustment, drafts
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
@@ -28,17 +36,19 @@ from apps.workflow import registry as workflow_registry
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
-from core.common.exceptions import InvalidState, NotFoundError, UnprocessableError
+from core.common.digits import bangla_digits
+from core.common.exceptions import InvalidState, NotFoundError
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import chains, policy
-from .models import AuditLine, AuditSheet, AuditStage
-from .services_out import Line, _allocate, _invalid, _version, _wh
+from . import rulebook
+from .models import AuditLine, AuditSheet, AuditStage, BrIssueInfo
+from .services_out import SOURCE_TYPE, Line, _allocate, _invalid, _version, _wh
 
 AUDIT_TYPE = "br_audit"
 RUN_PERM = "br.audit.run"
+EDITABLE = (AuditStage.COUNTING, AuditStage.SENT_BACK)
 APPROVE_PERM = "br.audit.approve"
 SERIES = "br.audit"
 ZERO = Decimal("0")
@@ -109,7 +119,7 @@ def start(actor: User, organization: Organization, office: Office, data: dict[st
         if pool is None:
             raise _invalid("pool", "Unknown stock category.", "অজানা স্টক ক্যাটাগরি।", "pool")
     if AuditSheet.objects.filter(
-        organization=organization, office=office, pool=pool, stage__in=[AuditStage.COUNTING, AuditStage.WAITING]
+        organization=organization, office=office, pool=pool, stage__in=[*EDITABLE, AuditStage.WAITING]
     ).exists():
         raise _invalid(
             "pool",
@@ -163,7 +173,7 @@ def enter_counts(actor: User, organization: Organization, pk: uuid.UUID, rows: l
     """`[{line, counted, reason}]`: the counted quantity of a line (empty clears it). A stock line that was not on the
     sheet (found stock) is added with `{item, pool, grade, counted}`; its system quantity is what the book holds now."""
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage != AuditStage.COUNTING:
+    if sheet.stage not in EDITABLE:
         raise InvalidState()
     ft_in = set(masterdata_selectors.ft_in_unit_codes(organization))
     by_id = {x.pk: x for x in sheet.lines.select_related("item__base_uom")}
@@ -224,7 +234,7 @@ def differences(sheet: AuditSheet) -> list[AuditLine]:
 def moved(organization: Organization, sheet: AuditSheet) -> dict[uuid.UUID, Decimal]:
     """Lines whose stock changed after the count started: `{line id: current on hand}`. The sheet is judged against
     its own snapshot; this is the warning that tells the team to recount."""
-    if sheet.stage not in (AuditStage.COUNTING, AuditStage.WAITING):
+    if sheet.stage not in (*EDITABLE, AuditStage.WAITING):
         return {}
     now = free_stock(organization, sheet.office, sheet.pool)
     out: dict[uuid.UUID, Decimal] = {}
@@ -235,11 +245,17 @@ def moved(organization: Organization, sheet: AuditSheet) -> dict[uuid.UUID, Deci
     return out
 
 
+def _writers(sheet: AuditSheet) -> frozenset[uuid.UUID]:
+    """Who started the count, who sent it and everybody who wrote a quantity on it."""
+    counted = sheet.lines.filter(counted_qty__isnull=False).values_list("updated_by_id", flat=True).distinct()
+    return rulebook.writers(sheet.created_by_id, sheet.updated_by_id, *counted)
+
+
 # ---------------------------------------------------------------- submit
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet:
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage != AuditStage.COUNTING:
+    if sheet.stage not in EDITABLE:
         raise InvalidState()
     lines = list(sheet.lines.all())
     if not any(x.counted_qty is not None for x in lines):
@@ -250,7 +266,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
         raise _invalid(
             "lines",
             f"{len(missing)} differences have no reason.",
-            f"{len(missing)}টি পার্থক্যের কারণ নেই।",
+            f"{bangla_digits(str(len(missing)))}টি পার্থক্যের কারণ নেই।",
             "reason_required",
         )
     changed = moved(organization, sheet)
@@ -258,7 +274,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
     if stale:
         raise _invalid(
             "lines", f"Stock moved on {len(stale)} counted lines since the count started: recount them.",
-            f"গণনা শুরুর পর {len(stale)}টি লাইনে মজুদ বদলেছে: আবার গুনুন।", "stock_moved",
+            f"গণনা শুরুর পর {bangla_digits(str(len(stale)))}টি লাইনে মজুদ বদলেছে: আবার গুনুন।", "stock_moved",
         )  # fmt: skip
     sheet.submitted_at, sheet.updated_by = timezone.now(), actor
     if not diff:  # everything matches: nothing to adjust, nothing to approve
@@ -268,24 +284,8 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
         return sheet
     sheet.stage = AuditStage.WAITING
     sheet.save()
-    chains.ensure_workflow(
-        actor, organization, AUDIT_TYPE, sheet.office, policy.chain_for("audit_adj", sheet.office), "মজুদ যাচাই সমন্বয়"
-    )
-    try:
-        instance = engine.submit(actor, organization, AUDIT_TYPE, sheet.pk)
-    except UnprocessableError as refused:
-        if refused.code != "no_approver":
-            raise
-        # D-BR-049: the person who started a count may not approve it, so a count started by the In-Charge has nobody
-        # left at step 1. Say so, and say who must start it, instead of the engine's bare "too few people".
-        raise _invalid(
-            "lines",
-            "Nobody else can approve this count: the person who starts a count cannot approve it. "
-            "Ask the Store Keeper to start and send the count; the In-Charge and the AEN approve it.",
-            "এই গণনা অনুমোদনের মতো অন্য কেউ নেই: যিনি গণনা শুরু করেন তিনি অনুমোদন করতে পারেন না। "
-            "স্টোর কিপার গণনা শুরু ও জমা দিন; ইনচার্জ ও এইচএন অনুমোদন করবেন।",
-            "starter_cannot_approve",
-        ) from refused
+    instance = rulebook.ask(actor, organization, "count", sheet.office, sheet.pk, written_by=_writers(sheet))
+    assert instance is not None  # a difference always has a step
     _record(actor, "audit.submitted", sheet, organization, differences=len(diff))
     emit(
         "br.audit.submitted", office=sheet.office, actor=actor, ref=("br_store.audit", str(sheet.pk)),
@@ -328,18 +328,77 @@ def _in_place(organization: Organization, office: Office, line: AuditLine) -> uu
     return uuid.UUID(str(place.pk))
 
 
+def _free_up(
+    actor: Any, organization: Organization, sheet: AuditSheet, line: AuditLine, need: Decimal
+) -> list[dict[str, str]]:
+    """The team found less than is even free: the difference lies in what is held for papers that wait. Their hold ends,
+    the newest first, until the loss can be written down. The papers stay open: a requisition holds stock again as soon
+    as there is some, a stock out takes what is free when it goes out. Returns the papers, for the sheet."""
+    stock = {
+        "organization": organization, "warehouse_id": _wh(sheet.office), "item_id": line.item_id, "pool_id": line.pool_id,
+        "grade_id": line.grade_id, "status__code": "AVAILABLE", "lot": None, "unit": None,
+    }  # fmt: skip
+    have = InventoryBalance.objects.filter(**stock).aggregate(t=Sum(F("on_hand") - F("reserved")))["t"] or ZERO
+    ended = []
+    for hold in StockReservation.objects.filter(**stock, state=ReservationState.ACTIVE).order_by("-created_at", "-pk"):
+        if have >= need:
+            break
+        reservations.release(actor, organization, hold.pk)
+        have += hold.qty - hold.used
+        ended.append({"type": hold.source_doc_type, "id": str(hold.source_doc_id or ""), "item_code": line.item.code,
+                      "number": _held_for(organization, hold)})  # fmt: skip
+    return ended
+
+
+def _held_for(organization: Organization, hold: StockReservation) -> str:
+    """What people call the paper: the number of a requisition, or who gets the items of a stock out."""
+    if hold.source_doc_type == "workflow.requisition":
+        return str(hold.remarks)
+    if hold.source_doc_type == SOURCE_TYPE:
+        info = BrIssueInfo.objects.filter(organization=organization, document_id=hold.source_doc_id).select_related("employee").first()  # fmt: skip
+        return info.employee.name_bn if info is not None and info.employee is not None else ""
+    return ""
+
+
+def _came_back(
+    organization: Organization, office: Office, line: AuditLine, gap: Decimal, statuses: drafts.Statuses
+) -> list[drafts.DocumentLine]:
+    """Before 13.7 unused items came back into the state "returned", which nobody could issue from (CO-253). They lie on
+    the shelf, so a count finds them as surplus: they leave that state as they become free stock, and are not in the
+    book twice."""
+    out: list[drafts.DocumentLine] = []
+    rows = InventoryBalance.objects.select_for_update().filter(
+        organization=organization, warehouse_id=_wh(office), status__code="RETURNED", item_id=line.item_id,
+        pool_id=line.pool_id, grade_id=line.grade_id, on_hand__gt=0, lot__isnull=True, unit__isnull=True,
+    )  # fmt: skip
+    for row in rows.order_by("id"):
+        take = min(row.on_hand, gap)
+        if take <= 0:
+            break
+        gap -= take
+        out.append(
+            drafts.DocumentLine(
+                item_id=line.item_id, qty=take, location_id=row.location_id, status_id=statuses.get(None, "RETURNED").pk,
+                direction="OUT", pool_id=line.pool_id, grade_id=line.grade_id, remarks=line.reason_bn[:200],
+            )
+        )  # fmt: skip
+    return out
+
+
 def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     sheet = _sheet(organization, pk, lock=True)
     if sheet.stage != AuditStage.WAITING:
         return
-    owner = sheet.created_by or actor  # the approvers need no stock right
+    owner = rulebook.posts_as(sheet.created_by, sheet.office, RUN_PERM)
     statuses = drafts.Statuses(organization)
     available = statuses.get(None, "AVAILABLE").pk
     doc_lines: list[drafts.DocumentLine] = []
+    released: list[dict[str, str]] = []
     for line in differences(sheet):
         assert line.counted_qty is not None
         gap = line.counted_qty - line.system_qty
         if gap > 0:
+            doc_lines += _came_back(organization, sheet.office, line, gap, statuses)
             doc_lines.append(
                 drafts.DocumentLine(
                     item_id=line.item_id,
@@ -354,6 +413,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
                 )
             )
         else:
+            released += _free_up(actor, organization, sheet, line, -gap)
             for place, qty, _cost in _allocate(
                 organization, sheet.office, Line(line.item, line.pool, line.grade, -gap)
             ):
@@ -373,9 +433,9 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         POST_KIND, owner, organization, _wh(sheet.office), {"reason_code": "COUNT_CORRECTION", "reference_no": sheet.ref_no, "remarks": f"Physical audit {sheet.ref_no}"}, doc_lines
     )  # fmt: skip
     drafts.post(POST_KIND, owner, organization, document.pk, _version(document.pk), f"br-audit-{pk.hex}")
-    sheet.adjustment, sheet.stage, sheet.updated_by = document, AuditStage.POSTED, actor
+    sheet.adjustment, sheet.stage, sheet.updated_by, sheet.released = document, AuditStage.POSTED, actor, released
     sheet.save()
-    _record(actor, "audit.adjusted", sheet, organization, comment=comment, lines=len(doc_lines))
+    _record(actor, "audit.adjusted", sheet, organization, comment=comment, lines=len(doc_lines), holds_ended=released)
 
 
 def _closed(stage: str, action: str) -> Any:
@@ -393,7 +453,7 @@ def _closed(stage: str, action: str) -> Any:
 @transaction.atomic
 def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet:
     sheet = _sheet(organization, pk, lock=True)
-    if sheet.stage not in (AuditStage.COUNTING, AuditStage.WAITING):
+    if sheet.stage not in (*EDITABLE, AuditStage.WAITING):
         raise InvalidState()
     if sheet.stage == AuditStage.WAITING:
         engine.withdraw(actor, organization, AUDIT_TYPE, pk)
@@ -416,7 +476,7 @@ def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.Docume
     return workflow_registry.DocumentInfo(
         number=sheet.ref_no, title=f"Physical audit {sheet.office.display_code}", version=1,
         open_for_approval=sheet.stage == AuditStage.WAITING, warehouse_id=_wh(sheet.office),
-        requester_id=sheet.created_by_id, authors=frozenset({sheet.created_by_id} if sheet.created_by_id else ()),
+        requester_id=sheet.updated_by_id or sheet.created_by_id, authors=_writers(sheet),
     )  # fmt: skip
 
 
@@ -425,7 +485,7 @@ def register() -> None:
         workflow_registry.DocumentType(
             code=AUDIT_TYPE, name_en="Physical audit adjustment", name_bn="মজুদ যাচাই সমন্বয়", approve_permission=APPROVE_PERM,
             submit_permission=RUN_PERM, load=_load, on_approved=_on_approved,
-            on_rejected=_closed(AuditStage.REJECTED, "audit.rejected"), on_returned=_closed(AuditStage.REJECTED, "audit.sent_back"),
+            on_rejected=_closed(AuditStage.REJECTED, "audit.rejected"), on_returned=_closed(AuditStage.SENT_BACK, "audit.sent_back"),
             link=lambda pk: f"/br/approvals?id={pk}", announces_outcome=False,
         )
     )  # fmt: skip

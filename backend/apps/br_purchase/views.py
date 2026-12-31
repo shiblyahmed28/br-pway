@@ -19,7 +19,7 @@ from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import selectors, services
+from . import selectors, selectors_low, selectors_steps, services
 
 RECEIVE = "br.store.receive"
 
@@ -71,7 +71,8 @@ class PrListView(_Base):
             rows = rows.filter(office__key=key)
         paginator = PagePagination()
         page: list[Any] | None = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([selectors.row(x) for x in page or []])
+        now = selectors_steps.waiting(current_organization(request), page or [])
+        return paginator.get_paginated_response([selectors.row(x, now.get(x.pk)) for x in page or []])
 
     @extend_schema(request=PrWrite, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:
@@ -90,6 +91,24 @@ class PrListView(_Base):
             selectors.detail(_actor(request), organization, services.visible(_actor(request), organization, made.pk)),
             status=201,
         )
+
+
+class LowItemsView(_Base):
+    """What a store should ask for: its items below the reorder level, with a suggested quantity."""
+
+    required_permission = {"get": services.CREATE}
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        organization = current_organization(request)
+        office = (
+            org_selectors.office_qs(_actor(request), organization, services.CREATE)
+            .filter(key=request.query_params.get("office", ""), warehouse__isnull=False)
+            .first()
+        )
+        if office is None:
+            raise NotFoundError()
+        return Response({"results": selectors_low.low_items(organization, office)})
 
 
 class PrDetailView(_Base):

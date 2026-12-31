@@ -19,6 +19,7 @@ import { setLanguage } from '@/i18n';
 import { brAntdTheme } from '@/theme/br/antdTheme';
 import '@/theme/br/fonts';
 import { brCssVariables, brSiVariables, BR_FONT_SIZE } from '@/theme/br/tokens';
+import { localizeDigits } from '@/i18n/digits';
 import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
 import { BrLogo } from './BrLogo';
@@ -234,9 +235,11 @@ export function BrShell() {
                       {e.badgeSource === 'approvals.pending' && waiting > 0 && (
                         <span
                           className="br-nav-badge"
-                          aria-label={t('waitingBadge', { n: waiting })}
+                          aria-label={t('waitingBadge', {
+                            n: localizeDigits(waiting, i18n.language),
+                          })}
                         >
-                          {waiting}
+                          {localizeDigits(waiting, i18n.language)}
                         </span>
                       )}
                     </NavLink>

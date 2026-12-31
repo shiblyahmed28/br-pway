@@ -77,8 +77,10 @@ def test_every_row_has_its_words_and_real_settings():
 
 def test_a_default_that_the_table_names_is_the_default_of_the_setting():
     said = {
-        "br.enforce.incharge_req_issue": True, "br.approval.direct_out": "above_limit", "br.approver.subdiv": "either",
-        "br.approval.den_large_excess": False, AMOUNT: 2_000_000, "br.enforce.inspection_transfer": False,
+        "br.enforce.incharge_req_issue": True, "br.approval.direct_out": "above_limit",
+        "br.otp.direct_out_recipient": "incharge", "br.approver.subdiv": "either",
+        "br.approval.den_large_excess": False, "br.approval.large_excess_times": 3,
+        AMOUNT: 2_000_000, "br.enforce.inspection_transfer": False,
         "br.approval.reminder_days": 1, "br.approval.den_after_days": 3, "br.sanction.new": 65, "br.sanction.sh": 60,
         "br.sanction.us": 50, "br.otp.direct_out_enabled": True, "br.otp.req_collect_enabled": True,
         "br.otp.channel": "sms",
@@ -91,12 +93,9 @@ def test_a_default_that_the_table_names_is_the_default_of_the_setting():
     }  # fmt: skip
     said |= {k: True for row in registry.master_rows() if row.code == "stock_in_approval" for k in row.keys}
     assert {key: registry.definition(key).default for key in said} == said
-    # "As in this plan" names no value; the one below changes with the step that builds it
+    # "As in this plan" names no value
     plan = {k for row in registry.master_rows() if row.code == "approval_steps" for k in row.keys}
-    waiting = {
-        "br.otp.direct_out_recipient",  # the issuer until the stock-out code goes to the SSAE: TODO(CO-228)
-    }
-    assert {k for row in registry.master_rows() for k in row.keys} == set(said) | plan | waiting
+    assert {k for row in registry.master_rows() for k in row.keys} == set(said) | plan
 
 
 # ---------------------------------------------------------------- who, and why
@@ -235,14 +234,6 @@ def test_a_paper_sent_before_a_change_finishes_under_the_old_rule(org):
 # ---------------------------------------------------------------- every setting is proven both ways
 # What a later step builds. Its CO row has that step as target; the step removes the line here.
 WAITING = {
-    "br.approval.reminder_days": "13.1",  # TODO(CO-229)
-    "br.approval.den_after_days": "13.1",  # TODO(CO-229)
-    "br.approval.den_large_excess": "13.2",  # TODO(CO-230)
-    "br.approval.direct_out": "13.3",  # TODO(CO-228)
-    "br.approval.in_*": "13.5",  # TODO(CO-231)
-    "br.approval.direct_in": "13.5",  # TODO(CO-231)
-    "br.entry.late_reason_days": "13.5",  # TODO(CO-231)
-    "br.enforce.incharge_req_issue": "13.4",  # TODO(CO-232)
     "br.sanction.*": "14.3",  # TODO(CO-233)
     "br.return.recipients": "14.4",  # TODO(CO-234)
     "br.challan.qr": "14.2",  # TODO(CO-236)

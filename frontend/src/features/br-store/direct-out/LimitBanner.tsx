@@ -1,34 +1,30 @@
 import { useTranslation } from 'react-i18next';
-import { localizeDigits } from '@/i18n/digits';
+import type { LimitCheck } from '@/api/brLimits';
 import { BR_STORE_NS } from '../i18n';
+import { useLimitWords } from '../LimitText';
 
-export interface OverItem {
-  name: string;
-  limit: string;
-  qty: string;
-  costUnknown?: boolean;
-}
-
-/** The warning under the lines when an item goes over its limit: it will need approval (the server decides). */
-export function LimitBanner({ over }: { over: OverItem[] }) {
-  const { t, i18n } = useTranslation(BR_STORE_NS);
+/** The warning under the lines when an item goes above the person's limit: it will need approval when the store's setting says so (the server decides). */
+export function LimitBanner({
+  over,
+  asks,
+}: {
+  over: { key: string; name: string; check: LimitCheck }[];
+  /** The store sends such lines for approval; without it the banner only tells. */
+  asks: boolean;
+}) {
+  const { t } = useTranslation(BR_STORE_NS);
+  const words = useLimitWords();
   if (over.length === 0) return null;
   return (
     <div className="br-out-alert warn" role="alert">
       <div>
-        <b>
-          {t(over.every((o) => o.costUnknown) ? 'out.review.needsApproval' : 'out.limit.title')}
-        </b>{' '}
+        <b>{t('limit.title')}</b>{' '}
         {over.map((o) => (
-          <span key={o.name} className="br-out-over">
-            {t(o.costUnknown ? 'out.limit.noCost' : 'out.limit.line', {
-              item: o.name,
-              limit: localizeDigits(o.limit, i18n.language),
-              qty: localizeDigits(o.qty, i18n.language),
-            })}
+          <span key={o.key} className="br-out-over">
+            {o.name}: {words.why(o.check)}; {t('limit.left', { n: words.num(o.check.left ?? 0) })}.
           </span>
         ))}{' '}
-        {t('out.limit.rule')}
+        {asks && t('limit.rule')}
       </div>
     </div>
   );

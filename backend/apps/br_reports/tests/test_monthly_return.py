@@ -111,13 +111,11 @@ def test_submit_mails_the_chain_with_the_pdf_and_the_excel_and_records_who(org, 
 
 
 def test_a_locked_month_refuses_a_posting_and_a_back_dated_receipt(org, w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     ret = run(w)
     send(client_for(w.incharge, org), "post", f"{BASE}{ret.pk}/submit/")
     doc = w.create(10)
-    w.go(doc["id"], "submit")
-    refused = w.finish(doc["id"])  # posted now, in the locked month
+    refused = w.go(doc["id"], "submit")  # it would count now, in the locked month
     assert refused.status_code == 400 and "month_locked" in str(refused.json())
     with pytest.raises(ValidationFailed):
         lock.assert_open(w.store.office, today())
@@ -257,17 +255,15 @@ def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w,
 
 
 def test_what_waits_today_does_not_hold_up_the_return_of_an_earlier_month(org, w):  # noqa: F811
-    """An issue of 25 December that waited for the In-Charge refused the check of November's return (D-BR-101)."""
+    """An issue of 25 December that was not finished refused the check of November's return (D-BR-101)."""
     from apps.br_store.models import BrIssueInfo
 
     w.go(w.create(10)["id"], "submit")
-    waiting = BrIssueInfo.objects.get(stage="WAITING_INCHARGE")
+    waiting = BrIssueInfo.objects.get(stage="READY")
     last_day = today().replace(day=1) - timedelta(days=1)
     ret = make(w, year=last_day.year, month=last_day.month)
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
     MonthlyReturn.objects.filter(pk=ret.pk).update(status=ReturnStatus.DRAFT)
-    BrIssueInfo.objects.filter(pk=waiting.pk).update(
-        created_at=timezone.now().replace(day=1, hour=0, minute=0) - timedelta(days=1)
-    )
-    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # written in that month: finish it first
+    BrIssueInfo.objects.filter(pk=waiting.pk).update(real_date=last_day)
+    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # it counts in that month: finish it first
     assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "open_documents"

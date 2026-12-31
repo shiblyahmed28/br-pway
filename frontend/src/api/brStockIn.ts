@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, apiUpload } from './client';
 import { downloadFile } from './imports';
+import type { PaperReversal } from './brReversal';
 
 /** Typed client for the BR stock in endpoints (docs/API.md, prompt 4.4). */
 const BASE = '/api/v1/br/stock-in';
@@ -26,15 +27,35 @@ export interface RecoveryIssue {
   challan_no: string;
   receiver_name_bn: string;
   receiver_name_en: string;
+  /** As entered on the issue; null: as much old as new was handed out. */
   expected: string | null;
+  issued: string | null;
+  unused: string;
+  sh: string;
+  us: string;
   received: string;
+  /** Null when it cannot be said (items in different units). */
+  open: string | null;
+  gang: string | null;
+  lines: {
+    item_code: string;
+    item_name_bn: string;
+    item_name_en: string;
+    qty: string;
+    uom: string;
+  }[];
 }
 
 export interface InLookup {
   batches: SourceBatchRef[];
   issues: RecoveryIssue[];
-  rate_required: boolean;
-  needs_incharge: boolean;
+  /** The kinds that need a unit rate, and those that need a paper. */
+  rate_kinds: ReceiptKind[];
+  paper_kinds: ReceiptKind[];
+  /** Who approves a paper of the caller, by kind and in this order; nobody: it is posted at once. */
+  approvers: Record<ReceiptKind, ('incharge' | 'subdiv')[]>;
+  /** An entry more days late than this needs a reason. */
+  late_reason_days: number;
 }
 
 export interface ReceivableItem {
@@ -51,6 +72,7 @@ export interface ReceiptInput {
   kind: ReceiptKind;
   header: {
     received_on: string;
+    late_reason?: string;
     from_whom: string;
     voucher_no: string;
     pr_ref?: string;
@@ -60,7 +82,8 @@ export interface ReceiptInput {
   lines: { item: string; pool: string; grade: string; qty: string; rate: string }[];
 }
 
-export type ReceiptStage = 'DRAFT' | 'WAITING_INCHARGE' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+export type ReceiptStage =
+  'DRAFT' | 'WAITING_INCHARGE' | 'POSTED' | 'REVERSED' | 'REJECTED' | 'CANCELLED';
 
 export interface ReceiptDoc {
   id: string;
@@ -178,9 +201,13 @@ export interface ReceiptRow {
   office: string;
   number: string;
   received_on: string;
+  late_reason: string;
+  /** Set when it counts in a later month than it was received in. */
+  late_remark: { bn: string; en: string };
   from_whom: string;
   voucher_no: string;
   note: string;
+  reversal?: PaperReversal | null;
 }
 
 export interface ReceiptFull extends ReceiptRow {

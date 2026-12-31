@@ -1,0 +1,4 @@
+Subject: {{ document }} বাতিল হয়েছে
+
+{{ office_name }}: আপনার পাঠানো {{ paper }} বাতিল হয়েছে। কারণ: {{ reason }}
+{{ detail }}

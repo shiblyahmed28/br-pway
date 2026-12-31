@@ -1,5 +1,5 @@
 """br_store: thin DRF views of the phone app (9.2, docs/modules/br_mobile.md). A requester needs core's right to make a
-requisition; the store answers return requests with `br.store.receive`."""
+requisition; what comes back unused is answered like every other paper, under Approvals."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core.common.api.pagination import PagePagination
 from core.organizations.context import current_organization
 
-from . import selectors_mobile, services_req, services_return_request
+from . import selectors_mobile, selectors_req, services_return
+from .models import BrReturn
 from .views import _actor, _Base
 
 CREATE = selectors_mobile.CREATE
@@ -26,11 +26,6 @@ class AskReturnSerializer(serializers.Serializer[Any]):
     qty = serializers.CharField(max_length=30)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
     client_key = serializers.CharField(required=False, allow_blank=True, max_length=40)
-
-
-class AnswerReturnSerializer(serializers.Serializer[Any]):
-    grade = serializers.CharField(required=False, allow_blank=True, max_length=20)
-    comment = serializers.CharField(required=False, allow_blank=True, max_length=300)
 
 
 class HomeView(_Base):
@@ -70,7 +65,13 @@ class ReturnableView(_Base):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
-        return Response({"results": selectors_mobile.returnable(_actor(request), current_organization(request))})
+        user, organization = _actor(request), current_organization(request)
+        return Response(
+            {
+                "results": selectors_mobile.returnable(user, organization),
+                "asked": selectors_mobile.my_returns(user, organization),
+            }
+        )
 
 
 class AskReturnView(_Base):
@@ -81,52 +82,17 @@ class AskReturnView(_Base):
         body = AskReturnSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         v = body.validated_data
-        made = services_return_request.ask(
+        organization = current_organization(request)
+        made = services_return.return_line(
             _actor(request),
-            current_organization(request),
+            organization,
             pk,
             v["line_no"],
             v["qty"],
             v.get("reason", ""),
             v.get("client_key", ""),
+            own=True,
         )
-        return Response(selectors_mobile.return_request_row(made), status=201)
-
-
-class ReturnRequestListView(_Base):
-    required_permission = {"get": services_req.RECEIVE}
-
-    @extend_schema(responses={200: OpenApiTypes.OBJECT})
-    def get(self, request: Request) -> Response:
-        rows = selectors_mobile.return_requests(
-            _actor(request), current_organization(request), request.query_params.get("state", "")
-        )
-        paginator = PagePagination()
-        page = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([selectors_mobile.return_request_row(x) for x in page or []])
-
-
-class _AnswerReturn(_Base):
-    required_permission = {"post": services_req.RECEIVE}
-
-    @extend_schema(request=AnswerReturnSerializer, responses={200: OpenApiTypes.OBJECT})
-    def post(self, request: Request, pk: uuid.UUID) -> Response:
-        body = AnswerReturnSerializer(data=request.data)
-        body.is_valid(raise_exception=True)
-        row = self.answer(request, pk, body.validated_data)
-        return Response(selectors_mobile.return_request_row(row))
-
-    def answer(self, request: Request, pk: uuid.UUID, body: dict[str, Any]) -> Any:
-        raise NotImplementedError
-
-
-class AcceptReturnView(_AnswerReturn):
-    def answer(self, request: Request, pk: uuid.UUID, body: dict[str, Any]) -> Any:
-        return services_return_request.accept(_actor(request), current_organization(request), pk, body.get("grade", ""))
-
-
-class RefuseReturnView(_AnswerReturn):
-    def answer(self, request: Request, pk: uuid.UUID, body: dict[str, Any]) -> Any:
-        return services_return_request.refuse(
-            _actor(request), current_organization(request), pk, body.get("comment", "")
+        return Response(
+            selectors_req.return_rows(organization, BrReturn.objects.filter(pk=made.pk), _actor(request))[0], status=201
         )

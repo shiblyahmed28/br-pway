@@ -15,14 +15,13 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from django.db.models import Q, Sum
-
 from apps.br_items import selectors as item_selectors
 from apps.br_org.models import Office
 from apps.br_store.models import BrDamage, BrIssueInfo, BrReceiptInfo, BrReqIssue, PoolTransfer
+from apps.br_store.services_dates import late_remark
 from apps.br_transfer.models import TransferOrderInfo
-from apps.inventory.models import InventoryMovement, StockGrade, StockPool
-from apps.inventory.models.transaction import TransactionType
+from apps.inventory import selectors as inventory
+from apps.inventory.models import StockGrade, StockPool
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
 
@@ -30,7 +29,6 @@ from .labels import bn as bn_label
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 ZERO = Decimal("0")
-LEFT_OUT_TYPES = (TransactionType.STATUS_CHANGE,)
 TYPE_BN = {
     "OPENING": "প্রারম্ভিক মজুদ", "RECEIPT": "প্রাপ্তি", "ISSUE": "ইস্যু", "RETURN": "ফেরত", "ADJUSTMENT": "সমন্বয়",
     "AUDIT_ADJUSTMENT": "মজুদ যাচাইয়ের সমন্বয়", "DISPOSAL": "বাতিল", "POOL_MOVE": "ক্যাটাগরি পরিবর্তন",
@@ -106,9 +104,7 @@ def month_bounds(year: int, month: int) -> tuple[datetime, datetime, date, date]
 def _store_movements(office: Office) -> Any:
     assert office.warehouse_id is not None
     """The ledger of the store's own stock: not what is on the road, not plain status changes."""
-    return InventoryMovement.objects.filter(warehouse_id=office.warehouse_id).exclude(
-        Q(status__code="IN_TRANSIT") | Q(location__system_type="IN_TRANSIT") | Q(txn__txn_type__in=LEFT_OUT_TYPES)
-    )
+    return inventory.store_ledger([office.warehouse_id])
 
 
 # ---------------------------------------------------------------- who, to whom, for what work, voucher
@@ -139,6 +135,12 @@ class _Papers:
         }
 
     def describe(self, txn: Any, qty: Decimal, outgoing: bool) -> Entry:
+        """Who, for what work, voucher; with the remark of a late entry that counts in a later month."""
+        entry = self._describe(txn, qty, outgoing)
+        entry.work = " · ".join(x for x in (entry.work, late_remark(txn.real_date, txn.counts_on)["bn"]) if x)
+        return entry
+
+    def _describe(self, txn: Any, qty: Decimal, outgoing: bool) -> Entry:
         number, doc = txn.number, txn.source_doc_id
         if txn.pk in self.requisition:
             made = self.requisition[txn.pk]
@@ -175,18 +177,15 @@ def build_return(office: Office, year: int, month: int) -> Return:
     """The return of `office` for the month. Raises ValueError for a store with no warehouse."""
     if office.warehouse_id is None:
         raise ValueError("This office is not a store.")
-    start, end, first, last = month_bounds(year, month)
+    _start, _end, first, last = month_bounds(year, month)
     ledger = _store_movements(office)
     ft_in = set(masterdata_selectors.ft_in_unit_codes(office.organization))
-    opening: dict[Any, Decimal] = defaultdict(lambda: ZERO)
-    for key in (
-        ledger.filter(posted_at__lt=start).values_list("item_id", "pool_id", "grade_id").annotate(q=Sum("qty_delta"))
-    ):
-        opening[key[:3]] += key[3]
+    before = inventory.balances_on(ledger, first - timedelta(days=1))
+    opening: dict[Any, Decimal] = {key[1:]: qty for key, qty in before.items()}
     moves = list(
-        ledger.filter(posted_at__gte=start, posted_at__lt=end)
+        ledger.filter(counts_on__gte=first, counts_on__lte=last)
         .select_related("txn", "item__base_uom", "pool", "grade")
-        .order_by("posted_at", "txn__number")
+        .order_by("counts_on", "posted_at", "txn__number")
     )
     # D-BR-077: a document reversed in its own month is left out with its reversal (they cancel to nothing). A reversal
     # of an earlier month's document stays: that return is already sent, and this month's balance needs the entry.

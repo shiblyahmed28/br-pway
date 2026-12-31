@@ -140,6 +140,20 @@ The owner fills in the VM.
 ## Updating an install made before 11.2
 The database got a new name. It is written into the data at the first start, so **a running install keeps its own**: leave the lines `COMPOSE_PROJECT_NAME`, `POSTGRES_*` and `DATABASE_URL` of its `.env` as they are, and do not copy the new ones from `.env.example`. If one of these lines is missing, add it with the value the install was started with **before** the update. Then `make up`, `make migrate` and `make br-setup` (it switches off the permissions of the removed parts).
 
+## Updating an install made before 13.8
+`make migrate`. It takes the right to start a purchase requisition away from the keeper roles; roles an admin changed by hand lose it too. The SSAE starts it now. Drafts stay and the SSAE can send them. No command after it.
+
+## Updating an install made before 13.3
+1. `make migrate`, then restart `beat` and `worker`: `beat` sends the daily list of all stock out at 07:30.
+2. From now on the code of a stock out goes to the SSAE of the store. Every store needs an SSAE with a mobile number or an e-mail address, or a person who acts for them. If the setting `br.otp.direct_out_recipient` was changed by hand before, look at it under Master settings.
+3. The switch "In-Charge approval" of a direct stock out is gone; an old value stays in the table, unread. Papers that wait for the SSAE can still be answered.
+
+## Updating an install made before 13.2
+`make migrate`. It copies the old limits to the new table and prints how many: every limit of a store becomes four, one per post, with the same quantities. If it says that some had an amount in taka, those amounts are not used any more. No command after it.
+
+## Updating an install made before 13.1
+`make migrate`, then `docker compose exec backend python manage.py br_sync_roles --dry-run` and again without `--dry-run`: the SSAE, AEN, SAEN and DEN get the rights to answer stock in and category moves, the store to ask for a reversal and the AEN and SAEN to answer it. Papers that are waiting keep the steps they were sent with. Restart `beat` and `worker`, which send the reminders.
+
 ## Updating an install made before 12.3
 1. `make migrate` writes the shown names (`SSAE/WAY-…`) and the new states. A store with any stock paper becomes live, every other store becomes "in preparation".
 2. `docker compose exec backend python manage.py br_sync_roles --dry-run`, then without `--dry-run`: the officers and the Admin get the right to name acting persons. (The command also registers rights that came with an update.)

@@ -1,4 +1,4 @@
-import { App as AntApp, Button, Input, Modal, Select, Steps, Tabs, Tag } from 'antd';
+import { App as AntApp, Button, Input, Modal, Select, Tabs, Tag } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -112,11 +112,17 @@ function Detail({ row }: { row: ReturnRow }) {
   const people = closed ? d.sent_to : d.will_send_to;
   return (
     <section aria-label={`${d.office_code} ${d.year}-${d.month}`}>
-      <Steps
-        size="small"
-        current={STEP[d.status]}
-        items={['draft', 'check', 'submit', 'lock'].map((k) => ({ title: t(`steps.${k}`) }))}
-      />
+      <ol className="br-steps" aria-label={t('steps.title')}>
+        {['draft', 'check', 'submit', 'lock'].map((k, i) => (
+          <li
+            key={k}
+            className={`br-step ${i < STEP[d.status] ? 'done' : i === STEP[d.status] ? 'cur' : ''}`}
+          >
+            <span className="n">{num(i + 1)}</span>
+            <span>{t(`steps.${k}`)}</span>
+          </li>
+        ))}
+      </ol>
       <p>
         <strong>{t('due.title')}:</strong>{' '}
         {closed

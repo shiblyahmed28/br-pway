@@ -62,7 +62,6 @@ def test_a_code_proves_its_number_and_a_guess_is_not_found():
 
 
 def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page(org, w, client):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -92,7 +91,7 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
 
 def test_a_transfer_prints_a_challan_and_a_gate_pass_for_its_two_stores_only(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info = TransferOrderInfo.objects.get()
     assert info.challan_no and info.gate_pass_no
     for kind in ("challan", "gate-pass"):
@@ -108,7 +107,7 @@ def test_core_prints_the_same_papers_through_its_registry(org, lab):  # noqa: F8
     """UPSTREAM-006: core's `/documents/<kind>/<id>/print/<code>/` serves the same papers, with the same access rule."""
     order = lab.made(100)
     info = TransferOrderInfo.objects.get()
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info.refresh_from_db()
     base = "/api/v1/documents/transfer"
     for code in ("challan", "gate-pass"):
@@ -128,7 +127,7 @@ def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(or
     order = lab.made(100)
     info = TransferOrderInfo.objects.get()
     assert send(lab.c["sk_lkm"], "get", f"/docs/transfer/{info.pk}/challan.pdf").status_code == 404
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     from apps.br_org.tests.test_scope import holder
     from core.organizations.tests.fixtures import client_for
 
@@ -138,7 +137,7 @@ def test_a_transfer_before_dispatch_has_no_paper_and_an_outsider_sees_nothing(or
 
 def test_the_qr_of_a_gate_pass_opens_its_verification_page_and_an_odd_paper_is_not_found(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     info = TransferOrderInfo.objects.get()
     data = challan.lookup(info.gate_pass_no)  # the QR of a gate pass carries the gate pass number
     assert data["kind"] == "gate_pass" and data["challan_no"] == info.challan_no
@@ -163,7 +162,6 @@ def test_an_outsider_cannot_print_another_stores_issue_challan(org, w):  # noqa:
     from apps.br_org.tests.test_scope import holder
     from core.organizations.tests.fixtures import client_for
 
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -180,7 +178,6 @@ def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(o
 
     from pypdf import PdfReader
 
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -198,16 +195,17 @@ def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(o
 
 
 def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  # noqa: F811
-    """D-BR-093: the In-Charge approved and the keeper issued; a name the system fills in stays unsigned."""
+    """D-BR-093: the In-Charge gave their code and the keeper issued; a name the system fills in stays unsigned."""
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     from apps.br_org import services_pictures
     from apps.br_org.models import Employee
+    from core.rbac.models import RoleAssignment
 
     w.limit()
+    RoleAssignment.objects.filter(role__code="SSAE-CML").exclude(user=w.incharge).update(is_active=False)
     doc = w.create(10)
     w.go(doc["id"], "submit")
-    w.approve(doc["id"], w.incharge)
     w.finish(doc["id"])
     info = BrIssueInfo.objects.get(document_id=doc["id"])
     office = info.office
@@ -235,6 +233,8 @@ def test_the_paper_names_who_acted_for_the_in_charge_and_for_whom(org, w):  # no
     office = w.store.office
     RoleAssignment.objects.filter(role__code="SSAE-CML").exclude(user=w.incharge).update(is_active=False)
     stand_in = holder(org, "SSAE-FNI")
+    stand_in.email = "selim@example.test"  # the code goes there
+    stand_in.save()
     for n, (user, name) in enumerate(((w.incharge, "করিম"), (stand_in, "সেলিম"))):
         Employee.objects.create(
             organization=org, user=user, office=office, name_bn=name, name_en=name, mobile=f"0171180010{n}",
@@ -247,7 +247,6 @@ def test_the_paper_names_who_acted_for_the_in_charge_and_for_whom(org, w):  # no
     w.limit()
     doc = w.create(10)
     w.go(doc["id"], "submit")
-    w.approve(doc["id"], stand_in)
     w.finish(doc["id"])
     services_acting.end_acting(w.admin, org, acting.pk)
     data = challan.challan_for_issue(BrIssueInfo.objects.get(document_id=doc["id"]))

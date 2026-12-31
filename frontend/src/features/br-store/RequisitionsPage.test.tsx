@@ -33,6 +33,7 @@ const DOC = {
       approved: 20,
       issued: 0,
       returned: 0,
+      can_return: 0,
       free: 12,
       short: true,
       short_qty: 8,
@@ -42,7 +43,23 @@ const DOC = {
   issues: [],
   returns: [],
   can_approve: true,
-  timeline: [{ at: '', action: 'submitted' }],
+  status: [
+    {
+      key: 'sent',
+      state: 'done',
+      result: '',
+      at: '2026-12-25T03:00:00Z',
+      by_bn: 'আব্দুল করিম',
+      by_en: 'Abdul Karim',
+      reason: '',
+    },
+    { key: 'incharge', state: 'now', result: '', at: null, by_bn: '', by_en: '', reason: '' },
+    { key: 'ready', state: 'next', result: '', at: null, by_bn: '', by_en: '', reason: '' },
+  ],
+  ready: null as null | { at: string; quantities: Record<string, string> },
+  can_hand_out: false,
+  in_charge: false,
+  split: [] as { id: string; number: string; state: string }[],
   work: {
     work_type_bn: '',
     work_type_en: 'Routine',
@@ -113,6 +130,147 @@ describe('RequisitionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByTestId('req-detail');
     expect(seen[0]).toMatchObject({ quantities: { '1': '12' } });
+  });
+
+  it('shows a line above the limit and cuts it down to what may still be given', async () => {
+    const user = userEvent.setup();
+    const seen = setup();
+    const limit = {
+      item: 'i1',
+      asked: '20',
+      used: '25',
+      left: '5',
+      over: true,
+      why: ['month'],
+      rule: {
+        by: 'person',
+        post: '',
+        of: 'item',
+        every_store: false,
+        per_issue: null,
+        per_month: '30',
+      },
+    };
+    server.use(
+      http.get('*/api/v1/br/requisitions/r1/', () =>
+        HttpResponse.json({ ...DOC, lines: [{ ...DOC.lines[0], limit }] }),
+      ),
+    );
+    await user.click(await screen.findByTestId('req-row-REQ/0001'));
+    expect(await screen.findByTestId('limit')).toHaveTextContent(
+      'Own limit: 30 per month · drawn this month 25 · can be issued now 5',
+    );
+    expect(screen.getByText(/the AEN\/SAEN decides too/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cut to 5 PW-1' }));
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(seen[0]).toMatchObject({ quantities: { '1': '5' } }));
+  });
+
+  it('puts the items ready, and the code of the SSAE lets them go', async () => {
+    const user = userEvent.setup();
+    const seen: [string, unknown][] = [];
+    setup();
+    let now = { ...DOC, state: 'APPROVED', can_approve: false, can_hand_out: true };
+    server.use(
+      http.get('*/api/v1/br/requisitions/r1/', () => HttpResponse.json(now)),
+      http.post('*/api/v1/br/requisitions/r1/:step/', async ({ request, params }) => {
+        const body = (await request.json()) as { codes?: { incharge: { code: string } } };
+        const step = String(params.step);
+        seen.push([step, body]);
+        if (step === 'ready') now = { ...now, ready: { at: '', quantities: { '1': '7' } } };
+        if (step === 'otp')
+          return HttpResponse.json({
+            ...now,
+            otp: {
+              otp_required: true,
+              challenges: {
+                incharge: { challenge_id: 'c1', channel: 'sms', masked_target: '017' },
+              },
+            },
+          });
+        if (step === 'confirm' && body.codes?.incharge.code !== '123456')
+          return HttpResponse.json(
+            { error: { code: 'validation_failed', message: 'The code is wrong.' } },
+            { status: 400 },
+          );
+        return HttpResponse.json({ ...now, made: { id: 'm1', challan_no: 'CH/1' } });
+      }),
+    );
+    await user.click(await screen.findByTestId('req-row-REQ/0001'));
+    await user.type(await screen.findByLabelText('Ready now PW-1'), '7');
+    await user.click(screen.getByRole('button', { name: 'Items are ready, tell the requester' }));
+    const ready = await screen.findByTestId('req-ready');
+    expect(ready).toHaveTextContent('Fish plate · 7 NOS');
+    expect(screen.queryByRole('button', { name: 'Not my instruction' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change what is ready' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
+    const box = await screen.findByLabelText('Code of the SSAE');
+    await user.type(box, '000000');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('The code is wrong.')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, '123456');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByTestId('challan-no')).toHaveTextContent('CH/1');
+    expect(seen.map((x) => x[0])).toEqual(['ready', 'otp', 'confirm', 'confirm']);
+    expect(seen[0]?.[1]).toEqual({ quantities: { '1': '7' } });
+    expect(seen[3]?.[1]).toEqual({ codes: { incharge: { challenge_id: 'c1', code: '123456' } } });
+  });
+
+  it('issues at once where no code is asked, and lets the SSAE say it was not their instruction', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    setup();
+    const doc = {
+      ...DOC,
+      state: 'APPROVED',
+      can_approve: false,
+      can_hand_out: true,
+      in_charge: true,
+      ready: { at: '', quantities: { '1': '20' } },
+    };
+    server.use(
+      http.get('*/api/v1/br/requisitions/r1/', () => HttpResponse.json(doc)),
+      http.post('*/api/v1/br/requisitions/r1/:step/', ({ params }) => {
+        seen.push(String(params.step));
+        return HttpResponse.json({
+          ...doc,
+          otp: { otp_required: false },
+          made: { id: 'm1', challan_no: 'CH/2' },
+        });
+      }),
+    );
+    await user.click(await screen.findByTestId('req-row-REQ/0001'));
+    await user.click(await screen.findByRole('button', { name: 'Not my instruction' }));
+    await user.click(await screen.findByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(seen).toEqual(['deny']));
+    await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
+    expect(await screen.findByTestId('challan-no')).toHaveTextContent('CH/2');
+    expect(seen).toEqual(['deny', 'otp', 'confirm']);
+  });
+
+  it('shows who did what and when, the word for the stock, and leads to the other half', async () => {
+    const user = userEvent.setup();
+    setup();
+    server.use(
+      http.get('*/api/v1/br/requisitions/r1/', () =>
+        HttpResponse.json({
+          ...DOC,
+          can_approve: false,
+          lines: [{ ...DOC.lines[0], free: null, short: false, level: 'LOW' }],
+          split: [{ id: 'r2', number: 'REQ/0002', state: 'APPROVED' }],
+        }),
+      ),
+      http.get('*/api/v1/br/requisitions/r2/', () =>
+        HttpResponse.json({ ...DOC, id: 'r2', number: 'REQ/0002', state: 'APPROVED' }),
+      ),
+    );
+    await user.click(await screen.findByTestId('req-row-REQ/0001'));
+    const line = await screen.findByRole('list', { name: 'Progress' });
+    expect(line).toHaveTextContent(/Request sent.*Abdul Karim.*Waiting for the SSAE/);
+    expect(screen.getByRole('cell', { name: 'Low' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /REQ\/0002/ }));
+    expect(await screen.findByRole('heading', { name: /REQ\/0002/ })).toBeInTheDocument();
   });
 
   it('narrows the list by a typed word, and says so when nothing is left', async () => {

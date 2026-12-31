@@ -23,6 +23,7 @@ STOCK, INBOX = "/stock/", "/approvals/inbox/"
 def w(org):
     world = World(org, build_store(org))
     world.stock(1000)
+    world.set("br.enforce.incharge_damage", True)  # two steps, to see a paper go from one to the other
     return world
 
 
@@ -117,7 +118,6 @@ def test_the_inbox_lists_what_waits_for_the_caller_and_the_caller_can_answer(org
 
 
 def test_the_inbox_shows_the_over_limit_child_of_a_split_issue(org, w):
-    w.incharge_off()
     w.limit()
     other = build_store(org, name="Other item")
     other.receive(300)
@@ -246,3 +246,16 @@ def test_a_document_of_two_items_never_adds_their_quantities() -> None:
     assert english == "CLIP · 800 · 1 more · km 298"
     assert bangla == "CLIP · ৮০০ · আরও ১টি · km 298"
     assert _lines_text([line("CLIP", 800)], "km 298") == ("CLIP · ৮০০ · km 298", "CLIP · 800 · km 298")
+
+
+def test_the_inbox_names_the_sender_in_both_languages(org, w):
+    """BUG-219: the Bangla page showed the account name, which is in English."""
+    person = w.man  # an employee with a Bangla and an English name
+    person.user = w.keeper
+    person.save()
+    damage(w, "50")
+    incharge = client_for(w.incharge, org)
+    row = send(incharge, "get", INBOX).json()["results"][0]
+    assert person.name_bn and (row["requester_bn"], row["requester_en"]) == (person.name_bn, person.name_en)
+    shown = send(incharge, "get", f"/approvals/{row['id']}/").json()
+    assert shown["requester_bn"] == person.name_bn

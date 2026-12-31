@@ -1,13 +1,15 @@
 import { App as AntApp } from 'antd';
 import { useState } from 'react';
 import { useAskReturn, useReturnable } from '@/api/brMobile';
+import { useCancelReturn, useCorrectReturn, type ReturnPaper } from '@/api/brUnused';
 import type { Returnable } from '@/api/brMobile';
 import { errorText } from '@/api/errors';
+import { latinDigits } from '@/i18n/digits';
 import { MIcon } from './MIcon';
 import { Head, ListState, Note, Pic, Stepper } from './parts';
 import { useWords } from './words';
 
-/** Unused items: the person says what comes back, the store takes it and books it. */
+/** Unused items: the person says what comes back; the In-Charge of the store answers, then it is stock again. */
 export default function ReturnPage() {
   const { t, pick, digits, qty } = useWords();
   const { message } = AntApp.useApp();
@@ -17,6 +19,7 @@ export default function ReturnPage() {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const rows = list.data?.results ?? [];
+  const asked = list.data?.asked ?? [];
   const same = (r: Returnable) => open?.requisition === r.requisition && open.line_no === r.line_no;
   const submit = async () => {
     if (!open) return;
@@ -93,7 +96,78 @@ export default function ReturnPage() {
             </li>
           ))}
         </ul>
+        {asked.length > 0 && <h2>{t('return.asked')}</h2>}
+        <ul className="br-m-list">
+          {asked.map((r) => (
+            <Asked key={r.id} r={r} />
+          ))}
+        </ul>
       </div>
     </>
+  );
+}
+
+/** One earlier request and its answer. Sent back, the quantity is corrected here. */
+function Asked({ r }: { r: ReturnPaper }) {
+  const { t, pick, digits, qty } = useWords();
+  const { message } = AntApp.useApp();
+  const correct = useCorrectReturn();
+  const cancel = useCancelReturn();
+  const [amount, setAmount] = useState(digits(Number(r.qty)));
+  const run = async (work: Promise<unknown>, said: string) => {
+    try {
+      await work;
+      void message.success(said);
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const what = pick(r.item_name_bn, r.item_name_en);
+  return (
+    <li className="br-m-item wrap">
+      <Pic icon="ret" tone="teal" />
+      <div className="grow">
+        <b>
+          {what} · {qty(r.qty)} {r.uom}
+        </b>
+        <small>
+          {digits(r.number)} · {t(`returnState.${r.stage}`)}
+          {r.note && ` — ${r.note}`}
+        </small>
+      </div>
+      {r.stage === 'SENT_BACK' && (
+        <div className="br-m-inline">
+          <input
+            className="br-m-field"
+            aria-label={`${t('return.qty')} ${what}`}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <button
+            type="button"
+            className="br-m-btn"
+            disabled={correct.isPending || amount.trim() === ''}
+            onClick={() =>
+              void run(
+                correct.mutateAsync({ id: r.id, qty: latinDigits(amount) }),
+                t('return.sent'),
+              )
+            }
+          >
+            {t('return.again')}
+          </button>
+        </div>
+      )}
+      {['WAITING', 'SENT_BACK'].includes(r.stage) && (
+        <button
+          type="button"
+          className="br-m-btn out small"
+          disabled={cancel.isPending}
+          onClick={() => void run(cancel.mutateAsync({ id: r.id }), t('return.cancelled'))}
+        >
+          {t('return.cancel')}
+        </button>
+      )}
+    </li>
   );
 }

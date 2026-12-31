@@ -61,6 +61,7 @@ describe('ReceiptsPage', () => {
               office: 'SSAE/WAY-CML',
               number: 'SI/1',
               received_on: '2026-12-17',
+              late_remark: { bn: 'বিলম্বিত এন্ট্রি', en: 'late entry, 17 December 2026' },
               from_whom: 'Supplier',
               voucher_no: 'V-1',
             },
@@ -71,6 +72,7 @@ describe('ReceiptsPage', () => {
               office: 'SSAE/WAY-CML',
               number: '',
               received_on: '2026-12-18',
+              late_remark: { bn: '', en: '' },
               from_whom: 'Other',
               voucher_no: '',
               note: 'wrong rate',
@@ -82,6 +84,8 @@ describe('ReceiptsPage', () => {
         HttpResponse.json({
           id: 'r1',
           number: 'SI/1',
+          received_on: '2026-12-17',
+          late_reason: 'The papers came late',
           from_whom: 'Supplier',
           voucher_no: 'V-1',
           pr_ref: '',
@@ -110,8 +114,11 @@ describe('ReceiptsPage', () => {
       'href',
       '/br/in?paper=r2',
     );
+    expect(screen.getByText('17/12/2026')).toBeInTheDocument();
+    expect(screen.getByText('late entry, 17 December 2026')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Open' })[0] as HTMLElement);
     expect(await screen.findByText('PW-1 · Fish plate')).toBeInTheDocument();
     expect(screen.getByText('challan.pdf')).toBeInTheDocument();
+    expect(screen.getByText(/Reason for the late entry: The papers came late/)).toBeInTheDocument();
   });
 });

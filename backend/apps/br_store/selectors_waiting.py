@@ -6,19 +6,25 @@ waits for the caller, whatever its type. Only the people it waits for may open i
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from decimal import Decimal
 from typing import Any
 
 from django.db.models import Q
 
 from apps.br_reports.numwords import bn_digits, money
+from apps.inventory.models import StockGrade, StockPool
+from apps.masterdata.models import Item
 from apps.workflow import selectors as workflow_selectors
+from apps.workflow.models import RequisitionState
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
-from . import policy, selectors, selectors_inbox
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+from . import selectors, selectors_inbox, services_limits
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, BrReturn, PoolTransfer, ReversalRequest
+from .services_limits import Check
+from .services_out import line_checks
 
 LINE_LIMIT = 500  # an opening session may hold many lines; the full list is on its own page
 Fact = dict[str, str]
@@ -72,37 +78,35 @@ def _document_lines(document: Any) -> list[dict[str, Any]]:
 type Found = tuple[list[Fact], list[dict[str, Any]]]
 
 
-def _limits(info: BrIssueInfo) -> list[Fact]:
-    """The issue limit of each item on the document, so the approver sees what is exceeded."""
-    bn, en = [], []
-    for item, pool in {(x.item, x.pool) for x in info.document.lines.select_related("item", "pool")}:
-        row = policy.limit_row(info.office, item.pk, pool.pk)
-        if row is None:
+def _limits(checks: Iterable[Check]) -> list[Fact]:
+    """The limit of each item, and what the person has drawn this month, so the approver sees what is exceeded."""
+    bn, en, seen = [], [], set()
+    codes = dict(Item.objects.filter(pk__in={c.line.item for c in checks}).values_list("pk", "code"))
+    for check in checks:
+        rule, code = check.rule, codes[check.line.item]
+        if rule is None or (code, rule.pk) in seen:
             continue
-        for value, unit, per_bn, per_en in (
-            (row.per_issue_qty, "", "প্রতি ইস্যু", "per issue"),
-            (row.per_month_qty, "", "প্রতি মাস", "per month"),
-            (row.per_issue_value, "৳", "প্রতি ইস্যু", "per issue"),
-            (row.per_month_value, "৳", "প্রতি মাস", "per month"),
-        ):
-            if value is not None:
-                text = f"{unit}{value.normalize():f}"
-                bn.append(f"{item.code}: {per_bn} {bn_digits(text)}")
-                en.append(f"{item.code}: {text} {per_en}")
-    return _fact("limit", ", ".join(bn), ", ".join(en))
+        seen.add((code, rule.pk))
+        parts = [(rule.per_issue, "প্রতি ইস্যু", "per issue"), (rule.per_month, "প্রতি মাস", "per month"),
+                 (check.used, "এ মাসে নেওয়া", "drawn this month")]  # fmt: skip
+        shown = [(f"{value.normalize():f}", per_bn, per_en) for value, per_bn, per_en in parts if value is not None]
+        bn.append(f"{code}: " + ", ".join(f"{per_bn} {bn_digits(text)}" for text, per_bn, _ in shown))
+        en.append(f"{code}: " + ", ".join(f"{text} {per_en}" for text, _, per_en in shown))
+    return _fact("limit", "; ".join(bn), "; ".join(en))
 
 
 def _direct_out(organization: Organization, pk: uuid.UUID) -> Found | None:
     info = (
         BrIssueInfo.objects.filter(organization=organization)
         .filter(Q(document_id=pk) | Q(pk=pk))
-        .select_related("document", "employee", "gang", "work_type")
+        .select_related("document", "office", "employee", "gang", "work_type")
         .first()
     )
     if info is None:
         return None
+    day = f"{info.real_date:%d/%m/%Y}"
     facts = [*_person("receiver", info.employee), *_gang(info.gang), *_named("work", info.work_type), *_km(info),
-             *_fact("work_desc", info.work_desc_bn), *_limits(info)]  # fmt: skip
+             *_fact("work_desc", info.work_desc_bn), *_fact("real_date", bn_digits(day), day), *_fact("late_reason", info.late_reason), *_limits(line_checks(info).values())]  # fmt: skip
     return facts, _document_lines(info.document)
 
 
@@ -118,7 +122,7 @@ def _receipt(organization: Organization, pk: uuid.UUID) -> Found | None:
     lines = _document_lines(info.document)
     value = f"৳{money(sum((x['qty'] * (x['unit_cost'] or 0) for x in lines), Decimal(0)))}"
     facts = [*_fact("source", selectors_inbox.KIND_BN[info.kind], info.get_kind_display()), *_fact("from_whom", info.from_whom),
-             *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("challan", info.issue.challan_no if info.issue else ""),
+             *_fact("pr", info.pr_ref), *_fact("voucher", info.voucher_no), *_fact("received_on", bn_digits(day), day), *_fact("late_reason", info.late_reason), *_fact("challan", info.issue.challan_no if info.issue else ""),
              *_fact("value", bn_digits(value), value), *_fact("note", info.note)]  # fmt: skip
     return facts, lines
 
@@ -134,15 +138,19 @@ def _move(organization: Organization, pk: uuid.UUID) -> Found | None:
 def _requisition(organization: Organization, pk: uuid.UUID) -> Found | None:
     info = (
         BrReqInfo.objects.filter(organization=organization, requisition_id=pk)
-        .select_related("requisition", "requester_employee", "gang", "work_type", "collector")
+        .select_related("requisition", "office", "requester_employee", "gang", "work_type", "collector")
         .first()
     )
     if info is None:
         return None
     facts = [*_person("requester", info.requester_employee), *_gang(info.gang), *_named("work", info.work_type), *_km(info),
-             *_fact("work_desc", info.work_desc_bn), *_person("collector", info.collector)]  # fmt: skip
+             *_fact("work_desc", info.work_desc_bn), *_person("collector", info.collector),
+             *_limits(services_limits.check_requisition(info).values())]  # fmt: skip
     rows = info.requisition.lines.select_related("item__base_uom").order_by("line_no")
-    return facts, [_line(x.item, x.base_qty, note=x.purpose) for x in rows[:LINE_LIMIT]]
+    draft = info.requisition.state == RequisitionState.DRAFT  # once sent: what an approver before may have cut down
+    return facts, [
+        _line(x.item, x.base_qty if draft else x.approved_base_qty, note=x.purpose) for x in rows[:LINE_LIMIT]
+    ]
 
 
 def _count(organization: Organization, pk: uuid.UUID) -> Found | None:
@@ -166,10 +174,11 @@ def _purchase(organization: Organization, pk: uuid.UUID) -> Found | None:
     pr = PurchaseRequisition.objects.filter(organization=organization, pk=pk).first()
     if pr is None:
         return None
-    total = f"৳{money(pr.est_total)}"
     rows = pr.lines.select_related("item__base_uom", "pool").order_by("line_no")
-    return [*_fact("reason", pr.justification), *_fact("est_total", bn_digits(total), total)], [
-        _line(x.item, x.qty, pool=x.pool, unit_cost=x.est_rate) for x in rows[:LINE_LIMIT]
+    total_bn, total = selectors_inbox.purchase_total(pr.est_total, [x.est_rate for x in rows])
+    return [*_fact("reason", pr.justification), *_fact("est_total", total_bn, total)], [
+        _line(x.item, x.qty if x.approved_qty is None else x.approved_qty, pool=x.pool, unit_cost=x.est_rate)
+        for x in rows[:LINE_LIMIT]
     ]
 
 
@@ -178,14 +187,27 @@ def _transfer(organization: Organization, pk: uuid.UUID) -> Found | None:
 
     info = (
         TransferOrderInfo.objects.filter(organization=organization, pk=pk)
-        .select_related("source", "destination", "carrier", "item__base_uom", "pool", "grade")
+        .select_related("source", "destination", "carrier")
         .first()
     )
     if info is None:
         return None
     facts = [*_named("from_store", info.source), *_named("to_store", info.destination), *_person("carrier", info.carrier),
-             *_fact("order_text", info.order_text_bn), *_fact("reason", info.shortage_reason)]  # fmt: skip
-    return facts, [_line(info.item, info.shortage_qty or info.qty, pool=info.pool, grade=info.grade)]
+             *_fact("challan", bn_digits(info.challan_no), info.challan_no), *_fact("order_text", info.order_text_bn)]  # fmt: skip
+    lines = list(info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no"))
+    missing = [x for x in lines if x.qty_short + x.qty_damaged > 0]
+    for x in missing:  # what the AEN/SAEN decides about, item by item
+        short, damaged = (f"{q.normalize():f} {x.item.base_uom.code}" for q in (x.qty_short, x.qty_damaged))
+        facts += _fact("short", f"{x.item.code}: {bn_digits(short)}", f"{x.item.code}: {short}") if x.qty_short else []
+        facts += (
+            _fact("damaged", f"{x.item.code}: {bn_digits(damaged)}", f"{x.item.code}: {damaged}")
+            if x.qty_damaged
+            else []
+        )
+        facts += _fact("reason", f"{x.item.code}: {x.reason}")
+    return facts, [
+        _line(x.item, (x.qty_short + x.qty_damaged) or x.qty, pool=x.pool, grade=x.grade) for x in missing or lines
+    ]
 
 
 def _opening(organization: Organization, pk: uuid.UUID) -> Found | None:
@@ -212,7 +234,39 @@ def _reopen(organization: Organization, pk: uuid.UUID) -> Found | None:
     return [*month, *_fact("reason", ret.reopen_reason)], []
 
 
+def _reversal(organization: Organization, pk: uuid.UUID) -> Found | None:
+    """The paper to undo as its approver saw it, with the reason of the store first."""
+    row = ReversalRequest.objects.filter(organization=organization, pk=pk).first()
+    if row is None:
+        return None
+    lines = [
+        _line(x.item, x.qty, pool=x.pool, grade=x.grade)
+        for x in row.transaction.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no")[
+            :LINE_LIMIT
+        ]
+    ]
+    return [*_fact("reversal_of", bn_digits(row.number), row.number), *_fact("reason", row.reason)], lines
+
+
+def _unused(organization: Organization, pk: uuid.UUID) -> Found | None:
+    row = (
+        BrReturn.objects.filter(organization=organization, pk=pk)
+        .select_related("requisition", "issue__employee", "line__item__base_uom", "item__base_uom")
+        .first()
+    )
+    if row is None:
+        return None
+    pools = {str(p.pk): p for p in StockPool.objects.for_org(organization)}
+    grades = {str(g.pk): g for g in StockGrade.objects.for_org(organization)}
+    facts = [*_fact("left_on", bn_digits(row.number), row.number), *_fact("reason", row.reason)]
+    return facts, [
+        _line(row.what, Decimal(p["qty"]), pool=pools.get(p["pool"]), grade=grades.get(p["grade"])) for p in row.parts
+    ]
+
+
 _READERS = {
+    "br_unused_return": _unused,
+    "br_reversal": _reversal,
     "br_return_reopen": _reopen,
     "br_direct_out_incharge": _direct_out, "br_direct_out_tier": _direct_out,
     "br_stock_in_incharge": _receipt, "br_stock_in": _receipt,

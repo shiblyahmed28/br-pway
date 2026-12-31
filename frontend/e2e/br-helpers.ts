@@ -135,9 +135,10 @@ export async function choose(
     return closed(page);
   }
   await wanted.click();
-  // a list that is drawn again while it filters can lose the click
+  // a list that is drawn again while it filters can lose the click; a chosen one is only fading out
   await page.waitForTimeout(600);
-  if (await wanted.isVisible()) await wanted.click();
+  const missed = wanted.and(page.locator(':not(.ant-select-item-option-selected)'));
+  if (await missed.isVisible()) await missed.click();
   await closed(page);
 }
 

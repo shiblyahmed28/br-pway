@@ -195,7 +195,7 @@ def most_used(offices: list[Office], today: date, limit: int = 8) -> list[dict[s
     rows = (
         InventoryMovement.objects.filter(
             warehouse_id__in=[o.warehouse_id for o in offices],
-            posted_at__gte=since,
+            counts_on__gte=since.date(),
             txn__txn_type="ISSUE",
             txn__reversed_by__isnull=True,  # an issue that was reversed is not "used"
             qty_delta__lt=0,

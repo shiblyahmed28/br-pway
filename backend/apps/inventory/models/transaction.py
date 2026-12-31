@@ -15,6 +15,7 @@ from typing import Any, Self
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from core.common.models import BaseModel, OrgOwnedModel
 
@@ -70,6 +71,10 @@ class InventoryTransaction(BaseModel, OrgOwnedModel):
     # Money value of the whole document (sum of its movements), set when it is posted: NUMERIC(20,6), never float.
     total_value = models.DecimalField(max_digits=20, decimal_places=6, default=0)
     posted_at = models.DateTimeField(null=True, blank=True)
+    # The day it happened (material received or handed out), and the day it counts on in balances, reports and limits:
+    # the same day, except for a late entry of a month that is closed already. `posted_at` is when it was entered.
+    real_date = models.DateField(default=timezone.localdate)
+    counts_on = models.DateField(default=timezone.localdate)
     posted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

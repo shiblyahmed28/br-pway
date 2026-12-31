@@ -57,9 +57,9 @@ async function filesMailedTo(page: Page, user: string): Promise<string[]> {
   return Attachments.map((a) => a.FileName.split('.').at(-1) ?? '').sort();
 }
 
-/** The In-Charge says yes to the newest paper of the kind, on the approvals page. */
-async function inChargeApproves(browser: Browser, row: RegExp): Promise<Page> {
-  const page = await as(browser, 'ssae.rb', '/br/approvals', WIDE);
+/** Somebody says yes to the newest paper of the kind, on the approvals page: the In-Charge, unless named. */
+async function approves(browser: Browser, row: RegExp, user = 'ssae.rb'): Promise<Page> {
+  const page = await as(browser, user, '/br/approvals', WIDE);
   await page
     .getByRole('row', { name: row })
     .first()
@@ -95,14 +95,16 @@ test('1. the admin adds an office; its roles come with it', async ({ browser }) 
   await shot(admin, '1-roles');
 });
 
-test('2. the admin turns the In-Charge step on; the ERC limit is 500', async ({ browser }) => {
+test('2. the admin turns the In-Charge step of stock in on; the ERC limit is 500', async ({
+  browser,
+}) => {
   const admin = await as(browser, 'br.admin', '/br/settings/store');
   await expect(admin.getByRole('heading', { name: 'Store settings' })).toBeVisible();
   const bar = admin
     .locator('.br-set-bar')
     .filter({ has: admin.getByRole('button', { name: 'Save override' }) });
   await choose(bar, 'SSAE/WAY', /Rajbari/, 'Rajbari');
-  await choose(bar, 'Transaction', /Direct stock out/i);
+  await choose(bar, 'Transaction', /Direct stock in/i);
   await choose(bar, 'Answer', /^On$/);
   await bar.getByLabel('Reason').fill('two people work here');
   await bar.getByRole('button', { name: 'Save override' }).click();
@@ -142,26 +144,24 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await keeper.getByLabel('To km').fill('301/9');
   await expect(keeper.getByText(/500/).first()).toBeVisible(); // the limit, before anything is sent
   await shot(keeper, '4-form');
-  await keeper.getByRole('button', { name: 'Send for approval' }).click();
-  await expect(keeper.getByText(/Waiting for the Store In-Charge/).first()).toBeVisible();
-  await keeper.getByRole('button', { name: 'Done' }).click();
+  // the liners go out now with the code of the SSAE, while the clips wait for the AEN
+  let asked = Date.now() - 1000;
+  await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
+  await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
+  await shot(keeper, '5-code');
+  const code = await codeFor(keeper, 'ssae.rb', asked); // before the SSAE signs in, which sends a code too
 
-  const incharge = await as(browser, 'ssae.rb', '/m/approvals', PHONE);
-  const paper = incharge.getByRole('link', { name: /800/ }).first();
-  await expect(paper).toBeVisible();
+  const incharge = await as(browser, 'ssae.rb', '/m/out', PHONE);
+  await expect(incharge.getByRole('row', { name: /350/ }).first()).toBeVisible();
+  await expect(incharge.getByRole('button', { name: 'Not my instruction' }).first()).toBeVisible();
   await shot(incharge, '5-phone');
-  await paper.click();
-  await incharge.getByRole('button', { name: 'Approve' }).click();
-  await expect(incharge.getByText('Your answer was saved.').first()).toBeVisible();
 
-  // the liners can go out now, while the clips wait for the AEN
-  await keeper.goto('/br/out');
-  await expect(
-    keeper
-      .getByRole('row', { name: /350/ })
-      .first()
-      .getByRole('button', { name: 'Issue with OTP' }),
-  ).toBeVisible();
+  await keeper.getByLabel('Code of the SSAE').fill(code);
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByText(/were separated and wait for approval/)).toBeVisible();
+  await shot(keeper, '5-challan-350');
+  await keeper.getByRole('button', { name: 'Done' }).click();
   await expect(
     keeper
       .getByRole('row', { name: /800/ })
@@ -182,19 +182,18 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
     .click();
 
   await keeper.goto('/br/out');
-  for (const part of ['350', '800']) {
-    const row = keeper.getByRole('row', { name: new RegExp(part) }).first();
-    const asked = Date.now() - 1000;
-    await row.getByRole('button', { name: 'Issue with OTP' }).click();
-    await keeper.getByLabel("Issuer's code").fill(await codeFor(keeper, 'sk.rb', asked));
-    await keeper.getByRole('button', { name: 'Confirm' }).click();
-    await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
-    await shot(keeper, `5-challan-${part}`);
-    await keeper.getByRole('button', { name: 'Done' }).click();
-  }
+  const row = keeper.getByRole('row', { name: /800/ }).first();
+  freshCodeLimit(); // the minute between two codes
+  asked = Date.now() - 1000;
+  await row.getByRole('button', { name: 'Issue with OTP' }).click();
+  await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await shot(keeper, '5-challan-800');
+  await keeper.getByRole('button', { name: 'Done' }).click();
 });
 
-test('6. old clips come back against the issue; in stock once the In-Charge agrees', async ({
+test('6. old clips come back against the issue; in stock once the AEN agrees', async ({
   browser,
 }) => {
   const old = () => atMain(ERC, ', pool__code="SAR", grade__code="US"');
@@ -205,9 +204,11 @@ test('6. old clips come back against the issue; in stock once the In-Charge agre
   await pickItem(keeper, ERC);
   await keeper.getByRole('tabpanel').getByLabel('Quantity', { exact: true }).last().fill('285');
   await keeper.getByRole('button', { name: 'Receive', exact: true }).click();
-  await expect(keeper.getByText('Received.').first()).toBeVisible();
+  await expect(keeper.getByText(/^Sent for approval/).first()).toBeVisible();
   expect(old()).toBe(before); // a receipt waits for the In-Charge
-  await inChargeApproves(browser, /Recovered/i);
+  await approves(browser, /Recovered/i);
+  expect(old()).toBe(before); // checked by the In-Charge; the AEN's yes takes it into stock
+  await approves(browser, /Recovered/i, 'aen.rb');
   expect(old()).toBe(before + 285);
   await keeper.goto('/br/returns');
   await keeper.getByRole('tab', { name: 'Recovered' }).click();
@@ -252,7 +253,10 @@ test('7. a mate asks for fish plates and bolts; Kushtia sends what Rajbari lacks
 
   const officer = await as(browser, 'aen.rb', '/br/transfer');
   await officer.getByRole('button', { name: 'Find stock' }).first().click();
-  const helper = officer.getByRole('row', { name: /Kushtia/ });
+  // the stores that can help, not the orders in the list below
+  const helper = officer
+    .getByRole('row', { name: /Kushtia/ })
+    .filter({ has: officer.getByRole('button', { name: 'Order', exact: true }) });
   await expect(helper).toContainText('184');
   await shot(officer, '7-where');
   await helper.getByRole('button', { name: 'Order' }).click();
@@ -261,18 +265,22 @@ test('7. a mate asks for fish plates and bolts; Kushtia sends what Rajbari lacks
 
   const sender = await as(browser, 'ssae.kst', '/br/transfer');
   await sender
-    .locator('.br-out-hint', { hasText: 'To dispatch' })
+    .getByRole('row', { name: /To dispatch/ })
     .first()
     .getByRole('link', { name: 'Open' })
     .click();
   await choose(sender, 'Carrier', /./);
-  await sender.getByRole('button', { name: 'Dispatch' }).click();
+  const sentAt = Date.now() - 1000;
+  freshCodeLimit(); // this person has just signed in with a code
+  await sender.getByRole('button', { name: /Items ready/ }).click();
+  await sender.getByLabel('Code of the SSAE').fill(await codeFor(sender, 'ssae.kst', sentAt));
+  await sender.getByRole('button', { name: 'Confirm' }).click();
   await expect(sender.getByText('In transit').first()).toBeVisible();
   await expect(sender.getByRole('button', { name: 'Print gate pass' })).toBeVisible();
   await shot(sender, '7-sent');
 
   await store.goto(new URL(sender.url()).pathname);
-  await store.getByRole('button', { name: 'Receive', exact: true }).click();
+  await store.getByRole('button', { name: 'Received', exact: true }).click();
   await expect(store.getByText('Received.').first()).toBeVisible();
   await shot(store, '7-received');
   expect(atMain(PLATE)).toBe(plates + 8);
@@ -286,7 +294,7 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
 }) => {
   const why = `Clips for the winter work ${Date.now().toString().slice(-6)}`;
   const store = await as(browser, 'ssae.rb', '/br/pr');
-  await store.getByRole('button', { name: 'New requisition' }).click();
+  await store.getByRole('button', { name: 'Ask for other items' }).click();
   const form = store.getByRole('dialog');
   await form.getByLabel('Why is it needed').fill(why);
   await pickItem(form, ERC);
@@ -323,7 +331,8 @@ test('8. a purchase requisition goes up to the DEN, waits for supply and closes'
   });
   await keeper.getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(keeper.getByText('Sent for approval').first()).toBeVisible();
-  await inChargeApproves(browser, /Against a purchase requisition/);
+  await approves(browser, /Against a purchase requisition/);
+  await approves(browser, /Against a purchase requisition/, 'aen.rb');
   await store.goto(link);
   await expect(store.getByText('Closed').first()).toBeVisible();
   await shot(store, '8-closed');
@@ -333,7 +342,8 @@ test("9. Rajbari's monthly return is checked, submitted and locked", async ({ br
   const keeper = await as(browser, 'sk.rb', '/br/monthly');
   await keeper.getByRole('row', { name: /Draft/ }).first().getByText('Open').click();
   await keeper.getByRole('button', { name: 'Mark as checked' }).click();
-  await expect(keeper.getByText('Done.').first()).toBeVisible();
+  // the figures are made again first, which takes a while on a busy machine
+  await expect(keeper.getByText('Done.').first()).toBeVisible({ timeout: 30_000 });
   const store = await as(browser, 'ssae.rb', '/br/monthly');
   await store
     .getByRole('row', { name: /Checked/ })

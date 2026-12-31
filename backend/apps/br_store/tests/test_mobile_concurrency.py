@@ -7,14 +7,13 @@ import uuid
 
 import pytest
 from django.db import connection
-from django.utils import timezone
 
 from apps.br_org.models import Office
-from apps.br_store import services_req, services_return_request
-from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturnRequest
+from apps.br_store import services_req, services_return
+from apps.br_store.models import BrReqInfo, BrReturn
 from apps.br_store.tests.test_direct_out import CML
 from apps.br_store.tests.test_direct_out_concurrency import org  # noqa: F401
-from apps.br_store.tests.test_requisitions import approved, body, step, w  # noqa: F401
+from apps.br_store.tests.test_requisitions import approved, body, hand_out, w  # noqa: F401
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -53,23 +52,21 @@ def test_the_same_send_twice_at_once_makes_one_requisition(org, w):  # noqa: F81
 
 def test_two_returns_at_once_never_ask_back_more_than_was_collected(org, w):  # noqa: F811
     pk = approved(w)
-    assert step(w.sk, pk, "issue").status_code == 200
-    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    hand_out(w, pk)
 
     def ask(key):
-        return lambda: services_return_request.ask(w.req, org, uuid.UUID(pk), 1, "7", "", key)
+        return lambda: services_return.return_line(w.req, org, uuid.UUID(pk), 1, "7", "", key, own=True)
 
     outcomes = together(ask("a"), ask("b"))  # 12 were collected: only one of the two fits
-    assert outcomes.count("ValidationFailed") == 1 and BrReturnRequest.objects.count() == 1, outcomes
+    assert outcomes.count("ValidationFailed") == 1 and BrReturn.objects.count() == 1, outcomes
 
 
 def test_the_same_return_twice_at_once_is_one_request(org, w):  # noqa: F811
     pk = approved(w)
-    assert step(w.sk, pk, "issue").status_code == 200
-    BrReqIssue.objects.filter(requisition=pk).update(ready_at=timezone.now(), collected_at=timezone.now())
+    hand_out(w, pk)
 
     def ask():
-        return services_return_request.ask(w.req, org, uuid.UUID(pk), 1, "3", "", "same")
+        return services_return.return_line(w.req, org, uuid.UUID(pk), 1, "3", "", "same", own=True)
 
     outcomes = together(ask, ask)
-    assert outcomes[0] == outcomes[1] and BrReturnRequest.objects.count() == 1, outcomes
+    assert outcomes[0] == outcomes[1] and BrReturn.objects.count() == 1, outcomes

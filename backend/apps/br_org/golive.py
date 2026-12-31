@@ -107,6 +107,8 @@ def on_posted(txn: Any, original: Any, actor: Any) -> None:
     kind = original.txn_type if original is not None else txn.txn_type
     if office.status == OfficeStatus.PREPARING and kind == "OPENING":
         return
+    if kind == "ADJUSTMENT" and txn.source_doc_type == "inventory.stocktransfer":
+        return  # a transfer to this store ends with the signed challan: only what was on the way leaves the books
     raise ValidationFailed(
         f"{office.name_en} is not live yet, so it cannot move stock.",
         message_bn=f"{office.name_bn} এখনো চালু হয়নি, তাই মালামাল ওঠানামা করা যাবে না।",

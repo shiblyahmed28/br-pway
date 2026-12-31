@@ -29,6 +29,7 @@ class PurchaseRequisition(BaseModel, OrgOwnedModel):
     justification = models.CharField(max_length=500)
     est_total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     closed_reason = models.CharField(max_length=300, blank=True, default="")  # DEN's words on an early close / cancel
+    closed_at = models.DateTimeField(null=True, blank=True)  # when all was received, or it was stopped or refused
     note = models.CharField(max_length=500, blank=True, default="")  # the approver's words on a send back or rejection
 
     class Meta:

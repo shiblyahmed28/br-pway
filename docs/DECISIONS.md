@@ -104,3 +104,125 @@ Decision:
 - The panel "Going live" sits in the office card, not on a page of its own.
 Why: one place decides each question, and nothing starts to move stock by accident.
 Consequences: after the update `br_sync_roles` must run, and the Admin turns the waiting stores live.
+
+### D-BR-127: One rule book for all approvals  (2026-12-28) · Status: accepted
+Context: 13.1. Seven services each had their own idea of who approves, and three of them let the SSAE's own paper through. `docs/WORKFLOW.md` has the rules; these details were not written there.
+Decision:
+- `br_store/rulebook.py` decides, `docs/modules/approvals.md` holds the table, and a test compares the two. Replaces D-BR-088 (the In-Charge's own paper was approved at once) and `policy.chain_for`.
+- Everybody who wrote on a paper is an author and is never asked, also not as acting person or DEN.
+- The reminder comes for every kind of BR paper and again after as many days. The DEN may answer after `br.approval.den_after_days` only for the kinds docs/WORKFLOW.md names. Days are 24 hours from the moment the step began. The job runs every hour.
+- A paper that was sent back keeps its hold or block. A corrected damage report blocks the new quantity with a new stock document, so its id changes.
+- The SSAE step stays for a keeper's direct stock out and transfer release until the code goes to the SSAE (CO-248).
+- The engine name `br_stock_in_incharge` stays: papers and old messages point at it.
+Consequences: every stock in and every category move now waits for the AEN/SAEN. After the update `br_sync_roles` must run (new permissions).
+
+### D-BR-128: How a posted paper is undone  (2026-12-28) · Status: accepted
+Context: 13.1 asks for reversal: the store asks, the AEN/SAEN approves, both papers stay visible.
+Decision: one table `ReversalRequest` for all kinds. The yes of the AEN/SAEN posts the opposite entry through `posting.py`; the paper becomes `REVERSED` and shows the number. Refused when the stock has gone on or items came back on the issue. Not for opening stock (a count corrects it) and transfers (they belong to two stores).
+Why: nothing is deleted, and stock never goes below zero, also not backwards.
+
+### D-BR-129: Limits per post and person in a table of their own  (2026-12-28) · Status: accepted
+Context: 13.2. The first build had limits per store and item, for direct stock out only, in quantity and taka, with tiers. `docs/WORKFLOW.md` ("How limits work") wants them per post and person, in quantities, for both routes.
+Decision:
+- New table `PostLimit`; `services_limits.check_lines` is the only comparison. The old quantity limits are copied for all four posts, so nobody may draw more or less than before. `IssueLimit` keeps its rows, unread. Replaces the tiers, the limits in taka and D-BR-078 (stock without a cost).
+- Not built on the entitlements of the base: they know a role or a person, but not a post, a store, a category or a direct stock out.
+- The DEN is asked for a large excess only when `br.approval.den_large_excess` is on. "Large" is a new setting, `br.approval.large_excess_times`, 3 as delivered: the old limits had the same step.
+- Office use follows "other" and is counted for the store. What comes back unused counts in the month in which it was issued.
+- A requisition names no category: the strictest limit among the categories the item may come from counts.
+- A requisition is checked when the last approver answers, not when it is sent, because the SSAE may cut it. Until 13.4 splits by line, the whole paper goes on.
+- Excel never removes a limit, and one wrong row stops the file.
+Why: one rule for every way out of the store, and a figure nobody can get around by taking the other route.
+Consequences: after the update the migration prints how many limits moved.
+
+### D-BR-130: The code of the SSAE replaces their approval of a direct stock out  (2026-12-29) · Status: accepted
+Context: 13.3. In the first build the SSAE approved a keeper's stock out, and then the keeper got the code on their own phone. `docs/WORKFLOW.md` wants one step: the code goes to the SSAE. These details were not written there.
+Decision:
+- `br.otp.direct_out_recipient` is `incharge` as delivered; `both` means SSAE and receiver. The switch `br.enforce.incharge_direct_out` is gone. The approval type stays known, so papers that were waiting can be answered. Closes CO-228 and CO-248 for the stock out.
+- Whoever may issue at the store may type the code. The right code counts, not who types it.
+- A code is worthless when another person became SSAE (or acts for them) after it was sent.
+- "Later" keeps the paper and its hold; only "Cancel this issue" gives it up. Before, closing the box cancelled the paper, which does not fit when the code comes from somebody else.
+- "Not my instruction" cancels the whole paper, with the part that waits for the AEN/SAEN.
+- The "main item" in the message is the first line.
+- On the challan the SSAE whose code let the stock go stands at "Store In-Charge", with their stored signature, as the approver did before (D-BR-093).
+- The daily list covers direct stock out and requisition issues. Transfers are left out: the AEN orders them.
+- `real_date` is stored and shown from now on; it counts for stock, limits and reports from 13.5 (CO-251).
+- BUG-203: the check sits in the stock services, not in the single endpoints, and asks which route the request came by. Closing endpoints one by one would leave a new one open.
+Why: the SSAE confirms with one call, and nobody can take stock out without them knowing.
+Consequences: a store without an SSAE cannot issue; the message says so. Wrong codes typed by a keeper count for the SSAE's code entry: three failed codes in a row lock it until the Admin opens it.
+
+### D-BR-131: A requisition leaves the store like a direct stock out, and its lines do not wait for each other  (2026-12-29) · Status: accepted
+Context: 13.4. In the first build the keeper issued first and the requester's code came later; one line above the limit held up the whole paper. These details were not written in `docs/WORKFLOW.md`.
+Decision:
+- When a line above the limit must wait for the AEN/SAEN, the lines within the limit move to a new requisition with its own number, approved at once. The waiting paper keeps its number and its approval.
+- With the switch of the SSAE's approval off, the SSAE's own requisition still goes to the AEN/SAEN: nobody approves their own entry.
+- The code goes to the SSAE. The collector or requester gets one only when `br.otp.direct_out_recipient` is `both`.
+- "Items are ready" moves no stock. The stock goes down with the code, together with the challan. Issues of the first build that were never collected count as handed out, because their stock left at the issue.
+- "Not my instruction" undoes only the preparation. The requisition stays approved, because the approval was given separately.
+- Unserviceable stock is neither counted nor held for a requisition (CO-246).
+Why: one way out of the store, one check, and nobody waits for another person's line.
+Consequences: one request can have two numbers. The pages link to each other.
+
+### D-BR-132: A paper has three days: when it happened, when it was entered, and the day it counts on  (2026-12-29) · Status: accepted
+Context: 13.5. `docs/WORKFLOW.md` says that reports use the real date and that a late paper of a submitted month goes into the current month. These details were not written there.
+Decision:
+- The ledger keeps `real_date`, `posted_at` and `counts_on`. `counts_on` is the real date, or the day of posting when that month is submitted. All balances, reports, limits and KPIs read `counts_on`, so no report has to know about submitted months.
+- When a later month is submitted but an earlier one is not, a late paper of the earlier one also counts today: it would change the opening of a return that is already sent.
+- When the current month is submitted as well, the paper is refused, as before.
+- "Negative on any day" means at the end of a day, per item, category and condition of the store.
+- Only stock in and direct stock out ask for a day. A requisition counts on the day of its code. Reversals count on the day they are made.
+- The rate is needed for what was bought (purchase requisition, contract, direct) and optional for the rest.
+- With both approvals of a kind switched off, a receipt of the keeper is posted at once. One written by the SSAE still goes to the AEN/SAEN.
+- What was posted before this step counts on the day it was entered. The returns of those months were made with it.
+- The nightly job makes the dashboard figures of the days again that a late paper changed.
+Why: one stored day keeps every figure the same everywhere, and a return that was sent never changes.
+Consequences: one more date and index in the ledger. The migration fills it for all old rows.
+
+### D-BR-133: A transfer has lines, one officer over both stores, and the code of the sending SSAE  (2026-12-29) · Status: accepted
+Context: 13.6. `docs/WORKFLOW.md` says who orders and what happens to short or damaged items. These details were not written there.
+Decision:
+- A request is sent on by the officer it waits for: AEN/SAEN to DEN, DEN to CE, CE to the CE of the other zone. The other zone sees it only then. All their names are printed on the challan.
+- "CE" means CE or ACE of the zone, as with purchases.
+- The code of the sending SSAE is always asked for. There is no setting for it, and the setting about whose code counts for a direct stock out does not apply.
+- Damaged and short items are both written off when the AEN/SAEN agrees. Refused: the store counts again. What was found goes into stock, and with nothing missing nobody has to approve.
+- A transfer to a store that is not live leaves the books when the signed challan is attached. The new store counts the items in its opening stock, so they are never counted twice.
+- Only live stores are offered and can send.
+- Every stock out, order and reservation of a store takes one lock of that store, so two people cannot promise the same last piece.
+- An order that waited for the old release step can still be answered, or the keeper asks for the code instead.
+Why: one function decides who orders, and the same code step protects every way out of a store.
+Consequences: orders from before 13.6 became orders with one line. The address `shortage-resubmit` is replaced by `recount`; the event `br.transfer.dispatch_waiting` and the setting `br.enforce.incharge_transfer_dispatch` are gone.
+
+### D-BR-134: An unused return waits for the SSAE; damage and moves take several items; a count ends what is held  (2026-12-29) · Status: accepted
+Context: 13.7. The table "Other store work" in `docs/WORKFLOW.md` says who starts, who approves and what comes out. These details were not written there.
+Decision:
+- Unused items go back to the category and condition they left from. Nobody chooses a condition any more; items that came back damaged are reported as damage afterwards.
+- A return asked on the phone and one the keeper writes are the same paper, with the same answer. Requests from the phone that nobody had answered before this step went back to their writer with a note.
+- Until the SSAE agrees the items count as handed out, also in the monthly limit.
+- The expected quantity of old material is what the keeper wrote, else the quantity issued. Unused items lower what is open.
+- Photos of damage are offered, not required. After the answer none can be added.
+- A count that finds less than is free ends held stock, the newest hold first, and names the papers. A hold is ended whole; a requisition holds again by itself what is still there.
+- The writer of a count may be the keeper or the SSAE; opening stock stays as it was built, and a mistake after the lock is corrected by a count.
+Why: one paper for one thing, and the stock figure is never higher than what the team found.
+Consequences: the addresses `/br/return-requests/…` and the table behind them are gone. Items that came back before this step lie in the state "returned"; see CO-253.
+
+### D-BR-135: What a store is offered to buy, and when the CE decides  (2026-12-29) · Status: accepted
+Context: 13.8. `docs/WORKFLOW.md` says the SSAE starts a purchase requisition and the CE decides above BDT 20 lakh; the prompt gives the formula of the suggestion. These details were not written there.
+Decision:
+- Use is what left the store in the last 90 days by stock out, less what came back unused. Transfers to other stores are not use. Monthly use is a third of it.
+- Stock is what is free. U/S material does not count, S/H does.
+- "Already asked" is what waits for an answer or for supply; a draft does not count, so two drafts can ask for the same.
+- The rate offered is that of the last receipt with a rate, in any store. Without one the box stays empty. A rate of 0 is a missing rate.
+- At exactly the amount the CE is not asked, only above it. The steps are fixed when the requisition is sent: when the AEN or DEN cuts it afterwards, the CE is still asked.
+- One reason is written for the whole requisition, not one per item as in the mockup, because that is what is stored.
+- The keeper loses the right to start one, in existing installs too. Drafts a keeper wrote stay and the SSAE sends them.
+Why: the suggestion never hides a missing fact, and a large purchase cannot slip past the CE.
+
+### D-BR-136: Who asks for a store that is not live, and imports use the same door  (2026-12-31) · Status: accepted
+- `docs/WORKFLOW.md` lets items go to a store that is not live, but such a store has no users to ask. The officer who orders for it (AEN/SAEN, DEN, CE or ACE, also an acting one) writes the request in its name. Only stores that are proposed or in preparation; a closed store gets nothing, a live store asks for itself.
+- A request written by a DEN or CE waits for that officer and not for the AEN/SAEN below. The same person may write and order it: an order is an instruction, not an approval, and the SSAE of the sending store still confirms with the code.
+- The jobs of the old import page count as calls from outside, so they are stopped by the stock door like every other old route (BUG-218). Opening stock is entered on its own page, with its Excel file and its approvals.
+Why: the rule in WORKFLOW.md could not be used, and stock may change only through the BR services.
+
+### D-BR-137: Frontend and backend tests take turns  (2026-12-31) · Status: accepted
+Context: `make check` ran vitest beside pytest, each on every core. On a busy machine the long form tests ran out of time twice (BUG-224).
+Decision: lint and the frontend tests run first, then pytest. The import speed test carries the mark `timing` and runs alone.
+Why: the time limits stay as they are and mean something. Cost: about five minutes more in `make ci`.

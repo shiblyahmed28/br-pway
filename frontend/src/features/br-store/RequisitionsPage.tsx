@@ -1,8 +1,9 @@
-import { App as AntApp, Button, Input, Select, Tabs } from 'antd';
+import { App as AntApp, Button, Input, Popconfirm, Select, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Link } from 'react-router';
+import type { Codes, OtpAsk } from '@/api/brDirectOut';
 import {
   printIssueChallan,
   useForwardTargets,
@@ -14,8 +15,15 @@ import type { ReqDoc, ReqRow, ReqState, ReqStep, ReqTab } from '@/api/brRequisit
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { ErrorState, LoadingState } from '@/components/states';
+import { useStatusWords } from '@/features/br-common/ReqStatus';
+import { formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
+import { DoneModal } from './direct-out/DoneModal';
+import { OtpModal } from './direct-out/OtpModal';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
+import { LimitText } from './LimitText';
+import { ReturnRows } from './returns/ReturnRows';
+import { ReversalButton } from './returns/ReversalButton';
 import { NewRequisition } from './requisition/NewRequisition';
 import './br-store.css';
 
@@ -118,22 +126,25 @@ export default function RequisitionsPage() {
             </tbody>
           </table>
         </div>
-        <div>{picked ? <Detail id={picked} /> : <p>{t('req.pick')}</p>}</div>
+        <div>
+          {picked ? <Detail key={picked} id={picked} onOpen={setPicked} /> : <p>{t('req.pick')}</p>}
+        </div>
       </div>
     </div>
   );
 }
 
-function Detail({ id }: { id: string }) {
+function Detail({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
   const { t, i18n } = useTranslation(BR_STORE_NS);
   const { message } = AntApp.useApp();
-  const can = useCan();
   const doc = useReq(id);
   const step = useReqStep();
   const [qty, setQty] = useState<Record<number, string>>({});
   const [comment, setComment] = useState('');
-  const [code, setCode] = useState('');
-  const [challenge, setChallenge] = useState<{ issue: string; challenge_id?: string } | null>(null);
+  const [asked, setAsked] = useState<OtpAsk | null>(null);
+  const [wrong, setWrong] = useState('');
+  const [made, setMade] = useState<ReqDoc['made']>();
+  const words = useStatusWords();
   const [to, setTo] = useState<string | undefined>();
   const d = doc.data;
   const targets = useForwardTargets(id, Boolean(d?.can_approve));
@@ -143,10 +154,24 @@ function Detail({ id }: { id: string }) {
   const num = (v: number) => localizeDigits(v, i18n.language);
   const run = async (name: ReqStep, body?: Record<string, unknown>) => {
     try {
-      const out: ReqDoc = await step.mutateAsync({ id, step: name, body });
-      if (out.collect?.otp_required) setChallenge(out.collect);
-      else if (name === 'collect') setChallenge(null);
+      await step.mutateAsync({ id, step: name, body });
+      setQty({});
       void message.success(t('req.msg.ok'));
+    } catch (error) {
+      void message.error(errorText(error));
+    }
+  };
+  const confirm = async (codes: Codes) => {
+    const out = await step.mutateAsync({ id, step: 'confirm', body: { codes } });
+    setAsked(null);
+    setMade(out.made);
+  };
+  const start = async () => {
+    setWrong('');
+    try {
+      const { otp } = await step.mutateAsync({ id, step: 'otp' });
+      if (otp?.otp_required) setAsked(otp);
+      else await confirm({});
     } catch (error) {
       void message.error(errorText(error));
     }
@@ -157,8 +182,7 @@ function Detail({ id }: { id: string }) {
         .filter((l) => qty[l.line_no] !== undefined && qty[l.line_no] !== '')
         .map((l) => [String(l.line_no), qty[l.line_no]]),
     ) as Record<string, string>;
-  const waiting = d.issues.filter((i) => !i.collected_at && !i.reversed);
-  const canIssue = OPEN.includes(d.state) && can('workflow.requisition.issue');
+  const canIssue = OPEN.includes(d.state) && d.can_hand_out;
   return (
     <div className="br-out-card" data-testid="req-detail">
       <h2>
@@ -171,6 +195,17 @@ function Detail({ id }: { id: string }) {
         {d.collector &&
           ` · ${t('req.d.collector')}: ${bn ? d.collector.name_bn : d.collector.name_en}`}
       </p>
+      {d.split.length > 0 && (
+        <p>
+          {t('req.split.title')}{' '}
+          {d.split.map((x) => (
+            <Button key={x.id} type="link" size="small" onClick={() => onOpen(x.id)}>
+              {localizeDigits(x.number, i18n.language)} · {t(`req.state.${x.state}`)}
+            </Button>
+          ))}
+          <span className="br-out-hint">{t('req.split.hint')}</span>
+        </p>
+      )}
       {d.work.description && (
         <p>
           {t('req.d.work')}: {bn ? d.work.work_type_bn : d.work.work_type_en} · {d.work.description}
@@ -210,6 +245,23 @@ function Detail({ id }: { id: string }) {
                     </Link>
                   </div>
                 )}
+                <LimitText check={l.limit} />
+                {l.limit?.over && d.can_approve && (
+                  <div className="br-out-hint">
+                    {t('limit.goesUp')}{' '}
+                    {Number(l.limit.left) > 0 && (
+                      <Button
+                        size="small"
+                        aria-label={`${t('limit.cut', { n: num(Number(l.limit.left)) })} ${l.item_code}`}
+                        onClick={() =>
+                          setQty({ ...qty, [l.line_no]: String(Number(l.limit?.left)) })
+                        }
+                      >
+                        {t('limit.cut', { n: num(Number(l.limit.left)) })}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 {l.entitlement.map((e, i) => (
                   <div className="br-out-hint" key={i}>
                     {t('req.lines.entitlement', {
@@ -221,14 +273,20 @@ function Detail({ id }: { id: string }) {
                 ))}
               </td>
               <td className="num">{num(l.asked)}</td>
-              <td className="num">{l.free === null ? '—' : num(l.free)}</td>
+              <td className="num">
+                {l.free !== null ? num(l.free) : l.level ? t(`req.lines.level.${l.level}`) : '—'}
+              </td>
               <td className="num">
                 {(d.can_approve || canIssue) && (
                   <Input
                     aria-label={`${t(d.can_approve ? 'req.lines.approve' : 'req.lines.issueNow')} ${l.item_code}`}
                     style={{ width: 90 }}
-                    placeholder={String(
-                      d.can_approve ? l.asked : Math.max(l.approved - l.issued, 0),
+                    placeholder={num(
+                      d.can_approve
+                        ? Number(l.approved)
+                        : Number(
+                            d.ready?.quantities[l.line_no] ?? Math.max(l.approved - l.issued, 0),
+                          ),
                     )}
                     value={qty[l.line_no] ?? ''}
                     onChange={(e) => setQty({ ...qty, [l.line_no]: e.target.value })}
@@ -283,28 +341,73 @@ function Detail({ id }: { id: string }) {
       {canIssue && (
         <div className="br-out-actions">
           <Button
-            type="primary"
-            onClick={() =>
-              void run('issue', {
-                quantities: quantities(),
-                idempotency_key: `${d.id.slice(0, 8)}-${d.issues.length}`, // one per issue: a double click makes one
-              })
+            type={d.ready ? 'default' : 'primary'}
+            disabled={
+              step.isPending || (d.ready !== null && Object.keys(quantities()).length === 0)
             }
+            onClick={() => void run('ready', { quantities: quantities() })}
           >
-            {t('req.act.issue')}
+            {t(d.ready ? 'req.act.readyAgain' : 'req.act.ready')}
           </Button>
         </div>
       )}
+      {d.ready && (canIssue || d.in_charge) && (
+        <div data-testid="req-ready">
+          <h3>{t('req.issues.ready')}</h3>
+          <ul>
+            {d.lines
+              .filter((l) => d.ready?.quantities[l.line_no])
+              .map((l) => (
+                <li key={l.line_no}>
+                  {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} ·{' '}
+                  {formatQty(d.ready?.quantities[l.line_no] ?? '', i18n.language, l.uom)} {l.uom}
+                </li>
+              ))}
+          </ul>
+          <div className="br-out-actions">
+            {canIssue && (
+              <Button type="primary" disabled={step.isPending} onClick={() => void start()}>
+                {t('req.act.code')}
+              </Button>
+            )}
+            {d.in_charge && (
+              <Popconfirm title={t('req.act.denySure')} onConfirm={() => void run('deny')}>
+                <Button danger disabled={step.isPending}>
+                  {t('req.act.deny')}
+                </Button>
+              </Popconfirm>
+            )}
+          </div>
+        </div>
+      )}
+      {asked && (
+        <OtpModal
+          ask={asked}
+          error={wrong}
+          busy={step.isPending}
+          onConfirm={(codes) => {
+            setWrong('');
+            confirm(codes).catch((e: unknown) => setWrong(errorText(e)));
+          }}
+          onLater={() => setAsked(null)}
+        />
+      )}
+      {made && (
+        <DoneModal
+          id={made.id}
+          challan={made.challan_no}
+          waiting={null}
+          split={false}
+          onDone={() => setMade(undefined)}
+        />
+      )}
+      <ReturnRows rows={d.returns ?? []} />
       {d.issues.length > 0 && (
         <div>
           <h3>{t('req.issues.title')}</h3>
           {d.issues.map((i) => (
             <p key={i.id}>
-              {t('req.issues.challan')} <b>{localizeDigits(i.challan_no, i18n.language)}</b>
-              {i.ready_at && ` · ${t('req.issues.ready')}`}
-              {i.collected_at
-                ? ` · ${t('req.issues.collected')}`
-                : ` · ${t('req.issues.waiting')}`}{' '}
+              {t('req.issues.challan')} <b>{localizeDigits(i.challan_no, i18n.language)}</b>{' '}
               <Button
                 size="small"
                 aria-label={`${t('req.issues.print')} ${i.challan_no}`}
@@ -315,48 +418,15 @@ function Detail({ id }: { id: string }) {
                 }
               >
                 {t('req.issues.print')}
-              </Button>
+              </Button>{' '}
+              <ReversalButton
+                kind="requisition_issue"
+                paper={i.id}
+                number={i.challan_no}
+                reversal={i.reversal}
+              />
             </p>
           ))}
-          {waiting.length > 0 && can('workflow.requisition.issue') && (
-            <div className="br-out-actions">
-              {waiting.some((i) => !i.ready_at) && (
-                <Button disabled={step.isPending} onClick={() => void run('ready')}>
-                  {t('req.act.ready')}
-                </Button>
-              )}
-              <Button disabled={step.isPending} onClick={() => void run('collect-code')}>
-                {t('req.act.code')}
-              </Button>
-              {challenge && (
-                <>
-                  <Input
-                    aria-label={t('req.act.codeBox')}
-                    style={{ width: 140 }}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                  />
-                  <Button
-                    type="primary"
-                    onClick={() =>
-                      void run('collect', {
-                        issue: challenge.issue,
-                        code,
-                        challenge_id: challenge.challenge_id,
-                      })
-                    }
-                  >
-                    {t('req.act.collect')}
-                  </Button>
-                </>
-              )}
-              {!challenge && (
-                <Button disabled={step.isPending} onClick={() => void run('collect', {})}>
-                  {t('req.act.collect')}
-                </Button>
-              )}
-            </div>
-          )}
         </div>
       )}
       {d.state === 'DRAFT' && (
@@ -367,12 +437,19 @@ function Detail({ id }: { id: string }) {
           <Button onClick={() => void run('cancel')}>{t('req.act.cancel')}</Button>
         </div>
       )}
-      <h3>{t('req.timeline')}</h3>
-      <ul>
-        {d.timeline.map((x, i) => (
-          <li key={i}>{t(`req.timelineAction.${x.action}`, { defaultValue: x.action })}</li>
-        ))}
-      </ul>
+      {d.status.length > 0 && (
+        <>
+          <h3>{t('req.timeline')}</h3>
+          <ol className="br-req-line" aria-label={t('req.timeline')}>
+            {d.status.map((x, i) => (
+              <li key={i} className={x.state}>
+                <b>{words(x).title}</b>
+                <span>{words(x).small}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
     </div>
   );
 }

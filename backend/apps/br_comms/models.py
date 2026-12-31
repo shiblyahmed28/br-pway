@@ -64,6 +64,7 @@ class OtpPurpose(models.TextChoices):
     LOGIN = "LOGIN", "Sign-in"
     DIRECT_OUT = "DIRECT_OUT", "Direct stock out"
     REQ_COLLECT = "REQ_COLLECT", "Requisition collection"
+    TRANSFER_OUT = "TRANSFER_OUT", "Transfer dispatch"
     SET_PASSWORD = "SET_PASSWORD", "Set password"
     MOBILE_SIGNIN = "MOBILE_SIGNIN", "Mobile app sign-in"
 

@@ -3,9 +3,11 @@ differences."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal as D
 
 import pytest
+from django.db.models import Sum
 
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import send
@@ -121,7 +123,8 @@ def test_an_uncounted_line_is_left_alone_and_nothing_counted_cannot_be_sent(org,
 def test_a_difference_needs_a_reason(org, w):
     pk = start(w).json()["id"]
     count(w, pk, "990", reason="")
-    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 400
+    res = send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert res.status_code == 400 and "১টি পার্থক্যের কারণ নেই" in res.content.decode()  # BUG-220: Bangla digits
 
 
 def test_the_snapshot_is_not_changed_by_later_postings_and_the_sheet_warns(org, w):
@@ -202,7 +205,7 @@ def test_audits_are_office_bound(org, w):
     assert send(client_for(w.aen, org), "get", AUD).status_code == 403
 
 
-def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
+def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_opens_it_again(org, w):
     pk = start(w).json()["id"]
     count(w, pk, "990")
     send(w.sk, "post", f"{AUD}{pk}/submit/")
@@ -213,7 +216,7 @@ def test_a_waiting_sheet_can_be_cancelled_and_a_send_back_closes_it(org, w):
     send(w.sk, "post", f"{AUD}{pk}/submit/")
     w.approve(pk, w.incharge, "RETURN", "recount please")
     got = send(w.sk, "get", f"{AUD}{pk}/").json()
-    assert got["stage"] == "REJECTED" and got["note"] == "recount please" and on_hand(w) == D(1000)
+    assert got["stage"] == "SENT_BACK" and got["note"] == "recount please" and on_hand(w) == D(1000)
 
 
 def test_a_count_on_a_line_whose_stock_moved_cannot_be_sent(org, w):
@@ -236,9 +239,21 @@ def test_the_approvers_are_told_when_a_count_with_differences_is_sent(org, w):
     assert emit.call_args.kwargs["context"]["approver_user_ids"]  # the engine's waiting approvers
 
 
-def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_count_open(org, w):
-    """In the demo the starter (In-Charge) is the only step-1 approver and the engine refuses; here that refusal is made
-    by hand, because the test world has more than one In-Charge holder."""
+def test_a_count_of_the_incharge_goes_to_the_aen(org, w):
+    """CO-203: it was refused, as nobody else could give the In-Charge step."""
+    ssae = client_for(w.incharge, org)
+    pk = send(ssae, "post", AUD, {"office": CML, "team": "SSAE"}).json()["id"]
+    row = next(
+        x for x in send(ssae, "get", f"{AUD}{pk}/").json()["lines"] if x["pool"] == "IMP" and x["grade"] == "NEW"
+    )
+    lines = {"lines": [{"line": row["id"], "counted": "990", "reason": "কম"}]}
+    assert send(ssae, "post", f"{AUD}{pk}/counts/", lines).status_code == 200
+    assert send(ssae, "post", f"{AUD}{pk}/submit/").json()["stage"] == "WAITING"
+    w.approve(pk, w.aen)
+    assert on_hand(w) == D(990)
+
+
+def test_a_count_that_nobody_can_answer_is_not_sent(org, w):
     from unittest import mock
 
     from core.common.exceptions import UnprocessableError
@@ -246,10 +261,10 @@ def test_an_engine_refusal_with_nobody_to_approve_is_explained_and_leaves_the_co
     pk = start(w).json()["id"]
     count(w, pk, "990")
     refusal = UnprocessableError("too few", message_bn="কম", code="no_approver")
-    with mock.patch("apps.br_store.services_audit.engine.submit", side_effect=refusal):
+    with mock.patch("apps.br_store.rulebook.engine.submit", side_effect=refusal):
         res = send(w.sk, "post", f"{AUD}{pk}/submit/")
-    assert res.status_code == 400 and "starter_cannot_approve" in str(res.json())
-    assert "Store Keeper" in res.json()["error"]["message"]  # it says who must start the count
+    assert res.status_code == 422 and res.json()["error"]["code"] == "no_approver"
+    assert "SSAE → AEN/SAEN" in res.json()["error"]["message"]  # it names the posts that are empty
     assert send(w.sk, "get", f"{AUD}{pk}/").json()["stage"] == "COUNTING"  # nothing half-sent
 
 
@@ -266,3 +281,71 @@ def test_the_database_allows_one_open_count_per_store_and_category(org, w):
             ref_no="DUP-1",
             started_at=first.started_at,
         )
+
+
+# ---------------------------------------------------------------- CO-216: less is found than is free
+def posted_count(w, counted):
+    pk = start(w).json()["id"]
+    assert count(w, pk, counted, "পাওয়া যায়নি").status_code == 200
+    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 200
+    w.approve(pk, w.incharge)
+    w.approve(pk, w.aen)
+    return send(w.sk, "get", f"{AUD}{pk}/").json()
+
+
+def test_a_shortage_larger_than_the_free_stock_ends_the_newest_holds(org, w):
+    """1000 lie in the store, 600 and then 300 are held for two moves: only 100 are free, 250 are missing."""
+    from apps.br_store.tests.test_move import move
+    from apps.inventory.models import StockReservation
+
+    first, second = move(w, "600").json()["id"], move(w, "300").json()["id"]
+    done = posted_count(w, "750")
+    assert done["stage"] == "POSTED" and on_hand(w) == D(750)
+    assert [(x["id"], x["type"]) for x in done["released"]] == [(second, "br.pool_move")]
+    held = StockReservation.objects.filter(state="ACTIVE").values_list("source_doc_id", flat=True)
+    assert {str(x) for x in held} == {first}  # the older paper keeps its stock
+    w.approve(first, w.aen)
+    assert on_hand(w) == D(150) and on_hand(w, "SAR") == D(600)
+
+
+def test_a_shortage_inside_the_free_stock_leaves_the_holds_alone(org, w):
+    from apps.br_store.tests.test_move import move
+
+    pk = move(w, "600").json()["id"]
+    done = posted_count(w, "900")
+    assert done["released"] == [] and on_hand(w) == D(900)
+    w.approve(pk, w.aen)
+    assert on_hand(w, "SAR") == D(600)
+
+
+def test_rails_are_printed_in_feet_and_inches(org, w):
+    from apps.br_store.audit_print import html
+
+    unit = w.store.item.base_uom
+    unit.display_format = "ft-in"
+    unit.save()
+    pk = start(w).json()["id"]
+    assert count(w, pk, "712′-6″").status_code == 200
+    text = html(AuditSheet.objects.get(pk=pk))
+    assert "১০০০′-০″" in text and "৭১২′-৬″" in text and "-২৮৭′-৬″" in text and "712′" not in text
+
+
+def held_from_before(w, qty):
+    """Unused items as they came back before 13.7."""
+    line = replace(w.store.line(qty), to_status_id=w.store.statuses["RETURNED"].pk)
+    w.store.post("RECEIPT", line)
+
+
+def returned(w):
+    rows = InventoryBalance.objects.filter(warehouse=w.store.office.warehouse, status__code="RETURNED")
+    return rows.aggregate(t=Sum("on_hand"))["t"] or 0
+
+
+@pytest.mark.parametrize(("found", "left"), [(3, 2), (5, 0), (8, 0)])
+def test_items_that_came_back_before_13_7_become_free_when_a_count_finds_them(org, w, found, left):
+    """CO-253: they lay in the state "returned", from which nobody could issue."""
+    held_from_before(w, 5)
+    before = on_hand(w)
+    posted_count(w, int(before) + found)
+    assert on_hand(w) == before + found
+    assert returned(w) == left  # in the book once, not twice

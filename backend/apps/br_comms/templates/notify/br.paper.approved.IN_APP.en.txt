@@ -1,0 +1,4 @@
+Subject: {{ document }}: approved
+
+{{ office_name }}: the paper you sent, {{ paper }}, was approved.
+{{ detail }}

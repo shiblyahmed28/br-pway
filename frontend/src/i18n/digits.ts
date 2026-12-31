@@ -5,6 +5,11 @@ export function toBanglaDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => BN_DIGITS.charAt(Number(d)));
 }
 
+/** What a person typed, with Latin digits, so it can be counted with. The box itself keeps what was typed. */
+export function latinDigits(text: string): string {
+  return text.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+}
+
 let banglaDigits = true;
 
 /** Set from the organization's `org.bangla_digits` (see layouts/useDisplaySettings.ts). */
@@ -42,6 +47,6 @@ export function formatDocNo(number: string): string {
 
 /** What to search for when a whole number was typed or pasted with Bangla digits. */
 export function canonicalSearch(text: string): string {
-  const latin = text.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+  const latin = latinDigits(text);
   return banglaNumbers.some((shape) => shape.test(latin)) ? latin : text;
 }

@@ -16,14 +16,25 @@ from apps.br_reports.numwords import bn_digits, money
 from apps.workflow import registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance
+from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
-from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, PoolTransfer
+from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, BrReturn, PoolTransfer, ReversalRequest
+from .selectors_status import names
 
 Text = tuple[str, str]  # Bangla, English
 
+REVERSED_KIND = {  # the wording of the reversal tab (i18n br-store.json, rev.kind)
+    "stock_in": ("স্টক ইন", "Stock in"),
+    "direct_out": ("সরাসরি স্টক আউট", "Direct stock out"),
+    "requisition_issue": ("চাহিদাপত্রের ইস্যু", "Issue on a requisition"),
+    "return": ("ফেরত", "Return"),
+    "damage": ("ক্ষতি", "Damage"),
+    "category_move": ("ক্যাটাগরি স্থানান্তর", "Category move"),
+    "count": ("গণনা", "Count"),
+}
 KIND_BN = {  # the wording of the stock-in screen (i18n br-store.json)
     "AGAINST_PR": "ক্রয় চাহিদার বিপরীতে",
     "PROJECT": "প্রকল্প থেকে প্রাপ্ত",
@@ -48,6 +59,14 @@ def _lines_text(lines: list[Any], reason: str) -> Text | None:
     )
 
 
+def purchase_total(total: Decimal, rates: list[Decimal | None]) -> Text:
+    """The estimate of a purchase requisition, and how many items have no rate and are not in it."""
+    taka = f"৳{money(total)}"
+    if missing := sum(1 for x in rates if x is None):  # the CE is asked for this reason, whatever the others cost
+        return f"{bn_digits(taka)}, দর নেই: {bn_digits(str(missing))}টি মাল", f"{taka}, no rate: {missing}"
+    return bn_digits(taka), taka
+
+
 def _details(organization: Organization, instances: list[ApprovalInstance]) -> dict[uuid.UUID, Text]:
     """What each document is about, in both languages: one query per document type, not per row (review 4 N3). The
     audit type still counts differences per sheet, as that needs the lines of each. Other types show their number."""
@@ -63,16 +82,40 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         ):
             if text := _lines_text(list(row.document.lines.all()), row.reason_bn):
                 out[row.document_id] = text
+    for unused in BrReturn.objects.filter(
+        organization=organization, pk__in=ids.get("br_unused_return", [])
+    ).select_related("line__item__base_uom", "item__base_uom"):
+        qty, uom = f"{unused.qty.normalize():f}", unused.what.base_uom.code
+        out[unused.pk] = (
+            " · ".join(x for x in (unused.what.code, f"{bn_digits(qty)} {uom}", unused.reason) if x),
+            " · ".join(x for x in (unused.what.code, f"{qty} {uom}", unused.reason) if x),
+        )
+    for back in ReversalRequest.objects.filter(organization=organization, pk__in=ids.get("br_reversal", [])):
+        name_bn, name_en = REVERSED_KIND[back.kind]
+        out[back.pk] = (f"{name_bn} · {back.reason}", f"{name_en} · {back.reason}")
     if transfers := ids.get("br_transfer_dispatch", []) + ids.get("br_transfer_shortage", []):
         from apps.br_transfer.models import TransferOrderInfo
 
-        for o in TransferOrderInfo.objects.filter(organization=organization, pk__in=transfers).select_related(
-            "item__base_uom", "source", "destination"
+        for o in (
+            TransferOrderInfo.objects.filter(organization=organization, pk__in=transfers)
+            .select_related("source", "destination")
+            .prefetch_related("lines__item__base_uom")
         ):
-            count = f"{(o.shortage_qty or o.qty).normalize():f}"
+            every = list(o.lines.all())
+            missing = [x for x in every if x.qty_short + x.qty_damaged > 0] or every
+            counts = [f"{((x.qty_short + x.qty_damaged) or x.qty).normalize():f}" for x in missing[:2]]
+            said = [
+                "; ".join(
+                    f"{x.item.code} · {show(n)} {x.item.base_uom.code}" for x, n in zip(missing, counts, strict=False)
+                )
+                for show in (bn_digits, str)
+            ]
+            more = len(missing) - len(counts)
             out[o.pk] = (
-                f"{o.source.name_bn} → {o.destination.name_bn} · {o.item.code} · {bn_digits(count)} {o.item.base_uom.code}",
-                f"{o.source.name_en or o.source.name_bn} → {o.destination.name_en or o.destination.name_bn} · {o.item.code} · {count} {o.item.base_uom.code}",
+                f"{o.source.name_bn} → {o.destination.name_bn} · {said[0]}"
+                + (f" (আরও {bn_digits(str(more))}টি)" if more else ""),
+                f"{o.source.name_en or o.source.name_bn} → {o.destination.name_en or o.destination.name_bn} · {said[1]}"
+                + (f" (and {more} more)" if more else ""),
             )
     wanted = ids.get("br_stock_in_incharge", []) + ids.get("br_stock_in", [])
     for info in (
@@ -141,9 +184,11 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
     if purchases := ids.get("br_pr", []):
         from apps.br_purchase.models import PurchaseRequisition
 
-        for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases):
-            taka = f"৳{money(pr.est_total)}"
-            out[pr.pk] = (f"{pr.justification} · {bn_digits(taka)}", f"{pr.justification} · {taka}")
+        for pr in PurchaseRequisition.objects.filter(organization=organization, pk__in=purchases).prefetch_related(
+            "lines"
+        ):
+            taka_bn, taka = purchase_total(pr.est_total, [x.est_rate for x in pr.lines.all()])
+            out[pr.pk] = (f"{pr.justification} · {taka_bn}", f"{pr.justification} · {taka}")
     issues = ids.get("br_direct_out_incharge", []) + ids.get("br_direct_out_tier", [])
     for issue in (
         BrIssueInfo.objects.filter(organization=organization, document_id__in=issues)
@@ -203,11 +248,13 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
     }
     now = timezone.now()
     details = _details(organization, instances)
+    senders = names({i.requester_id for i in instances if i.requester_id})
     out = []
     for i in instances:
         kind = registry.get(i.document_type)
         office = offices.get(i.warehouse_id)
-        since = i.reminded_at or i.updated_at
+        since = engine.waiting_since(i)
+        sender = senders.get(i.requester_id, {}) if i.requester_id else {}
         about_bn, about_en = details.get(i.document_id, (i.document_number, i.document_number))
         out.append(
             {
@@ -215,7 +262,7 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
                 "type_name_bn": kind.name_bn if kind else i.document_type, "number": "" if i.document_type in NO_NUMBER else i.document_number,
                 "document_id": str(i.document_id), "office": office.key if office else "", "office_name_bn": office.name_bn if office else "",
                 "office_name_en": office.name_en if office else "", "detail_bn": about_bn, "detail_en": about_en,
-                "requester": i.requester.display_name if i.requester else "", "why": _why(i),
+                "requester_bn": sender.get("by_bn", ""), "requester_en": sender.get("by_en", ""), "why": _why(i),
                 "waiting_minutes": int((now - since).total_seconds() // 60), "created_at": i.created_at,
                 "link": kind.link(i.document_id) if kind else "",
             }

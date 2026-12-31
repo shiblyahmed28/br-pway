@@ -1,6 +1,9 @@
+import type { LimitCheck } from './brLimits';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { downloadFile } from './imports';
 import { apiFetch } from './client';
+import type { ReturnPaper } from './brUnused';
+import type { PaperReversal } from './brReversal';
 
 /** Typed client for the BR direct stock out endpoints (docs/API.md, prompts 4.2 and 4.3). */
 const BASE = '/api/v1/br/direct-out';
@@ -41,23 +44,19 @@ export interface Lookup {
   gangs: GangRef[];
   employees: Person[];
   work_types: WorkTypeRef[];
-  needs_incharge: boolean;
+  /** Who answers before the issue: nobody, the AEN/SAEN above the limit, or the AEN/SAEN always. */
+  approval: 'never' | 'above_limit' | 'always';
+  /** The caller is the In-Charge of the store now (or acts for them). */
+  in_charge: boolean;
   otp_required: boolean;
+  /** An entry more days late than this needs a reason. */
+  late_reason_days: number;
 }
 
 export interface StockPlace {
   pool: string;
   grade: string;
   available: string;
-}
-
-export interface StockLimit {
-  pool: string;
-  per_issue_qty: string | null;
-  per_month_qty: string | null;
-  used_qty: string;
-  /** Grades whose stock has no cost while a value limit is set: they always need approval. */
-  cost_unknown_grades?: string[];
 }
 
 export interface StockItem {
@@ -68,13 +67,16 @@ export interface StockItem {
   uom: string;
   ft_in: boolean;
   stock: StockPlace[];
-  limits: StockLimit[];
 }
 
 export interface DirectOutInput {
   office: string;
   receiver: { kind: string; employee?: string };
   request_via: string;
+  /** The day the material left the store; left out: today. */
+  real_date?: string;
+  /** Why it is entered so late. */
+  late_reason?: string;
   work: {
     work_type: string;
     line_side: string[];
@@ -88,19 +90,21 @@ export interface DirectOutInput {
 }
 
 export type Stage =
-  'DRAFT' | 'WAITING_INCHARGE' | 'WAITING_TIER' | 'READY' | 'POSTED' | 'REJECTED' | 'CANCELLED';
+  | 'DRAFT'
+  | 'WAITING_INCHARGE'
+  | 'WAITING_TIER'
+  | 'READY'
+  | 'POSTED'
+  | 'REVERSED'
+  | 'REJECTED'
+  | 'CANCELLED';
 
-export interface LineCheck {
-  item: string;
-  pool: string;
-  qty: string;
-  status: 'within' | 'over';
-  factor: string;
-  tier_resolvers: string[];
-  reason: '' | 'limit' | 'cost_unknown';
+export interface LineCheck extends LimitCheck {
+  line_no: number;
 }
 
 export interface DirectOutDoc {
+  returns?: ReturnPaper[];
   id: string;
   stage: Stage;
   office: string;
@@ -199,6 +203,8 @@ export interface DirectOutFull extends DirectOutDoc {
   work_desc_bn: string;
   expects_recovery: boolean;
   expected_recovery_qty: string | null;
+  real_date: string;
+  late_reason: string;
   lines: (DirectOutDoc['lines'][number] & {
     item_name_bn: string;
     item_name_en: string;
@@ -254,12 +260,22 @@ export function useCancelOut() {
   });
 }
 
+/** The In-Charge says "not my instruction": the paper is cancelled and its writer is told. */
+export function useDenyOut() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`${BASE}/${id}/deny/`, { method: 'POST' }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['br-out', 'open'] }),
+  });
+}
+
 /** The Bangla challan of a posted issue, as a PDF download (`id` is the issue document). */
 export const printIssueChallan = (id: string, no: string) =>
   downloadFile(`/api/v1/br/docs/issue/${id}/challan.pdf`, `${no.replace(/\//g, '-')}.pdf`);
 
 export interface PostedIssue {
   id: string;
+  reversal?: PaperReversal | null;
   challan_no: string;
   receiver_name_bn: string;
   receiver_name_en: string;
@@ -277,17 +293,12 @@ export const useReturnToIssue = () => {
   const client = useQueryClient();
   return useMutation({
     meta: { silent: true }, // the page shows the reason itself
-    mutationFn: ({
-      id,
-      ...body
-    }: {
-      id: string;
-      item: string;
-      qty: string;
-      grade: string;
-      reason: string;
-    }) => apiFetch(`${BASE}/${id}/return/`, { method: 'POST', body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['br-out'] }),
+    mutationFn: ({ id, ...body }: { id: string; item: string; qty: string; reason: string }) =>
+      apiFetch(`${BASE}/${id}/return/`, { method: 'POST', body }),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['br-out'] });
+      await client.invalidateQueries({ queryKey: ['br-unused'] });
+    },
   });
 };
 

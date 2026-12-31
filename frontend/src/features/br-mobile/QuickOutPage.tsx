@@ -11,12 +11,14 @@ import {
   useStores,
 } from '@/api/brDirectOut';
 import type { Codes, DirectOutDoc, OtpAsk, StockItem } from '@/api/brDirectOut';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { DoneModal } from '@/features/br-store/direct-out/DoneModal';
 import { OpenIssues } from '@/features/br-store/direct-out/OpenIssues';
 import { OtpModal } from '@/features/br-store/direct-out/OtpModal';
-import { emptyForm, lineStatus, newLine, toInput } from '@/features/br-store/direct-out/state';
+import { emptyForm, newLine, toInput } from '@/features/br-store/direct-out/state';
 import type { LineState } from '@/features/br-store/direct-out/state';
+import { LimitText } from '@/features/br-store/LimitText';
 import { registerBrStoreStrings } from '@/features/br-store/i18n';
 import { BR_ITEMS_NS } from '@/features/br-items/i18n';
 import { PoolChip } from '@/features/br-items/PoolChip';
@@ -29,7 +31,7 @@ registerBrStoreStrings();
 const CameraScanner = lazy(() => import('@/components/scan/CameraScanner'));
 
 type Row = LineState & { of: StockItem };
-type Done = { id: string; challan: string; waiting: 'incharge' | 'tier' | null; split: boolean };
+type Done = { id: string; challan: string; waiting: 'tier' | null; split: boolean };
 
 /** Quick stock out: who and for what, then the items, then the code. The same service as the desktop page. */
 export default function QuickOutPage() {
@@ -93,6 +95,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   const [ask, setAsk] = useState<OtpAsk | null>(null);
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+  const limitOf = useLimitCheck(office, person || undefined, rows);
   const data = lookup.data;
   const people = gang
     ? (data?.gangs.find((g) => g.id === gang)?.members ?? [])
@@ -201,7 +204,8 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
   };
   const edit = (key: string, part: Partial<Row>) =>
     setRows((all) => all.map((r) => (r.key === key ? { ...r, ...part } : r)));
-  const over = rows.some((r) => lineStatus(r, r.of) === 'over');
+  const rule = data?.approval;
+  const over = rule === 'above_limit' && rows.some((r) => limitOf(r)?.over);
   const ready =
     rows.length > 0 && rows.every((r) => (r.of.ft_in ? r.qty.trim() !== '' : Number(r.qty) > 0));
   const finish = (d: DirectOutDoc, waiting: Done['waiting']) =>
@@ -232,7 +236,6 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         setDoc(sent);
         setSentAs(text);
       }
-      if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
       const asked = await askOtp.mutateAsync(sent.id);
       if (asked.otp_required) return setAsk(asked);
@@ -307,6 +310,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
                     <PoolChip code={r.pool} /> {t(`grade.${r.grade}`)} ·{' '}
                     {t('out.free', { n: qty(place?.available), uom: r.of.uom })}
                   </small>
+                  <LimitText check={limitOf(r)} />
                 </div>
                 <Stepper
                   label={name}
@@ -348,6 +352,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
         </ul>
         {rows.length === 0 && q.trim() === '' && <p className="br-m-state">{t('out.pickItems')}</p>}
         {over && <Note>{t('out.over')}</Note>}
+        {rule === 'always' && <Note>{t('out.always')}</Note>}
         <button
           type="button"
           className="br-m-btn"
@@ -376,6 +381,13 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
           error={error}
           busy={confirm.isPending}
           onConfirm={(c) => void submitCodes(c)}
+          onLater={() => {
+            // the paper waits in the list of the first step
+            setAsk(null);
+            setDoc(null);
+            setRows([]);
+            setStep(1);
+          }}
           onCancel={() => {
             if (doc) cancel.mutate(doc.id);
             setAsk(null);

@@ -20,7 +20,7 @@ flowchart TB
     B10[br_mobile UI only] --> B4
   end
 ```
-BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`.
+BR apps call the **services and selectors** of the base apps, register settings, permissions, events, approver rules and reports, and add their own models. Everything belongs to this project and may be changed when a step needs it; stock still moves only through `inventory/services/posting.py`, and for a BR store only on the routes `/api/v1/br/` and `/api/v1/approvals/` (`inventory/services/door.py`).
 
 ## Runtime
 ```mermaid
@@ -31,7 +31,7 @@ flowchart LR
   N --> T[/maps/bangladesh.pmtiles static, range requests/]
   A --> D[(PostgreSQL)]
   A --> R[(Redis)] --> W[Celery worker + beat: OTP, notifications, monthly return, reports]
-  A --> X[Adapters: EmailAdapter Mailpit/Gmail, SmsAdapter mock/stubs, MapImport]
+  A --> X[Adapters: EmailAdapter Mailpit/Gmail, SmsAdapter mock/CloudXino, MapImport]
 ```
 Login: mobile number and password, then a code (`br_login`, D-BR-125) → session → scoped data. Files (attachments, generated PDFs) use core `files` (volume, signed URLs).
 
@@ -48,7 +48,7 @@ backend/apps/
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
                  authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
-  br_store/      StoreSettings helpers, IssueLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet
+  br_store/      StoreSettings helpers, PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper, `services_limits.py` = the one limit check
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
   br_purchase/   PurchaseRequisition(+Line), SupplyReceiptLink
   br_reports/    templates/ (challan, gate pass, bre1730), generators, MonthlyReturn, report catalogue registrations, schedules
@@ -94,7 +94,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 |---|---|
 | `apps/identification`, `apps/analytics` | **Tables only** (`models.py` and migrations). Labels, scan sessions, base dashboards, reports, snapshots and search had no BR user. The apps stay because migrations are never deleted |
 | Custody tables in `apps/workflow` (`CustodyRecord`, `CustodyEvent`, `CustodyWriteOff`) | **Tables only**, for the same reason |
-| `apps/workflow` entitlements | Kept: step 13.2 builds the issue limits on them |
+| `apps/workflow` entitlements | Kept for the base requisitions. BR's limits have a table of their own (`PostLimit`, 13.2), because an entitlement knows neither a post nor a store |
 | `apps/imports` | Kept: the item master page uses it (`/admin/imports`) |
 | Base API under `/api/v1/` (items, warehouses, stock documents, transfers, requisitions, approvals, users, roles, offices…) | Kept: BR services call the services behind it, and its tests guard the posting rules. The web app calls only a few of these routes. Each checks its own permission |
 | `seed_demo` and the `seed.py` files of the base apps | Kept for the base tests. BR's demo data is `seed_br_demo` only |
@@ -104,7 +104,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).
 - Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
-- Native mobile app: the same `/api/br/m/` endpoints.
+- Flutter app (phase 18): the API under `/api/v1/`, with a client made from `docs/openapi.yaml`.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.
 
 ## Cross-cutting

@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "default_matrix.json"
-RESERVED = ("subject_user_id", "requester_user_id", "approver_user_ids", "extra_office_ids")
+RESERVED = ("subject_user_id", "requester_user_id", "requester_mobile", "approver_user_ids", "extra_office_ids")
 ADMIN_COPY_KIND = "ADMIN_COPY"
 
 
@@ -87,7 +87,8 @@ def emit(
     """Tell the people the matrix names about `code`. Returns the event id (None when nothing could be done).
 
     `context` holds plain values for the wording plus the reserved ids that the recipient kinds read:
-    `subject_user_id`, `requester_user_id`, `approver_user_ids`, `extra_office_ids`. `ref` is (type, id) of the record
+    `subject_user_id`, `requester_user_id`, `approver_user_ids`, `extra_office_ids`. `requester_mobile`: the number of
+    a requester who has no login; they get the SMS, in Bangla. `ref` is (type, id) of the record
     the event is about. Call inside the transaction of the change: the deliveries are saved with it, and the e-mails
     and SMS leave only after it commits."""
     event = catalogue.get_event(code)
@@ -226,6 +227,9 @@ def _fan_out(
                     "IN_APP": str(person.pk), "PUSH": str(person.pk),
                 }.get(channel, "")  # fmt: skip
                 add(person, address, kind, channel, lang)
+        mobile = str(context.get("requester_mobile") or "")
+        if kind == "REQUESTER" and mobile and not people and NotifyChannel.SMS in channels:
+            add(None, mobile, kind, NotifyChannel.SMS, "bn")
     if admin_copy:
         add(None, admin_copy, ADMIN_COPY_KIND, NotifyChannel.EMAIL, str(getattr(settings, "BR_DEFAULT_LANG", "bn")))
     if not made:

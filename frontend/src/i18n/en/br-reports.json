@@ -26,7 +26,8 @@
     "draft": "Draft",
     "check": "Checked",
     "submit": "Submitted",
-    "lock": "Locked"
+    "lock": "Locked",
+    "title": "Steps of the return"
   },
   "due": {
     "title": "Due date",

@@ -19,7 +19,7 @@
         "Choose where the items came from.",
         "Enter the item, quantity and unit rate.",
         "Attach the papers and submit.",
-        "If Store In-Charge approval is on, the stock is added after the approval."
+        "The receipt goes to the Store In-Charge (where that check is on) and then to the AEN or SAEN. The stock is added after their approval."
       ]
     },
     "requisition": {
@@ -27,32 +27,33 @@
       "steps": [
         "Send a requisition, or write one at the office for a person who asked by phone.",
         "The approver approves the quantity.",
-        "The store issues it and marks it ready; the requester gets a message.",
-        "At collection, hand the items over with the collector's code."
+        "The keeper presses “Items are ready”; the requester gets a message.",
+        "Press “Issue with OTP” and type the code the SSAE of the store got. Then the stock goes down and the challan is printed."
       ]
     },
     "transferAsk": {
       "title": "Transfer: ask and send",
       "steps": [
-        "Send a request for an item that is not in stock.",
-        "The AEN/SAEN finds another store and gives the order.",
-        "The sending store sends the items with a challan and a gate pass.",
-        "The receiving store checks the quantity and receives; a shortage is reported with its reason."
+        "Send a request for what is not in stock; one request can hold several items.",
+        "The officer over both stores (AEN/SAEN, DEN or CE) finds another store and gives the order.",
+        "The sending store chooses the carrier and presses “Items ready, send the code to the SSAE”. With the code of the SSAE the items leave, with a challan and a gate pass.",
+        "The receiving store counts each item. What is short or damaged goes to the AEN/SAEN with the reason; the rest can be used at once."
       ]
     },
     "transferOrder": {
       "title": "Transfer: give the order",
       "steps": [
-        "Press \"Find stock\" beside the request.",
-        "Choose a store that has enough.",
-        "Check the order wording and confirm; both stores get a message."
+        "Press “Find stock” beside the request.",
+        "“Order” stands beside the stores you may order from; enter the quantity of each item.",
+        "When nobody under you has the items, press “Send on”; the request goes to the next officer.",
+        "After the order both stores get a message."
       ]
     },
     "purchase": {
       "title": "Purchase requisition",
       "steps": [
-        "Enter the items, quantities, estimated rates and the reason, then send.",
-        "The AEN/SAEN approves, then the DEN.",
+        "The SSAE starts it: the list shows what runs short. Change the quantities, write the reason, then send.",
+        "The AEN/SAEN approves, then the DEN. The CE decides too above the set amount or when a rate is missing.",
         "When the items arrive, choose \"Against purchase requisition\" in Stock in."
       ]
     },

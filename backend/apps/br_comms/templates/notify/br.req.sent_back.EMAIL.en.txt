@@ -1,5 +1,5 @@
 Subject: Requisition sent back
 
-Your requisition {{ ref }} was sent back for correction.
+Your requisition {{ ref }} was sent back for correction. Reason: {{ reason }}
 
 — BR P-Way MMS

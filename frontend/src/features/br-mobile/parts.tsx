@@ -1,3 +1,4 @@
+import { latinDigits } from '@/i18n/digits';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '@/api/errors';
@@ -101,7 +102,7 @@ export function Stepper({
   /** Minus down to nothing takes the row away; typing a 0 (as in 0.5) does not. */
   onRemove?: () => void;
 }) {
-  const { t } = useWords();
+  const { t, digits } = useWords();
   const now = Number(value) || 0;
   const to = (n: number) => onChange(String(Math.max(0, max === undefined ? n : Math.min(n, max))));
   const box = (
@@ -109,7 +110,7 @@ export function Stepper({
       aria-label={label}
       inputMode={typed ? 'text' : 'decimal'}
       placeholder={typed ? `0'-0"` : '0'}
-      value={value}
+      value={digits(value)}
       onChange={(e) => onChange(typed ? e.target.value : latin(e.target.value))}
     />
   );
@@ -132,8 +133,7 @@ export function Stepper({
 }
 
 /** Bangla digits typed on a Bangla keyboard count as numbers; anything else that is no number is dropped. */
-export const latin = (text: string): string =>
-  text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^\d.]/g, '');
+export const latin = (text: string): string => latinDigits(text).replace(/[^\d.]/g, '');
 
 export function Note({ children }: { children: ReactNode }) {
   return <div className="br-m-card br-m-note">{children}</div>;

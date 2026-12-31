@@ -1,0 +1,6 @@
+Subject: {{ document }}: sent back
+
+{{ office_name }}: the paper you sent, {{ paper }}, came back for correction. Reason: {{ reason }}
+{{ detail }}
+
+— BR P-Way MMS

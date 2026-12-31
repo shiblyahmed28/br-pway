@@ -5,6 +5,8 @@ import {
   useAskOtp,
   useCancelOut,
   useConfirmOut,
+  useDenyOut,
+  useLookup,
   useOpenIssues,
   type Codes,
   type OtpAsk,
@@ -33,6 +35,8 @@ export function OpenIssues({ office, editing, typed, onCorrect, onPosted }: Prop
   const askOtp = useAskOtp();
   const confirm = useConfirmOut();
   const cancel = useCancelOut();
+  const deny = useDenyOut();
+  const inCharge = useLookup(office).data?.in_charge ?? false;
   const [asked, setAsked] = useState<{ id: string; ask: OtpAsk } | null>(null);
   const [error, setError] = useState('');
   const bn = i18n.language === 'bn';
@@ -107,6 +111,13 @@ export function OpenIssues({ office, editing, typed, onCorrect, onPosted }: Prop
                       {t('out.open.correct')}
                     </Button>
                   ))}
+                {inCharge && (r.stage === 'READY' || r.stage === 'WAITING_TIER') && (
+                  <Popconfirm title={t('out.open.denySure')} onConfirm={() => deny.mutate(r.id)}>
+                    <Button size="small" danger disabled={deny.isPending}>
+                      {t('out.open.deny')}
+                    </Button>
+                  </Popconfirm>
+                )}
                 <Popconfirm title={t('out.open.sure')} onConfirm={() => cancel.mutate(r.id)}>
                   <Button size="small" danger disabled={cancel.isPending || editing === r.id}>
                     {t('out.open.cancel')}
@@ -126,7 +137,7 @@ export function OpenIssues({ office, editing, typed, onCorrect, onPosted }: Prop
             setError('');
             post(asked.id, codes).catch((e: unknown) => setError(errorText(e)));
           }}
-          onCancel={() => setAsked(null)}
+          onLater={() => setAsked(null)}
         />
       )}
     </section>

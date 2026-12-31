@@ -91,7 +91,7 @@
     "remove": "Remove",
     "nav": {
       "enf": "Enforcement (optional steps)",
-      "lim": "Issue limits",
+      "lim": "Limits",
       "wf": "Approval chains",
       "work": "Work types",
       "ret": "Monthly return",
@@ -125,7 +125,7 @@
       }
     },
     "lim": {
-      "title": "Issue limits (per SSAE/WAY)",
+      "title": "Limits per post and person",
       "office": "SSAE/WAY",
       "copy": "Copy to other SSAE/WAY",
       "copyTo": "Copy to",
@@ -134,27 +134,49 @@
       "copied": "Copied: {{created}} new, {{replaced}} replaced, {{skipped}} kept",
       "add": "Add limit",
       "editTitle": "Change limit",
-      "empty": "No limits: this store issues without a limit.",
+      "empty": "This store has no limit of its own: those of every store count.",
       "removeAsk": "Remove this limit?",
       "target": "Limit for",
       "byItem": "An item",
       "byPool": "A category",
       "pickItem": "Search an item",
       "pickPool": "Choose a category",
-      "addTier": "Add a step",
-      "above": "Above ×",
-      "factor": "Factor",
-      "approver": "Approver",
-      "tierText": "above ×{{n}}: {{who}}",
       "col": {
+        "who": "For whom",
         "target": "Item / category",
-        "per_issue_qty": "Per issue (qty)",
-        "per_month_qty": "Per month (qty)",
-        "per_issue_value": "Per issue (BDT)",
-        "per_month_value": "Per month (BDT)",
-        "tiers": "Above the limit"
+        "per_issue": "Per issue",
+        "per_month": "Per month"
       },
-      "noTiers": "No steps: the \"Over-limit issue\" chain, or the AEN/SAEN when that is empty"
+      "help": "Above the limit a line also goes to the AEN/SAEN. The first limit found counts: the person, the post and item, the post and category; a value of the store before the one for every store. Without a limit the SSAE decides alone.",
+      "every": "Every store",
+      "find": "Search post, person or item",
+      "onePerson": "one person",
+      "pickPerson": "Search a person",
+      "blank": "An empty box limits nothing. The month is the calendar month.",
+      "emptyEvery": "No limit for every store: the SSAE decides alone.",
+      "copyNote": "A person's own limit is not copied.",
+      "excelOut": "Download Excel",
+      "excelIn": "Bring in Excel",
+      "excelHelp": "Download the list, change or add rows and choose the file. You see every change before anything is saved. An empty store means every store. Rows that are missing from the file stay as they are.",
+      "excelPick": "Choose the file",
+      "excelSave": "Save these limits",
+      "excelLooked": "{{created}} new, {{changed}} changed, {{same}} unchanged",
+      "excelWrong": "{{n}} rows are wrong. Nothing was saved.",
+      "excelRow": "Row {{row}}: {{why}}",
+      "excelSaved": "Saved: {{created}} new, {{changed}} changed",
+      "wrong": {
+        "store": "no such store",
+        "post_or_person": "give a post or a mobile number, not both",
+        "post": "unknown post",
+        "person_mobile": "no person with this number",
+        "item_or_category": "give an item code or a category, not both",
+        "item_code": "no such item",
+        "category": "no such category",
+        "per_issue": "the number per issue is wrong",
+        "per_month": "the number per month is wrong",
+        "no_number": "give at least one number",
+        "twice": "the same limit is there twice"
+      }
     },
     "chain": {
       "title": "Approval chains (by document)",
@@ -162,7 +184,10 @@
         "opening": "Opening stock",
         "damage": "Damage write-off",
         "audit_adj": "Audit adjustment",
-        "over_limit": "Over-limit issue"
+        "over_limit": "Over-limit issue",
+        "stock_in": "Stock in",
+        "pool_move": "Category move",
+        "reversal": "Reversal"
       },
       "addStep": "Add step",
       "up": "Move up",
@@ -170,7 +195,7 @@
       "aen": "AEN",
       "saen": "SAEN",
       "either": "Either one",
-      "overLimitNote": "Empty: the tiers of each issue limit decide.",
+      "overLimitNote": "Empty: the AEN/SAEN decides.",
       "inchargeNote": "The Store In-Charge step is put first or taken out by the In-Charge switch of each store."
     },
     "work": {
@@ -256,12 +281,6 @@
       "remove": "Remove this line",
       "hint": "Stock is shown live. Only categories and conditions the store holds are listed."
     },
-    "limit": {
-      "title": "Issue limit exceeded.",
-      "line": "{{item}}: limit {{limit}}, asked {{qty}}.",
-      "noCost": "{{item}}: the cost is not known, so the value limit could not be checked.",
-      "rule": "The line needs approval above the limit; the other lines are issued now."
-    },
     "work": {
       "title": "For what work?",
       "type": "Work type",
@@ -276,7 +295,8 @@
       "description": "Description (goes to \"To what work issued\" in the return)",
       "recovery": "Old material will be recovered and returned to the store",
       "recoveryHint": "A recovered receipt will be linked to this issue.",
-      "recoveryQty": "Expected qty"
+      "recoveryQty": "Expected qty",
+      "realDate": "Day the material left the store"
     },
     "review": {
       "title": "Check and issue",
@@ -289,24 +309,27 @@
       "issueOtp": "Issue with OTP",
       "issue": "Issue",
       "autosaved": "The form is saved in this browser as you type.",
-      "incharge": "Store In-Charge approval is on: this goes to the In-Charge first.",
-      "inchargeOver": "Store In-Charge approval is on: this goes to the In-Charge, then the over-limit lines go up the approval chain.",
-      "otp": "An OTP goes to your mobile or e-mail before the stock is issued.",
-      "otpOver": "An OTP is sent before issue. The over-limit lines are issued after approval; the rest now.",
-      "direct": "The stock is issued as soon as you confirm."
+      "otp": "A code is sent before the stock is issued. Type it here to issue.",
+      "otpOver": "The lines within the limit are issued now, with a code. The lines over the limit go to the AEN/SAEN.",
+      "direct": "The stock is issued as soon as you confirm.",
+      "always": "The AEN/SAEN approves every direct stock out of this store. You are told when you can issue it.",
+      "allOver": "Every line is over the limit: the AEN/SAEN is asked first. You are told when you can issue them."
     },
     "otp": {
       "title": "Enter the code",
       "sent": {
+        "incharge": "A 6-digit code was sent to the SSAE of the store ({{target}}). Ask them for it and type it here.",
         "issuer": "A 6-digit code was sent to {{target}} (you).",
         "receiver": "A 6-digit code was sent to {{target}} (the receiver)."
       },
       "code": {
+        "incharge": "Code of the SSAE",
         "issuer": "Issuer's code",
         "receiver": "Receiver's code"
       },
-      "cancel": "Cancel",
-      "confirm": "Confirm"
+      "cancel": "Cancel this issue",
+      "confirm": "Confirm",
+      "later": "Later"
     },
     "done": {
       "title": "Issue completed",
@@ -315,7 +338,6 @@
       "print": "Print",
       "done": "Done",
       "waiting": {
-        "incharge": "Waiting for the Store In-Charge. You will be told when it is approved.",
         "tier": "The over-limit lines are waiting for approval. You will be told when you can issue them."
       },
       "split": "The lines over the limit were separated and wait for approval; the rest are issued."
@@ -323,7 +345,7 @@
     "open": {
       "title": "Issues in progress",
       "office": "Office use",
-      "READY": "Approved, ready to hand over",
+      "READY": "Ready, waiting for the code",
       "WAITING_INCHARGE": "Waiting for the Store In-Charge",
       "WAITING_TIER": "Over the limit: waiting for approval",
       "issue": "Issue with OTP",
@@ -332,7 +354,9 @@
       "DRAFT": "Sent back or not sent yet",
       "reason": "Reason: {{reason}}",
       "correct": "Correct and send again",
-      "replace": "Replace what is typed in the form now?"
+      "replace": "Replace what is typed in the form now?",
+      "deny": "Not my instruction",
+      "denySure": "Say that this was not your instruction? The issue is cancelled and its writer is told."
     },
     "correcting": {
       "title": "You are correcting a paper that was sent back.",
@@ -398,11 +422,13 @@
       "inspection": "Inspection report",
       "challan": "Challan / voucher",
       "add": "Choose file",
-      "required": "Procurement papers are required for this kind of receipt."
+      "required": "Attach at least one paper (contract, inspection report or challan)."
     },
     "review": {
-      "incharge": "Store In-Charge approval (stock in): ON",
-      "direct": "Store In-Charge approval (stock in): OFF",
+      "incharge_subdiv": "The SSAE checks this, then the AEN/SAEN approves it. After that it counts as stock.",
+      "subdiv": "This goes to the AEN/SAEN for approval. After that it counts as stock.",
+      "incharge": "The SSAE checks this. After that it counts as stock.",
+      "nobody": "It counts as stock as soon as you submit it.",
       "submit": "Submit",
       "sending": "Sending…"
     },
@@ -413,13 +439,13 @@
       "pr": "Enter the purchase requisition number.",
       "source": "Name the project, contract or section.",
       "issue": "Choose the issue.",
-      "papers": "Attach the procurement papers."
+      "papers": "Attach at least one paper."
     },
     "done": {
       "title": "Stock received",
       "sentTitle": "Sent for approval",
       "number": "Receipt no.",
-      "waiting": "Waiting for the Store In-Charge. You will be told when it is approved.",
+      "waiting": "Waiting for approval. You will be told the answer.",
       "done": "Done"
     },
     "list": {
@@ -442,10 +468,11 @@
     },
     "stage": {
       "DRAFT": "Draft",
-      "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+      "WAITING_INCHARGE": "Waiting for approval",
       "POSTED": "Posted",
       "REJECTED": "Rejected",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "REVERSED": "Reversed"
     },
     "batch": {
       "title": "Sources (projects, contracts, sections)",
@@ -513,11 +540,16 @@
       "stock": "In stock",
       "approve": "Approve",
       "issued": "Issued",
-      "issueNow": "Issue now",
+      "issueNow": "Ready now",
       "returned": "Returned",
       "short": "{{n}} short. Ask a nearby store to transfer the rest.",
       "transfer": "Ask for a transfer",
-      "entitlement": "Entitlement: {{used}} of {{allowed}} used per {{period}}"
+      "entitlement": "Entitlement: {{used}} of {{allowed}} used per {{period}}",
+      "level": {
+        "IN": "In stock",
+        "LOW": "Low",
+        "OUT": "None"
+      }
     },
     "act": {
       "submit": "Send for approval",
@@ -528,38 +560,20 @@
       "forward": "Forward up",
       "forwardTo": "Forward to",
       "comment": "Comment (required to reject or send back)",
+      "ready": "Items are ready, tell the requester",
+      "readyAgain": "Change what is ready",
+      "code": "Issue with OTP",
       "issue": "Issue",
-      "ready": "Tell requester it is ready",
-      "code": "Send collection code",
-      "collect": "Confirm collected",
-      "codeBox": "Code",
-      "done": "Done"
+      "deny": "Not my instruction",
+      "denySure": "Say that this was not your instruction? The items go back on the shelf and the keeper is told."
     },
     "issues": {
       "title": "Issues",
       "challan": "Challan",
-      "ready": "Ready",
-      "collected": "Collected",
-      "waiting": "Waiting for collection",
-      "print": "Print challan"
+      "print": "Print challan",
+      "ready": "Ready for the stock out"
     },
     "timeline": "Progress",
-    "timelineAction": {
-      "created": "Written",
-      "submitted": "Sent for approval",
-      "approved": "Approved",
-      "sent_back": "Sent back",
-      "rejected": "Rejected",
-      "forwarded": "Forwarded up",
-      "issued": "Issued",
-      "ready": "Ready to collect",
-      "collect_code_sent": "Code sent",
-      "collected": "Collected",
-      "returned": "Items returned",
-      "updated": "Changed",
-      "cancelled": "Cancelled",
-      "incharge_step_skipped": "Written by the Store In-Charge: approved"
-    },
     "msg": {
       "ok": "Done."
     },
@@ -574,27 +588,67 @@
       "close": "Close",
       "saved": "Saved as a draft.",
       "sent": "Sent for approval."
+    },
+    "status": {
+      "sent": {
+        "done": "Request sent"
+      },
+      "incharge": {
+        "now": "Waiting for the SSAE",
+        "approved": "The SSAE approved",
+        "passed_on": "The SSAE agreed",
+        "sent_back": "The SSAE sent it back",
+        "rejected": "The SSAE rejected it"
+      },
+      "above": {
+        "now": "Waiting for the AEN/SAEN",
+        "approved": "The AEN/SAEN approved",
+        "passed_on": "The AEN/SAEN agreed",
+        "sent_back": "The AEN/SAEN sent it back",
+        "rejected": "The AEN/SAEN rejected it"
+      },
+      "ready": {
+        "next": "Items ready",
+        "now": "The store is preparing the items",
+        "done": "Items ready"
+      },
+      "issued": {
+        "next": "Issued",
+        "now": "Collect the items from the store",
+        "part": "A part was issued, the rest follows",
+        "done": "Issued"
+      },
+      "cancelled": {
+        "stopped": "Cancelled"
+      },
+      "expired": {
+        "stopped": "Not collected in time"
+      }
+    },
+    "split": {
+      "title": "The other lines are in",
+      "hint": "Lines above the limit and lines within it go separately, so nobody waits for the others."
     }
   },
   "ret": {
     "title": "Returns",
-    "subtitle": "Unused items come back against the requisition they were issued on.",
+    "subtitle": "Unused items, recovered material, damage and moves between categories.",
     "unused": "Return unused items",
     "req": "Issued requisition",
     "line": "Item",
     "qty": "Quantity",
-    "grade": "Condition",
     "reason": "Reason",
-    "submit": "Return",
+    "submit": "Send to the In-Charge",
     "max": "At most {{n}} can still be returned.",
     "none": "Nothing issued yet that can be returned.",
-    "done": "Returned. The items wait in the returned state until checked.",
+    "done": "Sent to the Store In-Charge. The items are stock again after the approval.",
     "tabs": {
       "unused": "Return unused",
       "recovered": "Recovered",
       "damage": "Damage",
       "move": "Category move",
-      "issue": "Direct stock out"
+      "issue": "Direct stock out",
+      "reversal": "Reversal"
     },
     "rec": {
       "title": "Recovered material",
@@ -605,24 +659,29 @@
       "qty": "Quantity",
       "grade": "Condition",
       "submit": "Receive",
-      "done": "Received.",
+      "done": "Sent for approval. It is added to the stock when it is approved.",
       "openTitle": "Issues still waiting for old material",
       "openHint": "If no more will come back, stop waiting and give the reason.",
       "receiver": "Receiver",
       "expected": "Expected",
-      "back": "Came back",
       "close": "Stop waiting",
       "closeReason": "Reason",
-      "closed": "No longer waiting."
+      "closed": "No longer waiting.",
+      "given": "Given",
+      "unused": "Unused",
+      "sh": "Recovered S/H",
+      "us": "Recovered U/S",
+      "left": "Still open",
+      "gang": "Gang {{no}}"
     },
     "dmg": {
-      "title": "Report damage",
+      "title": "Report damage or loss",
       "hint": "The quantity is blocked at once. It is written off when the approvers agree; if they refuse it comes back to stock.",
       "item": "Item",
       "pool": "Category",
       "grade": "Condition",
       "qty": "Quantity",
-      "reason": "What damaged it",
+      "reason": "What happened",
       "submit": "Report",
       "list": "Reports",
       "cancel": "Cancel report",
@@ -631,12 +690,18 @@
         "WAITING": "Waiting for approval",
         "WRITTEN_OFF": "Written off",
         "REJECTED": "Rejected, stock released",
-        "CANCELLED": "Cancelled, stock released"
-      }
+        "CANCELLED": "Cancelled, stock released",
+        "SENT_BACK": "Sent back for correction",
+        "REVERSED": "Reversed"
+      },
+      "photos": "Photos or papers",
+      "addPhotos": "Add photos",
+      "photoCount": "{{n}} file(s)",
+      "photosFailed": "The report was sent, but a photo was not saved: {{why}}"
     },
     "mv": {
       "title": "Move between categories",
-      "hint": "Moves stock of this store from one category to another with a challan number.",
+      "hint": "Moves stock of this store from one category to another, under one number.",
       "item": "Item",
       "grade": "Condition",
       "from": "From category",
@@ -645,20 +710,43 @@
       "reason": "Reason",
       "submit": "Move",
       "list": "Moves",
-      "done": "Moved.",
-      "waiting": "Sent to the Store In-Charge.",
+      "waiting": "Sent for approval. The stock moves when it is approved.",
       "stage": {
-        "WAITING_INCHARGE": "Waiting for the Store In-Charge",
+        "WAITING_INCHARGE": "Waiting for approval",
         "POSTED": "Done",
         "REJECTED": "Rejected",
-        "CANCELLED": "Cancelled"
+        "CANCELLED": "Cancelled",
+        "SENT_BACK": "Sent back for correction",
+        "REVERSED": "Reversed"
       },
       "toGrade": "New condition (optional)",
-      "sameGrade": "Same condition"
+      "sameGrade": "Same condition",
+      "cancel": "Cancel move"
     },
     "issue": {
       "title": "Return from a direct stock out",
       "challan": "Challan"
+    },
+    "note": "Answer: {{note}}",
+    "correct": "Correct",
+    "again": "Send again",
+    "notNow": "Not now",
+    "saved": "Saved.",
+    "cancel": "Take back",
+    "addLine": "Add an item",
+    "removeLine": "Remove this item",
+    "stage": {
+      "WAITING": "Waiting for approval",
+      "SENT_BACK": "Sent back for correction",
+      "POSTED": "Back in stock",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Taken back"
+    },
+    "list": {
+      "title": "Unused items that came back",
+      "none": "Nothing came back yet.",
+      "number": "Requisition or challan",
+      "stage": "Status"
     }
   },
   "audit": {
@@ -703,7 +791,9 @@
       "WAITING": "Waiting for approval",
       "POSTED": "Adjusted",
       "REJECTED": "Rejected",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "SENT_BACK": "Sent back for correction",
+      "REVERSED": "Reversed"
     },
     "found": {
       "title": "Found stock not on the sheet",
@@ -714,6 +804,15 @@
       "counted": "Found quantity",
       "reason": "Found reason",
       "add": "Add to the count"
+    },
+    "released": {
+      "title": "Stock that was held for other papers",
+      "hint": "Less was found than was held. These papers lost their hold; they get what is free when the items go out.",
+      "of": {
+        "requisition": "Requisition {{no}}",
+        "out": "Stock out {{no}}",
+        "other": "Category move or other paper"
+      }
     }
   },
   "stock": {
@@ -801,7 +900,13 @@
       "challan": "Issue challan",
       "value": "Total value",
       "month": "Month",
-      "pr": "Purchase requisition"
+      "pr": "Purchase requisition",
+      "reversal_of": "Paper to reverse",
+      "late_reason": "Reason for the late entry",
+      "real_date": "Day the material left the store",
+      "short": "Short",
+      "damaged": "Damaged",
+      "left_on": "Left on"
     },
     "line": {
       "item": "Item",
@@ -814,5 +919,69 @@
       "note": "Note"
     },
     "papers": "Papers"
+  },
+  "rev": {
+    "ask": "Ask for reversal",
+    "title": "Reverse {{no}}?",
+    "send": "Send",
+    "back": "Back",
+    "reason": "Why is it wrong?",
+    "hint": "The AEN/SAEN answers. After approval an opposite entry is posted. The paper stays in the list, together with its reversal.",
+    "sent": "The request was sent to the AEN/SAEN.",
+    "by": "Reversed by {{no}}",
+    "asked": {
+      "WAITING": "Reversal asked",
+      "SENT_BACK": "Reversal request sent back"
+    },
+    "list": "Reversals this store asked for",
+    "listHint": "Ask for a reversal from the paper itself: receipts, challans, damage reports, category moves and counts.",
+    "none": "No reversal was asked for.",
+    "again": "Send again",
+    "cancel": "Take back",
+    "cancelled": "The request was taken back.",
+    "returns": "Already came back",
+    "kind": {
+      "stock_in": "Stock in",
+      "direct_out": "Direct stock out",
+      "requisition_issue": "Issue on a requisition",
+      "return": "Return",
+      "damage": "Damage",
+      "category_move": "Category move",
+      "count": "Count"
+    },
+    "stage": {
+      "WAITING": "Waiting for approval",
+      "SENT_BACK": "Sent back for correction",
+      "DONE": "Reversed",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Taken back"
+    }
+  },
+  "limit": {
+    "title": "Above the limit.",
+    "ofPost": "Limit of the post:",
+    "ofPerson": "Own limit:",
+    "none": "No limit",
+    "perIssue": "{{n}} per issue",
+    "perMonth": "{{n}} per month",
+    "used": "drawn this month {{n}}",
+    "left": "can be issued now {{n}}",
+    "overIssue": "limit {{limit}} per issue, asked {{n}}",
+    "overMonth": "limit {{limit}} per month, drawn {{used}}, asked {{n}}",
+    "rule": "The line needs approval above the limit; the other lines are issued now.",
+    "ruleReq": "Above the limit: after the SSAE, the AEN/SAEN decides too.",
+    "goesUp": "Above the limit: the AEN/SAEN decides too.",
+    "cut": "Cut to {{n}}",
+    "post": {
+      "MATE": "Mate",
+      "KEYMAN": "Keyman",
+      "WAYMAN": "Wayman",
+      "OTHER": "Other posts and office use"
+    }
+  },
+  "late": {
+    "reason": "Reason for the late entry",
+    "hint": "An entry more than {{days}} days late needs a reason.",
+    "missing": "Say why this is entered late."
   }
 }

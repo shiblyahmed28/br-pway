@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ReturnPaper } from './brUnused';
 import { apiFetch } from './client';
 import { newIdempotencyKey } from './idempotency';
-import type { ReqRow, ReqState } from './brRequisitions';
+import type { ReqRow, ReqState, ReqStatus } from './brRequisitions';
 
 /** Typed client of the phone app endpoints (docs/API.md, prompt 9.2). */
 const BASE = '/api/v1/br';
@@ -82,21 +83,6 @@ export interface Returnable {
   can_return: string;
 }
 
-export interface ReturnRequest {
-  id: string;
-  requisition: string;
-  number: string;
-  line_no: number;
-  item_name_bn: string;
-  item_name_en: string;
-  uom: string;
-  qty: string;
-  reason: string;
-  state: 'WAITING' | 'ACCEPTED' | 'REFUSED';
-  comment: string;
-  at: string;
-}
-
 export interface MobileReqDoc {
   id: string;
   number: string;
@@ -136,21 +122,10 @@ export interface MobileReqDoc {
     issued: number | string;
     free: number | string | null;
   }[];
-  issues: {
-    id: string;
-    challan_no: string;
-    ready_at: string | null;
-    collected_at: string | null;
-    reversed: boolean;
-  }[];
-  timeline: { at: string; action: string }[];
-  return_requests: {
-    id: string;
-    line_no: number;
-    qty: string;
-    state: ReturnRequest['state'];
-    comment: string;
-  }[];
+  issues: { id: string; challan_no: string; reversed: boolean }[];
+  status: ReqStatus[];
+  split: { id: string; number: string; state: ReqState }[];
+  returns: ReturnPaper[];
 }
 
 const quiet = { silent: true } as const; // the page shows the reason itself
@@ -262,7 +237,8 @@ export function useSendRequest() {
 export const useReturnable = () =>
   useQuery({
     queryKey: ['br-m', 'returnable'],
-    queryFn: () => apiFetch<{ results: Returnable[] }>(`${BASE}/m/returnable/`),
+    queryFn: () =>
+      apiFetch<{ results: Returnable[]; asked: ReturnPaper[] }>(`${BASE}/m/returnable/`),
   });
 
 export function useAskReturn() {
@@ -278,44 +254,13 @@ export function useAskReturn() {
       qty: string;
       reason: string;
     }) =>
-      apiFetch<ReturnRequest>(`${BASE}/requisitions/${requisition}/return-request/`, {
+      apiFetch<ReturnPaper>(`${BASE}/requisitions/${requisition}/return-request/`, {
         method: 'POST',
         body: { ...body, client_key: returnKey.of({ requisition, body }) },
       }),
     onSuccess: async () => {
       returnKey.forget();
       await client.invalidateQueries({ queryKey: ['br-m'] });
-      await client.invalidateQueries({ queryKey: ['br-req'] });
-    },
-  });
-}
-
-/** Unused items that requesters want to bring back, waiting for the store. */
-export const useReturnRequests = (enabled = true) =>
-  useQuery({
-    queryKey: ['br-return-requests'],
-    enabled,
-    meta: quiet,
-    queryFn: () =>
-      apiFetch<{ results: ReturnRequest[] }>(`${BASE}/return-requests/`, {
-        query: { state: 'WAITING', page_size: 100 },
-      }),
-  });
-
-export function useAnswerReturn() {
-  const client = useQueryClient();
-  return useMutation({
-    meta: quiet,
-    mutationFn: (v: { id: string } & ({ grade: string } | { comment: string })) => {
-      const { id, ...body } = v;
-      const step = 'grade' in body ? 'accept' : 'refuse';
-      return apiFetch<ReturnRequest>(`${BASE}/return-requests/${id}/${step}/`, {
-        method: 'POST',
-        body,
-      });
-    },
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['br-return-requests'] });
       await client.invalidateQueries({ queryKey: ['br-req'] });
     },
   });

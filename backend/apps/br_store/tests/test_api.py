@@ -1,4 +1,4 @@
-"""4.1: the store settings API: defaults, office overrides, limits (with copy), chains, the AEN/SAEN approver, work
+"""4.1: the store settings API: defaults, office overrides, chains, the AEN/SAEN approver, work
 types; the scope (404 outside an office's reach, organization-wide changes need an organization-wide role); the audit
 entries with old and new values; the seeds."""
 
@@ -9,7 +9,7 @@ import pytest
 from apps.br_items.tests.world import build_store
 from apps.br_org.tests.test_api import as_, error_code, manager_of, send
 from apps.br_org.tests.test_scope import holder
-from apps.br_store.models import IssueLimit, WorkType
+from apps.br_store.models import PostLimit, WorkType
 from core.audit.models import AuditLog
 from core.settings_registry.models import SettingChange
 
@@ -31,10 +31,12 @@ def audited(action):
 
 def test_the_overview_has_every_section(org, admin, store):
     data = send(admin, "get", BASE).json()
-    assert data["enforcement"]["defaults"]["incharge"]["direct_out"]["on"] is True
+    assert data["enforcement"]["defaults"]["incharge"]["direct_in"]["on"] is True
     assert data["enforcement"]["defaults"]["incharge"]["return"]["on"] is False
     assert data["enforcement"]["defaults"]["inspection_min_value"] == 500000
-    assert {c["doc_type"] for c in data["chains"]} == {"opening", "damage", "audit_adj", "over_limit"}
+    assert {c["doc_type"] for c in data["chains"]} == {
+        "stock_in", "opening", "damage", "pool_move", "audit_adj", "over_limit", "reversal",
+    }  # fmt: skip
     assert data["approver_subdiv"] == "either" and CML in [o["key"] for o in data["offices"]]
     assert {p["code"] for p in data["pools"]} >= {"IMP", "SAR", "CON", "PET", "RLF"}
 
@@ -46,14 +48,14 @@ def test_defaults_are_saved_and_audited_with_old_and_new_values(org, admin, stor
         BASE + "defaults/",
         {
             **WHY,
-            "incharge": {"direct_out": False, "return": True},
+            "incharge": {"direct_in": False, "return": True},
             "inspection_transfer": True,
             "inspection_min_value": 0,
         },
     )
     assert res.status_code == 200
     body = send(admin, "get", BASE).json()["enforcement"]["defaults"]
-    assert body["incharge"]["direct_out"]["on"] is False and body["incharge"]["return"]["on"] is True
+    assert body["incharge"]["direct_in"]["on"] is False and body["incharge"]["return"]["on"] is True
     assert body["inspection_transfer"] is True and body["inspection_min_value"] == 0
     changes = [e.changes for e in audited("settings.value.changed")]  # the key itself is masked in the audit log
     assert {"key": "***", "level": "ORGANIZATION", "before": None, "after": False, **WHY} in changes
@@ -69,13 +71,13 @@ def test_defaults_are_saved_and_audited_with_old_and_new_values(org, admin, stor
 
 
 def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
-    put = {"office": CML, "txn_type": "direct_out", "incharge_required": False, "reason": "one person"}
+    put = {"office": CML, "txn_type": "direct_in", "incharge_required": False, "reason": "one person"}
     assert send(admin, "put", BASE + "overrides/", put).status_code == 200
     listed = send(admin, "get", BASE).json()["enforcement"]["overrides"]
     assert listed == [
         {
             "office": CML,
-            "txn_type": "direct_out",
+            "txn_type": "direct_in",
             "incharge_required": False,
             "inspection_required": None,
             "reason": "one person",
@@ -83,10 +85,10 @@ def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
     ]
     send(admin, "put", BASE + "overrides/", {**put, "incharge_required": True, "reason": "two again"})
     send(
-        admin, "put", BASE + "overrides/", {**WHY, "office": CML, "txn_type": "direct_out"}
+        admin, "put", BASE + "overrides/", {**WHY, "office": CML, "txn_type": "direct_in"}
     )  # both null: the general rule
     assert send(admin, "get", BASE).json()["enforcement"]["overrides"] == []
-    kept = SettingChange.objects.filter(key="br.enforce.incharge_direct_out").order_by("created_at", "id")
+    kept = SettingChange.objects.filter(key="br.enforce.incharge_direct_in").order_by("created_at", "id")
     assert [(c.old_value, c.new_value, c.reason) for c in kept] == [
         (None, False, "one person"), (False, True, "two again"), (True, None, WHY["reason"]),
     ]  # fmt: skip
@@ -95,7 +97,7 @@ def test_an_override_is_saved_listed_audited_and_removed(org, admin, store):
 def test_every_change_of_a_rule_needs_a_reason(org, admin, store):
     for path, body in (
         ("defaults/", {"inspection_transfer": True}),
-        ("overrides/", {"office": CML, "txn_type": "direct_out", "incharge_required": False}),
+        ("overrides/", {"office": CML, "txn_type": "direct_in", "incharge_required": False}),
         ("chains/", {"doc_type": "damage", "chain": ["division"]}),
         ("approver/", {"mode": "aen"}),
     ):
@@ -108,103 +110,11 @@ def test_an_override_checks_the_type_and_the_kind_of_answer(org, admin, store):
     bad = [
         {**WHY, "office": CML, "txn_type": "nonsense", "incharge_required": True},
         {**WHY, "office": CML, "txn_type": "transfer_receive", "incharge_required": True},
-        {**WHY, "office": CML, "txn_type": "direct_out", "inspection_required": True},
+        {**WHY, "office": CML, "txn_type": "direct_in", "inspection_required": True},
     ]
     assert [send(admin, "put", BASE + "overrides/", b).status_code for b in bad] == [400, 400, 400]
     ok = {**WHY, "office": CML, "txn_type": "transfer_receive", "inspection_required": True}
     assert send(admin, "put", BASE + "overrides/", ok).status_code == 200
-
-
-def test_limits_are_added_changed_listed_and_removed(org, admin, store):
-    tiers = [{"over_factor": "1", "resolver": "sub_division"}, {"over_factor": "3", "resolver": "division"}]
-    made = send(
-        admin,
-        "post",
-        BASE + "limits/",
-        {"office": CML, "item": str(store.item.pk), "per_issue_qty": "500", "per_month_qty": "4000", "tiers": tiers},
-    )
-    assert made.status_code == 201, made.content
-    row = made.json()
-    assert (
-        row["item_code"] == store.item.code
-        and row["per_issue_qty"] == "500.000"
-        and [t["resolver"] for t in row["tiers"]] == ["sub_division", "division"]
-    )
-    assert send(admin, "get", BASE + f"limits/?office={CML}").json()[0]["id"] == row["id"]
-    patched = send(admin, "patch", BASE + f"limits/{row['id']}/", {"per_issue_qty": "600"})
-    assert (
-        patched.status_code == 200
-        and patched.json()["per_issue_qty"] == "600.000"
-        and patched.json()["per_month_qty"] == "4000.000"
-    )
-    entry = audited("br_store.limit.saved")[-1]
-    assert (entry.changes["before"]["per_issue_qty"], entry.changes["after"]["per_issue_qty"]) == ("500.000", "600.000")
-    assert send(admin, "delete", BASE + f"limits/{row['id']}/").status_code == 204
-    assert send(admin, "get", BASE + f"limits/?office={CML}").json() == []
-    assert IssueLimit.objects.filter(is_active=False).count() == 1 and len(audited("br_store.limit.removed")) == 1
-    assert send(admin, "delete", BASE + f"limits/{row['id']}/").status_code == 404
-
-
-def test_a_limit_is_checked(org, admin, store):
-    pool = send(admin, "get", BASE).json()["pools"][0]["id"]
-    item = str(store.item.pk)
-    for body in (
-        {"office": CML, "per_issue_qty": "1"},  # neither item nor pool
-        {"office": CML, "item": item, "pool": pool, "per_issue_qty": "1"},  # both
-        {"office": CML, "item": item},  # no measure
-        {"office": CML, "item": item, "per_issue_qty": "-1"},
-        {"office": CML, "item": item, "per_issue_qty": "abc"},
-        {"office": CML, "item": item, "per_issue_qty": "1e30"},
-        {"office": CML, "item": item, "per_month_value": "9999999999999"},
-        {"office": CML, "item": item, "per_issue_qty": "1", "tiers": [{"over_factor": "1", "resolver": "boss"}]},
-        {"office": CML, "item": item, "per_issue_qty": "1", "tiers": [{"over_factor": "0.5", "resolver": "division"}]},
-        {
-            "office": CML,
-            "item": item,
-            "per_issue_qty": "1",
-            "tiers": [{"over_factor": "3", "resolver": "division"}, {"over_factor": "1", "resolver": "sub_division"}],
-        },
-    ):
-        assert send(admin, "post", BASE + "limits/", body).status_code == 400, body
-    assert (
-        send(
-            admin,
-            "post",
-            BASE + "limits/",
-            {"office": CML, "item": "00000000-0000-0000-0000-000000000000", "per_issue_qty": "1"},
-        ).status_code
-        == 404
-    )
-    first = send(admin, "post", BASE + "limits/", {"office": CML, "item": item, "per_issue_qty": "1"})
-    assert first.status_code == 201
-    again = send(admin, "post", BASE + "limits/", {"office": CML, "item": item, "per_issue_qty": "2"})
-    assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "limit_exists"
-    assert (
-        send(admin, "post", BASE + "limits/", {"office": CML, "pool": pool, "per_month_value": "5000"}).status_code
-        == 201
-    )
-
-
-def test_limits_are_copied_to_other_stores_and_existing_ones_are_kept_unless_replaced(org, admin, store):
-    item = str(store.item.pk)
-    send(
-        admin, "post", BASE + "limits/", {"office": CML, "item": item, "per_issue_qty": "500", "per_month_qty": "4000"}
-    )
-    copy = {"from_office": CML, "to_offices": [LKM]}
-    assert send(admin, "post", BASE + "limits/copy/", copy).json() == {"created": 1, "replaced": 0, "skipped": 0}
-    assert send(admin, "get", BASE + f"limits/?office={LKM}").json()[0]["per_issue_qty"] == "500.000"
-    mine = send(admin, "get", BASE + f"limits/?office={CML}").json()[0]
-    send(admin, "patch", BASE + f"limits/{mine['id']}/", {"per_issue_qty": "800"})
-    assert send(admin, "post", BASE + "limits/copy/", copy).json() == {"created": 0, "replaced": 0, "skipped": 1}
-    assert send(admin, "post", BASE + "limits/copy/", {**copy, "replace": True}).json() == {
-        "created": 0,
-        "replaced": 1,
-        "skipped": 0,
-    }
-    assert send(admin, "get", BASE + f"limits/?office={LKM}").json()[0]["per_issue_qty"] == "800.000"
-    assert (
-        send(admin, "post", BASE + "limits/copy/", {"from_office": CML, "to_offices": ["NO-SUCH"]}).status_code == 404
-    )
 
 
 def test_a_chain_is_saved_with_known_steps_only(org, admin, store):
@@ -296,15 +206,20 @@ def test_people_without_the_right_get_403(org, store):
 
 def test_a_right_that_covers_some_offices_only_is_refused(org, admin, store):
     """docs/WORKFLOW.md: only the Admin changes settings. Until 11.3 a DEN could for the own stores."""
-    item = str(store.item.pk)
-    made = send(admin, "post", BASE + "limits/", {"office": LKM, "item": item, "per_issue_qty": "5"}).json()
+    limit = {"post": "MATE", "item": str(store.item.pk), "per_issue": "5"}
+    made = send(admin, "post", BASE + "limits/", {**limit, "office": LKM}).json()
+    general = send(admin, "post", BASE + "limits/", limit).json()  # for every store
     narrow = manager_of(org, LKM, "br.settings.manage")  # the Laksam store only
     for method, path, body in (
         ("get", "", {}),
         ("get", f"limits/?office={LKM}", {}),
-        ("post", "limits/", {"office": LKM, "item": item, "per_issue_qty": "1"}),
-        ("patch", f"limits/{made['id']}/", {"per_issue_qty": "9"}),
+        ("get", "limits/", {}),
+        ("post", "limits/", {**limit, "office": LKM, "post": "KEYMAN"}),
+        ("post", "limits/", {**limit, "post": "KEYMAN"}),
+        ("patch", f"limits/{made['id']}/", {"per_issue": "9"}),
+        ("patch", f"limits/{general['id']}/", {"per_issue": "9"}),
         ("delete", f"limits/{made['id']}/", {}),
+        ("get", "limits/excel/", {}),
         ("post", "limits/copy/", {"from_office": LKM, "to_offices": [CML]}),
         ("put", "overrides/", {**WHY, "office": LKM, "txn_type": "opening", "incharge_required": False}),
         ("put", "defaults/", {**WHY, "inspection_transfer": True}),
@@ -315,7 +230,7 @@ def test_a_right_that_covers_some_offices_only_is_refused(org, admin, store):
     ):
         res = send(narrow, method, BASE + path, body)
         assert res.status_code == 403 and error_code(res) == "scope_too_narrow", path
-    assert IssueLimit.objects.get(pk=made["id"]).per_issue_qty == 5
+    assert {x.per_issue for x in PostLimit.objects.all()} == {5}
 
 
 # ---------------------------------------------------------------- seeds
@@ -353,7 +268,8 @@ def test_the_seed_makes_the_work_types_and_the_cumilla_limit_once(org, store):
     )
     seeds.seed_cumilla_limit(ctx)
     seeds.seed_cumilla_limit(ctx)
-    row = IssueLimit.objects.get(item=erc)
-    assert (row.office.key, row.per_issue_qty, row.per_month_qty) == (CML, 500, 4000)
-    assert [(t["over_factor"], t["resolver"]) for t in row.tiers] == [("1", "sub_division"), ("3", "division")]
-    assert IssueLimit.objects.filter(item=erc).count() == 1
+    rows = PostLimit.objects.filter(item=erc)
+    assert {(r.office.key, r.post, r.per_issue, r.per_month) for r in rows if r.office} == {
+        (CML, post, 500, 4000) for post in ("MATE", "KEYMAN", "WAYMAN", "OTHER")
+    }
+    assert rows.count() == 4

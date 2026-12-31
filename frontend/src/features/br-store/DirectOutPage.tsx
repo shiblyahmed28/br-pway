@@ -16,8 +16,10 @@ import {
   useStores,
 } from '@/api/brDirectOut';
 import type { Codes, DirectOutDoc, OtpAsk, StockItem, WorkTypeRef } from '@/api/brDirectOut';
+import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { DoneModal } from './direct-out/DoneModal';
 import { LimitBanner } from './direct-out/LimitBanner';
@@ -32,8 +34,7 @@ import {
   emptyForm,
   fromPaper,
   itemsReady,
-  costUnknown,
-  lineStatus,
+  limitPerson,
   loadDraft,
   receiverReady,
   saveDraft,
@@ -83,10 +84,11 @@ async function loadPaper(id: string, office: string, types: WorkTypeRef[]): Prom
   return fromPaper(paper, stock.flat(), types);
 }
 
-type Waiting = 'incharge' | 'tier' | null;
+type Waiting = 'tier' | null;
 
 function Wizard({ office }: { office: string }) {
-  const { t } = useTranslation(BR_STORE_NS);
+  const { t, i18n } = useTranslation(BR_STORE_NS);
+  const bn = i18n.language === 'bn';
   const { message } = AntApp.useApp();
   const lookup = useLookup(office);
   const send = useSendDirectOut();
@@ -159,23 +161,19 @@ function Wizard({ office }: { office: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each paper asked for
   }, [asked, workTypes]);
 
+  const limitOf = useLimitCheck(office, limitPerson(form), form.lines, form.paper, form.realDate);
+
   if (lookup.isLoading || !lookup.data) return <LoadingState />;
   const data = lookup.data;
   const change = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
   const fail = (error: unknown) => void message.error(errorText(error));
   const picked = form.lines.filter((l) => l.item);
-  const over = picked
-    .filter((l) => lineStatus(l, items[l.item]) === 'over')
-    .map((l) => {
-      const item = items[l.item];
-      const limit = item?.limits.find((x) => x.pool === l.pool);
-      return {
-        name: item?.name_en ?? '',
-        limit: limit?.per_issue_qty ?? limit?.per_month_qty ?? '',
-        qty: l.qty,
-        costUnknown: costUnknown(l, item),
-      };
-    });
+  const over = picked.flatMap((l) => {
+    const check = limitOf(l);
+    const item = items[l.item];
+    const name = item ? (bn ? item.name_bn : item.name_en) : '';
+    return check?.over ? [{ key: l.key, name, check }] : [];
+  });
   const ok = [receiverReady(form), itemsReady(form), workReady(form)];
   const ready = ok.every(Boolean);
   const current = ok.findIndex((x) => !x);
@@ -196,7 +194,6 @@ function Wizard({ office }: { office: string }) {
         ...(form.paper ? { paper: form.paper } : {}),
       });
       setDoc(sent);
-      if (sent.stage === 'WAITING_INCHARGE') return finish(sent, 'incharge');
       if (sent.stage === 'WAITING_TIER') return finish(sent, 'tier');
       const asked = await askOtp.mutateAsync(sent.id);
       if (!asked.otp_required)
@@ -221,6 +218,12 @@ function Wizard({ office }: { office: string }) {
     if (doc) cancel.mutate(doc.id);
     setAsk(null);
     setDoc(null);
+  };
+  /** The code comes later: the paper waits in the list above, so the form starts new. */
+  const later = () => {
+    setAsk(null);
+    setDoc(null);
+    reset();
   };
   const reset = () => {
     forget();
@@ -255,7 +258,7 @@ function Wizard({ office }: { office: string }) {
             key={s}
             className={`br-step${i < (current < 0 ? 3 : current) ? ' done' : ''}${i === (current < 0 ? 3 : current) ? ' cur' : ''}`}
           >
-            <span className="n">{i + 1}</span>
+            <span className="n">{localizeDigits(i + 1, i18n.language)}</span>
             <span>{t(`out.step.${s}`)}</span>
           </li>
         ))}
@@ -273,7 +276,7 @@ function Wizard({ office }: { office: string }) {
           }
           onChange={(lines) => change({ lines })}
         />
-        <LimitBanner over={over} />
+        <LimitBanner over={over} asks={data.approval === 'above_limit'} />
       </Card>
       <Card n={3} title={t('out.work.title')}>
         <WorkSection form={form} lookup={data} onChange={change} />
@@ -282,7 +285,8 @@ function Wizard({ office }: { office: string }) {
         <ReviewSection
           form={form}
           items={items}
-          needsIncharge={data.needs_incharge}
+          isOver={(l) => Boolean(limitOf(l)?.over)}
+          approval={data.approval}
           otpRequired={data.otp_required}
           ready={ready}
           busy={send.isPending || askOtp.isPending}
@@ -296,6 +300,7 @@ function Wizard({ office }: { office: string }) {
           error={otpError}
           busy={confirm.isPending}
           onConfirm={(c) => void submitCodes(c)}
+          onLater={later}
           onCancel={abandon}
         />
       )}
@@ -315,10 +320,11 @@ function Wizard({ office }: { office: string }) {
 }
 
 function Card({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  const { i18n } = useTranslation();
   return (
     <section className="br-out-card" aria-label={title}>
       <h2>
-        <span className="br-out-n">{n}</span> {title}
+        <span className="br-out-n">{localizeDigits(n, i18n.language)}</span> {title}
       </h2>
       {children}
     </section>

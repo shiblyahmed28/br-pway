@@ -1,13 +1,15 @@
 import { expect as check, test } from '@playwright/test';
-import type { Browser } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import {
   as,
   call,
+  choose,
   codeFor,
   facts,
   freshCodeLimit,
   inBackend,
   leave,
+  pickItem,
   shot,
   upload,
 } from './br-helpers';
@@ -51,16 +53,10 @@ test.beforeAll(() => {
   f = facts<Facts>(`
 import json
 from apps.br_org.models import Employee
-from apps.br_store import services
 from apps.br_store.models import WorkType
 from apps.br_org import services as org_services
-from apps.br_org.models import Office
 from apps.masterdata.models import Item
-from core.accounts.models import User
 org = org_services.br_organization()
-boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
-office = Office.objects.get(organization=org, key="${RB}")
-services.save_override(boss, org, office, "direct_out", incharge=False, inspection=None)
 man = Employee.objects.get(organization=org, user__username="01730000228")
 print("E2E " + json.dumps({
   "items": {i.name_bn: str(i.pk) for i in Item.objects.filter(organization=org)},
@@ -73,6 +69,15 @@ const held = (item: string, pool: string, grade = 'NEW', status = 'AVAILABLE') =
 from django.db.models import Sum
 from apps.inventory.models import InventoryBalance
 print("E2E", float(InventoryBalance.objects.filter(warehouse__code__endswith="RB", item__name_bn="${item}", pool__code="${pool}", grade__code="${grade}", status__code="${status}").aggregate(t=Sum("on_hand"))["t"] or 0))`);
+
+/** A challan attached to a receipt that is still a draft: every kind but recovered material needs one. */
+const attach = async (page: Page, id: string) => {
+  const paper = await upload(page, '/attachments/', PDF, {
+    owner_type: 'br_store.stockin',
+    owner_id: id,
+  });
+  expect(paper.status).toBe(201);
+};
 
 const work = () => ({
   work_type: f.work,
@@ -91,8 +96,7 @@ const issue = (lines: [string, string, number][], recovery?: object) => ({
     grade: 'NEW',
     qty: String(qty),
   })),
-  work: work(),
-  ...(recovery ?? {}),
+  work: { ...work(), ...recovery },
 });
 const people = {
   keeper: (b: Browser) => as(b, 'sk.rb', '/br/dashboard'),
@@ -126,7 +130,7 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
       `/direct-out/${id}/otp/`,
     );
     expect(sent.status, sent.text).toBe(200);
-    const real = await codeFor(keeper, 'sk.rb', asked);
+    const real = await codeFor(keeper, 'ssae.rb', asked);
     const codes = (code: string) =>
       Object.fromEntries(
         Object.entries(sent.body.challenges).map(([role, c]) => [
@@ -180,19 +184,19 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.rb").update(created_at=F("created_at") - timedelta(minutes=15))`);
+OtpChallenge.objects.filter(user__username="ssae.rb").update(created_at=F("created_at") - timedelta(minutes=15))`);
   const sent = await call<{ challenges: Record<string, { challenge_id: string }> }>(
     keeper,
     'post',
     `/direct-out/${late.id}/otp/`,
   );
   expect(sent.status, sent.text).toBe(200);
-  const code = await codeFor(keeper, 'sk.rb', asked);
+  const code = await codeFor(keeper, 'ssae.rb', asked);
   inBackend(`
 from datetime import timedelta
 from django.db.models import F
 from apps.br_comms.models import OtpChallenge
-OtpChallenge.objects.filter(user__username="sk.rb").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
+OtpChallenge.objects.filter(user__username="ssae.rb").update(expires_at=F("expires_at") - timedelta(hours=1), created_at=F("created_at") - timedelta(hours=1))`);
   const codes = Object.fromEntries(
     Object.entries(sent.body.challenges).map(([r, c]) => [
       r,
@@ -210,6 +214,7 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
 }) => {
   const keeper = await people.keeper(browser);
   const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
   const before = held(CHAIR, 'PET');
   const receive = (kind: string, pool: string, header = {}) => ({
     office: RB,
@@ -225,8 +230,11 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   const direct = await call<Doc>(keeper, 'post', '/stock-in/', receive('DIRECT', 'PET'));
   expect(direct.status, direct.text).toBe(201);
   expect(Number(direct.body.total)).toBe(250);
+  await attach(keeper, direct.body.id);
   await call(keeper, 'post', `/stock-in/${direct.body.id}/submit/`);
   await answer(incharge, direct.body.id);
+  expect(held(CHAIR, 'PET')).toBe(before); // checked, not yet stock
+  await answer(officer, direct.body.id);
   const posted = (await call<Doc>(keeper, 'get', `/stock-in/${direct.body.id}/`)).body;
   expect(posted.stage).toBe('POSTED');
   expect(posted.number).toBeTruthy();
@@ -247,15 +255,12 @@ test('TC-STORE-15 and 16: a direct receipt has its value; a project needs its pa
   expect(project.status, project.text).toBe(201);
   const bare = await call(keeper, 'post', `/stock-in/${project.body.id}/submit/`);
   expect(bare.status).toBe(400);
-  expect(bare.text).toContain('Attach the procurement papers first');
-  const paper = await upload(keeper, '/attachments/', PDF, {
-    owner_type: 'br_store.stockin',
-    owner_id: project.body.id,
-  });
-  expect(paper.status).toBe(201);
+  expect(bare.text).toContain('Attach at least one photo or PDF');
+  await attach(keeper, project.body.id);
   const sar = held(CHAIR, 'SAR');
   expect((await call(keeper, 'post', `/stock-in/${project.body.id}/submit/`)).status).toBe(200);
   await answer(incharge, project.body.id);
+  await answer(officer, project.body.id);
   expect(held(CHAIR, 'SAR')).toBe(sar + 10);
 });
 
@@ -282,6 +287,25 @@ with transaction.atomic():
   expect(told).toBeGreaterThanOrEqual(1);
 });
 
+/** The code of the SSAE lets go what the keeper has put ready for a requisition. Returns the requisition. */
+async function handOut(keeper: Page, id: string) {
+  const asked = Date.now() - 1000;
+  const sent = ok(
+    await call<{ otp: { challenges: { incharge: { challenge_id: string } } } }>(
+      keeper,
+      'post',
+      `/requisitions/${id}/otp/`,
+    ),
+  );
+  const { challenge_id } = sent.otp.challenges.incharge;
+  const code = await codeFor(keeper, 'ssae.rb', asked);
+  return ok(
+    await call<Doc>(keeper, 'post', `/requisitions/${id}/confirm/`, {
+      codes: { incharge: { challenge_id, code } },
+    }),
+  );
+}
+
 test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given back', async ({
   browser,
 }) => {
@@ -303,76 +327,173 @@ test('TC-STORE-19, 20, 21 and TC-MOBILE-4: asked, cut, issued, collected, given 
   const cut = await call<Doc>(incharge, 'post', `${path}approve/`, { quantities: { '1': '12' } });
   expect(cut.status, cut.text).toBe(200);
   expect(Number(cut.body.lines[0]!.approved)).toBe(12);
-  const issued = await call<Doc>(keeper, 'post', `${path}issue/`);
-  expect(issued.status, issued.text).toBe(200);
-  expect(Number(issued.body.lines[0]!.issued)).toBe(12);
+  const before = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
+  expect((await call(keeper, 'post', `${path}confirm/`)).status).toBe(409); // nothing is ready yet
   expect((await call(keeper, 'post', `${path}ready/`)).status).toBe(200);
-  expect(
-    (await call(keeper, 'post', `${path}collect/`, { code: '000000' })).status,
-  ).toBeGreaterThanOrEqual(400);
-  const asked = Date.now() - 1000;
-  const sent = await call<{ collect: { challenge_id: string } }>(
-    keeper,
-    'post',
-    `${path}collect-code/`,
-  );
-  expect(sent.status, sent.text).toBe(200);
-  const collected = await call(keeper, 'post', `${path}collect/`, {
-    challenge_id: sent.body.collect.challenge_id,
-    code: await codeFor(keeper, '01730000228', asked),
-  });
-  expect(collected.status, collected.text).toBe(200);
-  const waiting = held(CHAIR, 'PET', 'SH', 'RETURNED') + held(CHAIR, 'PET', 'NEW', 'RETURNED');
+  const { number } = await handOut(keeper, made.body.id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(before - 12);
+  const stock = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH');
   const back = (qty: string) =>
-    call<Doc>(keeper, 'post', `${path}return/`, {
-      line_no: 1,
-      qty,
-      grade: 'SH',
-      reason: 'left over',
-    });
-  expect((await back('2')).status).toBe(201);
-  expect(held(CHAIR, 'PET', 'SH', 'RETURNED') + held(CHAIR, 'PET', 'NEW', 'RETURNED')).toBe(
-    waiting + 2,
-  );
-  expect((await back('11')).status).toBe(400);
+    call<Doc>(keeper, 'post', `${path}return/`, { line_no: 1, qty, reason: 'left over' });
+  ok(await back('2'));
+  const waits = async () =>
+    ok(await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING')).results.find(
+      (x) => x.number === number && Number(x.qty) === 2,
+    )!;
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock); // it waits for the SSAE
+  expect((await back('11')).status).toBe(400); // 10 are left to bring back
+  await answer(incharge, (await waits()).id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock + 2);
 
-  // TC-MOBILE-4: one more piece, asked on the phone and taken in by the store
+  // TC-MOBILE-4: one more piece, asked on the phone; the SSAE sends it back, the asker corrects, the SSAE agrees
   await asker.goto('/m/return');
   await asker
     .getByRole('button', { name: /^Return / })
     .first()
     .click();
-  await asker.getByRole('textbox', { name: 'Quantity to return' }).fill('1');
+  await asker.getByRole('textbox', { name: 'Quantity to return' }).fill('2');
   await asker.getByRole('button', { name: 'Tell the store' }).click();
   await expect(asker.getByText('The store was told.').first()).toBeVisible();
   await shot(asker, 'rows-return-asked');
-  await keeper.goto('/m');
-  await keeper
-    .locator('.br-m-returns')
-    .getByRole('button', { name: /^Open / })
+  const phone = await waits();
+  await answer(incharge, phone.id, 'RETURN');
+  await asker.goto('/m/return');
+  await expect(asker.getByText(/sent back for correction — ok/).first()).toBeVisible();
+  await asker
+    .getByRole('textbox', { name: /^Quantity to return / })
     .first()
-    .click();
-  await keeper.getByRole('button', { name: 'S/H', exact: true }).click();
-  await keeper.getByRole('button', { name: 'Take into stock' }).click();
-  await expect(keeper.getByText('The items are in stock.').first()).toBeVisible();
-  await asker.goto('/m/alerts');
-  await expect(asker.getByText(/return|back/i).first()).toBeVisible();
+    .fill('1');
+  await asker.getByRole('button', { name: 'Send again' }).first().click();
+  await expect(asker.getByRole('button', { name: 'Send again' })).toHaveCount(0);
+  await answer(incharge, phone.id);
+  expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH')).toBe(stock + 3);
+  await keeper.goto('/br/returns');
+  await expect(
+    keeper.getByRole('row', { name: new RegExp(number) }).filter({ hasText: 'Back in stock' }),
+  ).toHaveCount(2);
+  await shot(keeper, 'rows-returns');
+});
+
+test('TC-STORE-36: a direct stock out: unused items back, old material in, the rest is closed', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(
+    await call<Doc>(
+      keeper,
+      'post',
+      '/direct-out/',
+      issue([[CHAIR, 'PET', 10]], { expects_recovery: true, expected_recovery_qty: '10' }),
+    ),
+  );
+  expect(ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`)).stage).toBe('READY');
+  const asked = Date.now() - 1000;
+  const sent = ok(
+    await call<{ challenges: { incharge: { challenge_id: string } } }>(
+      keeper,
+      'post',
+      `/direct-out/${made.id}/otp/`,
+    ),
+  );
+  const { challenge_id } = sent.challenges.incharge;
+  const code = await codeFor(keeper, 'ssae.rb', asked);
+  const { challan_no } = ok(
+    await call<Doc>(keeper, 'post', `/direct-out/${made.id}/confirm/`, {
+      codes: { incharge: { challenge_id, code } },
+    }),
+  );
+  expect(held(CHAIR, 'PET')).toBe(before - 10);
+
+  // 2 were not used: the keeper writes it on the page, the SSAE agrees
+  await keeper.goto('/br/returns?tab=issue');
+  await choose(keeper, 'Challan', challan_no);
+  await choose(keeper, 'Item', /./);
+  await keeper.getByRole('textbox', { name: 'Quantity', exact: true }).fill('2');
+  await keeper.getByRole('button', { name: 'Send to the In-Charge' }).click();
+  await expect(keeper.getByText(/^Sent to the Store In-Charge/)).toBeVisible();
+  const paper = ok(
+    await call<{ results: Doc[] }>(keeper, 'get', '/returns/?stage=WAITING'),
+  ).results.find((x) => x.number === challan_no)!;
+  await answer(incharge, paper.id);
+  expect(held(CHAIR, 'PET')).toBe(before - 8);
+
+  // 6 old ones came back from the line
+  const old = held(CHAIR, 'SAR', 'US');
+  const receipt = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'RECOVERED',
+      header: { issue: made.id },
+      lines: [{ item: f.items[CHAIR], pool: 'SAR', grade: 'US', qty: '6', rate: '' }],
+    }),
+  );
+  ok(await call(keeper, 'post', `/stock-in/${receipt.id}/submit/`));
+  await answer(incharge, receipt.id);
+  await answer(officer, receipt.id);
+  expect(held(CHAIR, 'SAR', 'US')).toBe(old + 6);
+
+  // 2 are still open; the SSAE says why nobody will bring them
+  await incharge.goto('/br/returns?tab=recovered');
+  const row = incharge.getByRole('row', { name: new RegExp(challan_no) });
+  for (const [cell, text] of [
+    [5, '2'],
+    [7, '6'],
+    [8, '2'],
+  ] as const)
+    await expect(row.getByRole('cell').nth(cell)).toHaveText(new RegExp(`^${text}\\b`));
+  await shot(incharge, 'rows-recovery');
+  await row.getByRole('button', { name: 'Stop waiting' }).click();
+  const dialog = incharge.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Stop waiting' })).toBeDisabled();
+  await dialog.getByLabel('Reason').fill('Lost in the river');
+  await dialog.getByRole('button', { name: 'Stop waiting' }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test('TC-STORE-37: two broken items with a photo in one report, written off by the AEN', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const officer = await people.aen(browser);
+  const reason = `Fell off the wagon ${Date.now()}`;
+  const before = [held(CHAIR, 'PET'), held(PAD, 'PET')];
+  await keeper.goto('/br/returns?tab=damage');
+  await keeper.getByRole('button', { name: 'Add an item' }).click();
+  for (const [i, item] of [CHAIR, PAD].entries()) {
+    const line = keeper.locator('.br-paper-line').nth(i);
+    await pickItem(line, item);
+    await choose(line, 'Category', 'Petty Stock');
+    await line.getByRole('textbox', { name: 'Quantity' }).fill('1');
+  }
+  await keeper.getByRole('textbox', { name: 'What happened' }).fill(reason);
+  await keeper.getByLabel('Photos or papers').setInputFiles(PDF);
+  await shot(keeper, 'rows-damage-two');
+  await keeper.getByRole('button', { name: 'Report', exact: true }).click();
+  const row = keeper.getByRole('row', { name: new RegExp(reason) });
+  await expect(row).toContainText('Waiting for approval');
+  await expect(row).toContainText('1 file(s)');
+  expect([held(CHAIR, 'PET'), held(PAD, 'PET')]).toEqual(before.map((x) => x - 1));
+  const paper = ok(await call<{ results: Doc[] }>(keeper, 'get', '/damage/')).results.find(
+    (x) => x.reason === reason,
+  )!;
+  await answer(officer, paper.id);
+  await keeper.reload();
+  await expect(row).toContainText('Written off');
 });
 
 test('TC-STORE-23 and 24: damage is blocked and written off or given back; a category move', async ({
   browser,
 }) => {
   const keeper = await people.keeper(browser);
-  const incharge = await people.incharge(browser);
   const officer = await people.aen(browser);
   const start = held(PAD, 'PET');
   const report = async () => {
     const res = await call<Doc>(keeper, 'post', '/damage/', {
       office: RB,
-      item: f.items[PAD],
-      pool: 'PET',
-      grade: 'NEW',
-      qty: '50',
+      lines: [{ item: f.items[PAD], pool: 'PET', grade: 'NEW', qty: '50' }],
       reason: 'Broken in the yard',
     });
     expect(res.status, res.text).toBe(201);
@@ -382,30 +503,23 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   const gone = await report();
   expect(held(PAD, 'PET')).toBe(start - 50);
   expect(held(PAD, 'PET', 'NEW', 'DAMAGED')).toBe(blocked + 50);
-  await answer(incharge, gone);
   await answer(officer, gone);
   expect((await call<Doc>(keeper, 'get', `/damage/${gone}/`)).body.stage).toBe('WRITTEN_OFF');
   expect(held(PAD, 'PET', 'NEW', 'DAMAGED')).toBe(blocked);
   const kept = await report();
-  await answer(incharge, kept, 'REJECT');
+  await answer(officer, kept, 'REJECT');
   expect(held(PAD, 'PET')).toBe(start - 50);
 
   const sar = held(CHAIR, 'SAR');
   const imp = held(CHAIR, 'PET');
   const moved = await call<Doc>(keeper, 'post', '/pool-moves/', {
     office: RB,
-    item: f.items[CHAIR],
-    grade: 'NEW',
-    from_pool: 'PET',
-    to_pool: 'SAR',
-    qty: '100',
+    lines: [{ item: f.items[CHAIR], grade: 'NEW', from_pool: 'PET', to_pool: 'SAR', qty: '100' }],
     reason: 'Rows of the manual tests',
   });
   expect(moved.status, moved.text).toBe(201);
-  if (moved.body.stage !== 'POSTED') {
-    expect(held(CHAIR, 'SAR')).toBe(sar); // the In-Charge switch is on: it waits
-    await answer(incharge, moved.body.id);
-  }
+  expect(held(CHAIR, 'SAR')).toBe(sar); // it waits for the AEN
+  await answer(officer, moved.body.id);
   const done = (await call<Doc>(keeper, 'get', `/pool-moves/${moved.body.id}/`)).body;
   expect(done.stage).toBe('POSTED');
   expect(done.challan_no).toMatch(/^CH\//);
@@ -444,8 +558,10 @@ test('TC-STORE-25, 26, 27: a count is frozen, warns of movement, prints, and adj
     lines: [{ item: String(line.item), pool: 'CON', grade: 'NEW', qty: '5', rate: '10' }],
   });
   expect(consumable.status, consumable.text).toBe(201);
+  await attach(keeper, consumable.body.id);
   await call(keeper, 'post', `/stock-in/${consumable.body.id}/submit/`);
   await answer(incharge, consumable.body.id);
+  await answer(officer, consumable.body.id);
   const warned = (await call<Doc>(keeper, 'get', path)).body.lines[0]!;
   expect(Number(warned.system)).toBe(system);
   expect(warned.moved).toBe(true);
@@ -634,9 +750,9 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   expect(open()).toBe(holds + 1);
   const asked = Date.now() - 1000;
   await send.click();
-  const code = await codeFor(keeper, 'sk.rb', asked);
+  const code = await codeFor(keeper, 'ssae.rb', asked);
   expect(open()).toBe(holds + 1); // still one open issue
-  await keeper.getByLabel("Issuer's code").fill(code);
+  await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
   await expect(keeper.getByText(/CH\//).first()).toBeVisible();
   await shot(keeper, 'rows-quick-out-done');
@@ -658,9 +774,519 @@ test('TC-STORE-31: a paper that was sent back is corrected on the page and sent 
   await expect(keeper.getByLabel('Quantity')).toHaveValue('700');
   await keeper.getByLabel('Quantity').fill('20');
   await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
-  await expect(keeper.getByLabel("Issuer's code")).toBeVisible();
+  await expect(keeper.getByLabel('Code of the SSAE')).toBeVisible();
   const now = (await call<Doc>(keeper, 'get', `/direct-out/${made.id}/`)).body;
   expect(now.stage).toBe('READY'); // the same paper, within the limit now
   expect(Number(now.lines[0]!.qty)).toBe(20);
   await call(keeper, 'post', `/direct-out/${made.id}/cancel/`);
+});
+
+test('TC-STORE-33: a damage report that was sent back is corrected on the page and sent again', async ({
+  browser,
+}) => {
+  const officer = await people.aen(browser);
+  const keeper = await people.keeper(browser);
+  const reason = `Bent in the yard ${Date.now()}`;
+  const made = ok(
+    await call<Doc>(keeper, 'post', '/damage/', {
+      office: RB,
+      lines: [{ item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: '4' }],
+      reason,
+    }),
+  );
+  const blocked = held(CHAIR, 'PET', 'NEW', 'DAMAGED');
+  await answer(officer, made.id, 'RETURN');
+  expect(held(CHAIR, 'PET', 'NEW', 'DAMAGED')).toBe(blocked); // it stays blocked while it is corrected
+  await keeper.goto('/br/returns?tab=damage');
+  const row = keeper.getByRole('row', { name: new RegExp(reason) });
+  await expect(row).toContainText('Answer: ok');
+  await row.getByRole('button', { name: 'Correct' }).click();
+  const quantity = keeper.getByRole('textbox', { name: 'Quantity' }); // not the one in the closed tab
+  await expect(quantity).toHaveValue('4');
+  await quantity.fill('3');
+  await keeper.getByRole('button', { name: 'Send again' }).click();
+  await expect(row).toContainText('Waiting');
+  expect(held(CHAIR, 'PET', 'NEW', 'DAMAGED')).toBe(blocked - 1);
+  await shot(keeper, 'rows-damage-corrected');
+});
+
+test('TC-STORE-34: a posted receipt is undone: the store asks, the AEN sends back, then agrees', async ({
+  browser,
+}) => {
+  const officer = await people.aen(browser);
+  const incharge = await people.incharge(browser);
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'DIRECT',
+      header: {
+        received_on: new Date().toISOString().slice(0, 10),
+        from_whom: 'Rows',
+        voucher_no: 'V-34',
+      },
+      lines: [{ item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: '6', rate: '25' }],
+    }),
+  );
+  await attach(keeper, made.id);
+  ok(await call(keeper, 'post', `/stock-in/${made.id}/submit/`));
+  await answer(incharge, made.id);
+  await answer(officer, made.id);
+  expect(held(CHAIR, 'PET')).toBe(before + 6);
+  const { number } = ok(await call<Doc>(keeper, 'get', `/stock-in/${made.id}/`));
+
+  await keeper.goto('/br/in/list');
+  const row = keeper.getByRole('row', { name: new RegExp(number) });
+  await row.getByRole('button', { name: `Ask for reversal ${number}` }).click();
+  await keeper.getByLabel('Why is it wrong?').fill('Counted twice');
+  await keeper.getByRole('dialog').getByRole('button', { name: 'Send' }).click();
+  await expect(keeper.getByRole('dialog')).toBeHidden();
+  expect(held(CHAIR, 'PET')).toBe(before + 6); // nothing moves before the answer
+  const asked = async () =>
+    ok(
+      await call<{ results: { id: string; paper_id: string; stage: string }[] }>(
+        keeper,
+        'get',
+        '/reversals/',
+      ),
+    ).results.find((r) => r.paper_id === made.id)!;
+  const request = await asked();
+  await answer(officer, request.id, 'RETURN');
+
+  await keeper.goto('/br/returns?tab=reversal');
+  const again = keeper.getByRole('row', { name: new RegExp(number) });
+  await expect(again).toContainText('Answer: ok');
+  await again.getByRole('textbox').fill('Counted twice, see the challan');
+  await again.getByRole('button', { name: 'Send again' }).click();
+  await expect(again.getByRole('button', { name: 'Send again' })).toBeHidden();
+  await answer(officer, request.id);
+  expect(held(CHAIR, 'PET')).toBe(before);
+  expect((await asked()).stage).toBe('DONE');
+  await keeper.goto('/br/in/list');
+  await expect(keeper.getByRole('row', { name: new RegExp(number) })).toContainText('Reversed by');
+  await shot(keeper, 'rows-reversed');
+});
+
+test('TC-LIMIT-5, 6: a request above the limit goes to the AEN too; cut to the limit it does not', async ({
+  browser,
+}) => {
+  const asker = await as(browser, '01730000228', '/m', { width: 360, height: 740 });
+  const incharge = await people.incharge(browser);
+  const officer = await people.aen(browser);
+  const admin = await as(browser, 'br.admin', '/br/dashboard');
+  const limit = ok(
+    await call<{ id: string }>(admin, 'post', '/store-settings/limits/', {
+      office: RB,
+      employee: f.man,
+      item: f.items[PAD],
+      per_issue: '5',
+    }),
+  );
+  const ask = async (qty: string) =>
+    ok(
+      await call<Doc>(asker, 'post', '/requisitions/', {
+        office: RB,
+        via: 'APP',
+        collector: f.man,
+        gang: f.gang,
+        work: work(),
+        lines: [{ item: f.items[PAD], qty }],
+        send: true,
+        client_key: `limit-${qty}-${Date.now()}`,
+      }),
+    );
+  const state = async (id: string) =>
+    (await call<Doc>(incharge, 'get', `/requisitions/${id}/`)).body.state;
+  try {
+    // the phone says it while the request is written
+    await asker.goto('/m/new');
+    await asker.getByRole('searchbox').fill(PAD);
+    // by its name: the first button may still be of the list before the search
+    await asker.getByRole('button', { name: `Add ${PAD}` }).click();
+    await expect(asker.getByTestId('limit').first()).toContainText('Own limit: 5 per issue');
+    await shot(asker, 'limit-phone');
+
+    const above = await ask('8');
+    await incharge.goto(`/br/requisitions?id=${above.id}`);
+    await expect(incharge.getByTestId('limit')).toContainText('Own limit: 5 per issue');
+    await expect(incharge.getByText('Above the limit: the AEN/SAEN decides too.')).toBeVisible();
+    await shot(incharge, 'limit-requisition');
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(incharge.getByText('The SSAE agreed').first()).toBeVisible();
+    expect(await state(above.id)).toBe('PENDING_APPROVAL');
+    await answer(officer, above.id);
+    expect(await state(above.id)).toBe('APPROVED');
+
+    const cut = await ask('9');
+    await incharge.goto(`/br/requisitions?id=${cut.id}`);
+    await incharge.getByRole('button', { name: /^Cut to 5/ }).click();
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect.poll(() => state(cut.id)).toBe('APPROVED'); // nobody else is asked
+  } finally {
+    await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
+  }
+});
+
+/** Turns a setting for the whole organization; `null` gives back what the system ships with. */
+const rule = (key: string, value: string | boolean | null) =>
+  inBackend(`
+from apps.br_org import services as org_services
+from core.accounts.models import User
+from core.settings_registry import registry, services
+org = org_services.br_organization()
+boss = User.objects.filter(is_super_admin=True, is_active=True).order_by("created_at").first()
+value = ${value === null ? 'None' : typeof value === 'boolean' ? (value ? 'True' : 'False') : `"${value}"`}
+services.set_value(boss, "${key}", registry.definition("${key}").default if value is None else value, organization=org)`);
+
+test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready, the code, the challan', async ({
+  browser,
+}) => {
+  const mate = await as(browser, '01730000228', '/m/new', { width: 360, height: 740 });
+  const incharge = await people.incharge(browser);
+  const keeper = await people.keeper(browser);
+  const officer = await people.aen(browser);
+  const admin = await as(browser, 'br.admin', '/br/dashboard');
+  // the mate may draw 2 of the pads; the chairs have no limit
+  const limit = ok(
+    await call<{ id: string }>(admin, 'post', '/store-settings/limits/', {
+      office: RB,
+      employee: f.man,
+      item: f.items[PAD],
+      per_issue: '2',
+    }),
+  );
+  try {
+    for (const [item, more] of [
+      [PAD, 3],
+      [CHAIR, 0],
+    ] as const) {
+      await mate.getByRole('searchbox').fill(item);
+      await mate.getByRole('button', { name: `Add ${item}` }).click();
+      for (let i = 0; i < more; i += 1)
+        await mate.getByRole('button', { name: `More ${item}` }).click();
+    }
+    await mate.getByRole('button', { name: /Items chosen: 2/ }).click();
+    await mate.getByRole('group', { name: 'What is it for' }).getByRole('button').first().click();
+    await mate.getByRole('button', { name: 'Send request' }).click();
+    await expect(mate.getByText('Waiting for the SSAE')).toBeVisible();
+    const id = new URL(mate.url()).pathname.split('/').at(-1) ?? '';
+
+    // the SSAE approves on the web page: the chairs go on, the pads wait for the AEN
+    await incharge.goto(`/br/requisitions?id=${id}`);
+    await incharge.getByRole('button', { name: 'Approve', exact: true }).click();
+    const other = incharge.getByRole('button', { name: /· Approved$/ });
+    await expect(other).toBeVisible();
+    const waits = ok(await call<Doc>(incharge, 'get', `/requisitions/${id}/`));
+    expect(waits.state).toBe('PENDING_APPROVAL');
+    const [rest] = waits.split as { id: string; number: string; state: string }[];
+    expect(rest?.state).toBe('APPROVED');
+    await mate.reload();
+    await expect(mate.getByText(/Waiting for the AEN\/SAEN/)).toBeVisible();
+    await mate.getByRole('link', { name: /The other items are in/ }).click();
+    await expect(mate.getByText('The store is preparing the items')).toBeVisible();
+
+    // the keeper puts them ready; nothing has left the store yet
+    const before = held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH') + held(CHAIR, 'SAR');
+    await keeper.goto(`/br/requisitions?id=${rest!.id}`);
+    await keeper.getByRole('button', { name: 'Items are ready, tell the requester' }).click();
+    await expect(keeper.getByTestId('req-ready')).toBeVisible();
+    await expect(keeper.getByRole('button', { name: 'Not my instruction' })).toHaveCount(0);
+    await mate.reload();
+    await expect(mate.getByText('Collect the items from the store')).toBeVisible();
+    await shot(mate, 'req-ready-phone');
+
+    // "not my instruction" puts them back; then ready again
+    await incharge.goto(`/br/requisitions?id=${rest!.id}`);
+    await incharge.getByRole('button', { name: 'Not my instruction' }).click();
+    await incharge.getByRole('button', { name: 'OK' }).click();
+    await expect(incharge.getByTestId('req-ready')).toHaveCount(0);
+    await keeper.reload();
+    await keeper.getByRole('button', { name: 'Items are ready, tell the requester' }).click();
+    await expect(keeper.getByTestId('req-ready')).toBeVisible();
+
+    const asked = Date.now() - 1000;
+    await keeper.getByRole('button', { name: 'Issue with OTP' }).click();
+    const box = keeper.getByLabel('Code of the SSAE');
+    await box.fill('000000');
+    await keeper.getByRole('button', { name: 'Confirm' }).click();
+    await expect(keeper.getByText('The code is wrong.')).toBeVisible();
+    await box.fill(await codeFor(keeper, 'ssae.rb', asked));
+    await keeper.getByRole('button', { name: 'Confirm' }).click();
+    await expect(keeper.getByTestId('challan-no')).toContainText('CH/');
+    await shot(keeper, 'req-challan');
+    const [paper] = await Promise.all([
+      keeper.waitForEvent('download'),
+      keeper.getByRole('button', { name: /Print/ }).last().click(),
+    ]);
+    expect(paper.suggestedFilename()).toMatch(/\.pdf$/);
+    await keeper.getByRole('button', { name: 'Done' }).click();
+    expect(held(CHAIR, 'PET') + held(CHAIR, 'PET', 'SH') + held(CHAIR, 'SAR')).toBe(before - 1);
+    await mate.reload();
+    await expect(mate.getByText('Issued', { exact: true })).toBeVisible();
+    await shot(mate, 'req-issued-phone');
+    expect(ok(await call<Doc>(keeper, 'get', `/requisitions/${id}/`)).state).toBe(
+      'PENDING_APPROVAL',
+    ); // still waits
+    await answer(officer, id);
+
+    // nobody else reads it: another store's keeper gets nothing
+    const outsider = await as(browser, 'sk.kst', '/br/dashboard');
+    expect((await call(outsider, 'get', `/requisitions/${id}/`)).status).toBe(404);
+  } finally {
+    await call(admin, 'delete', `/store-settings/limits/${limit.id}/`);
+  }
+});
+
+test('TC-REQ-5: with the approval of the SSAE switched off a request goes straight to the store', async ({
+  browser,
+}) => {
+  const mate = await as(browser, '01730000228', '/m', { width: 360, height: 740 });
+  const ask = async () =>
+    ok(
+      await call<Doc>(mate, 'post', '/requisitions/', {
+        office: RB,
+        via: 'APP',
+        gang: f.gang,
+        work: work(),
+        lines: [{ item: f.items[CHAIR], qty: '1' }],
+        send: true,
+        client_key: `switch-${Date.now()}`,
+      }),
+    );
+  expect((await ask()).state).toBe('PENDING_APPROVAL');
+  rule('br.enforce.incharge_req_issue', false);
+  try {
+    const straight = await ask();
+    expect(straight.state).toBe('APPROVED');
+    await mate.goto(`/m/requests/${straight.id}`);
+    await expect(mate.getByText('The store is preparing the items')).toBeVisible();
+    await expect(mate.getByText(/SSAE/)).toHaveCount(0);
+  } finally {
+    rule('br.enforce.incharge_req_issue', null);
+  }
+});
+
+test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'PET');
+  const made = ok(await call<Doc>(keeper, 'post', '/direct-out/', issue([[CHAIR, 'PET', 3]])));
+  ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`));
+  await keeper.goto('/br/out');
+  const open = keeper.getByRole('region', { name: 'Issues in progress' });
+  await expect(open.getByRole('row', { name: /· 3 / }).first()).toBeVisible();
+  await expect(keeper.getByRole('button', { name: 'Not my instruction' })).toHaveCount(0);
+  expect((await call(keeper, 'post', `/direct-out/${made.id}/deny/`)).status).toBe(403);
+
+  const incharge = await people.incharge(browser);
+  await incharge.goto('/br/out');
+  const row = incharge.getByRole('row', { name: /· 3 / }).first();
+  await shot(incharge, 'out-not-mine');
+  await row.getByRole('button', { name: 'Not my instruction' }).click();
+  await incharge.locator('.ant-popconfirm .ant-btn-primary').click();
+  await expect(row).toHaveCount(0);
+  expect((await call<Doc>(keeper, 'get', `/direct-out/${made.id}/`)).body.stage).toBe('CANCELLED');
+  expect(held(CHAIR, 'PET')).toBe(before);
+  const told = facts<number>(`
+from apps.br_comms.models import Delivery
+print("E2E", Delivery.objects.filter(event_code="br.direct_out.denied", recipient__username="sk.rb").count())`);
+  expect(told).toBeGreaterThan(0);
+});
+
+test('TC-OUT-2: the setting says who answers first: never, or always the AEN/SAEN', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const send = async (qty: number) => {
+    const made = ok(await call<Doc>(keeper, 'post', '/direct-out/', issue([[CLIP, 'PET', qty]])));
+    const sent = ok(await call<Doc>(keeper, 'post', `/direct-out/${made.id}/submit/`));
+    await call(keeper, 'post', `/direct-out/${made.id}/cancel/`);
+    return sent.stage;
+  };
+  try {
+    rule('br.approval.direct_out', 'never');
+    expect(await send(700)).toBe('READY');
+    rule('br.approval.direct_out', 'always');
+    expect(await send(2)).toBe('WAITING_TIER');
+    await keeper.goto('/br/out');
+    await expect(keeper.getByText(/approves every direct stock out/)).toHaveCount(0); // nothing chosen yet
+    await pickItem(keeper, CHAIR);
+    await expect(keeper.getByText(/approves every direct stock out/)).toBeVisible();
+    await expect(keeper.getByRole('button', { name: 'Send for approval' })).toBeVisible();
+    await shot(keeper, 'out-always');
+    await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  } finally {
+    rule('br.approval.direct_out', null);
+  }
+  expect(await send(700)).toBe('WAITING_TIER');
+});
+
+test('TC-OUT-3: the code can come later, and the day the material left is kept', async ({
+  browser,
+}) => {
+  freshCodeLimit();
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/out');
+  await keeper.waitForLoadState('networkidle');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  await choose(keeper, 'Gang', /74/);
+  await choose(keeper, 'Person', /Karim/);
+  await pickItem(keeper, CHAIR);
+  await keeper.getByLabel('Quantity').fill('4');
+  await choose(keeper, 'Work type', /./);
+  await keeper.getByLabel(/Description/).fill('Told on the phone yesterday');
+  const day = new Date(Date.now() + 6 * 3600_000 - 24 * 3600_000).toISOString().slice(0, 10); // yesterday in Dhaka
+  await keeper.getByLabel('Day the material left the store').fill(day);
+  const before = Date.now() - 1000;
+  await keeper.locator('button:not(li button, td button)', { hasText: 'Issue with OTP' }).click();
+  await expect(keeper.getByText(/sent to the SSAE of the store/)).toBeVisible();
+  const first = await codeFor(keeper, 'ssae.rb', before);
+  await keeper.getByRole('button', { name: 'Later' }).click();
+  await expect(keeper.getByLabel('Quantity')).toHaveValue('');
+  const row = keeper.getByRole('row', { name: /· 4 / }).first();
+  await expect(row).toContainText('Ready, waiting for the code');
+  freshCodeLimit(); // the minute between two codes
+  const asked = Date.now() - 1000;
+  await row.getByRole('button', { name: 'Issue with OTP' }).click();
+  let code = first; // the two messages come within a second of each other: wait for the second one
+  await expect
+    .poll(async () => (code = await codeFor(keeper, 'ssae.rb', asked)), { timeout: 20_000 })
+    .not.toBe(first);
+  await keeper.getByLabel('Code of the SSAE').fill(code);
+  await keeper.getByRole('button', { name: 'Confirm' }).click();
+  const challan = await keeper.getByTestId('challan-no').textContent();
+  const kept = facts<string>(`
+import json
+from apps.br_store.models import BrIssueInfo
+print("E2E " + json.dumps(BrIssueInfo.objects.get(challan_no="${challan}").real_date.isoformat()))`);
+  expect(kept).toBe(day);
+  await keeper.getByRole('button', { name: 'Done' }).click();
+});
+
+/** The stock in form, filled for one item with a challan; `day` as YYYY-MM-DD. */
+async function fillReceipt(keeper: Page, item: string, qty: string, day?: string) {
+  await keeper.goto('/br/in');
+  await pickItem(keeper, item);
+  await choose(keeper, 'Category', /Petty/); // the chair may only be held there
+  await keeper.getByLabel('Qty').fill(qty);
+  await keeper.getByLabel(/Unit rate/).fill('25');
+  await keeper.getByLabel('Challan / voucher').setInputFiles(PDF);
+  if (day) await keeper.getByLabel('Received on').fill(day);
+}
+const daysAgo = (days: number) =>
+  new Date(Date.now() + 6 * 3600_000 - days * 24 * 3600_000).toISOString().slice(0, 10);
+
+test('TC-IN-9 to 11: a late receipt asks why; the SSAE and the AEN read it and approve', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const before = held(CHAIR, 'PET');
+  const why = `Challan came late ${Date.now()}`;
+  await fillReceipt(keeper, CHAIR, '7', daysAgo(5));
+  const send = keeper.getByRole('button', { name: 'Submit', exact: true });
+  await send.click();
+  await expect(keeper.getByText('Say why this is entered late.')).toBeVisible();
+  await keeper.getByLabel('Reason for the late entry').fill(why);
+  await expect(keeper.getByText(/The SSAE checks this, then the AEN/)).toBeVisible();
+  await send.click();
+  await expect(keeper.getByText('Sent for approval')).toBeVisible();
+  await keeper.getByRole('button', { name: 'Done' }).click();
+  for (const officer of [await people.incharge(browser), await people.aen(browser)]) {
+    expect(held(CHAIR, 'PET')).toBe(before); // it waits, so it is not stock
+    await officer.goto('/br/approvals');
+    const row = officer.getByRole('row', { name: /Direct/ }).first();
+    await row.getByRole('button', { name: 'View' }).click();
+    const drawer = officer.locator('.ant-drawer').last();
+    await expect(drawer.getByText(why)).toBeVisible();
+    await drawer.getByRole('button', { name: 'Approve' }).click();
+    await expect(officer.getByText('Answered.').first()).toBeVisible();
+  }
+  await expect.poll(() => held(CHAIR, 'PET')).toBe(before + 7);
+  const days = facts<string[]>(`
+import json
+from apps.br_store.models import BrReceiptInfo
+t = BrReceiptInfo.objects.get(late_reason="${why}").document.transaction
+print("E2E " + json.dumps([t.real_date.isoformat(), t.counts_on.isoformat()]))`);
+  expect(days[0]).toBe(daysAgo(5));
+  expect([daysAgo(5), daysAgo(0)]).toContain(days[1]); // the second when that month is submitted already
+});
+
+test('TC-IN-12: with the AEN step off for this kind the SSAE is the last one', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const incharge = await people.incharge(browser);
+  const before = held(CHAIR, 'PET');
+  rule('br.approval.direct_in', false);
+  try {
+    await fillReceipt(keeper, CHAIR, '3');
+    await expect(
+      keeper.getByText('The SSAE checks this. After that it counts as stock.'),
+    ).toBeVisible();
+    await keeper.getByRole('button', { name: 'Submit', exact: true }).click();
+    await expect(keeper.getByText('Sent for approval')).toBeVisible();
+    await incharge.goto('/br/approvals');
+    await incharge
+      .getByRole('row', { name: /Direct/ })
+      .first()
+      .getByRole('button', { name: 'Approve' })
+      .click();
+    await expect(incharge.getByText('Answered.').first()).toBeVisible();
+    await expect.poll(() => held(CHAIR, 'PET')).toBe(before + 3);
+  } finally {
+    rule('br.approval.direct_in', null);
+  }
+});
+
+test('TC-IN-13: a late stock out that yesterday could not bear is refused with the day', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  // what the store held at the end of yesterday, and the day a paper of yesterday counts on
+  const [had, counts] = facts<[number, string]>(`
+import json
+from datetime import date
+from apps.br_org.models import Office
+from apps.br_store.services_dates import counting_day
+from apps.inventory.selectors import balances_on, store_ledger
+office, day = Office.objects.get(key="${RB}"), date.fromisoformat("${daysAgo(1)}")
+rows = store_ledger([office.warehouse_id]).filter(item__name_bn="${CHAIR}", pool__code="PET", grade__code="NEW")
+print("E2E " + json.dumps([float(sum(balances_on(rows, day).values())), counting_day(office, day).isoformat()]))`);
+  const more = Math.ceil(had) + 1;
+  const goods = ok(
+    await call<Doc>(keeper, 'post', '/stock-in/', {
+      office: RB,
+      kind: 'DIRECT',
+      header: { received_on: daysAgo(0), from_whom: 'Rows', voucher_no: 'V-13' },
+      lines: [
+        { item: f.items[CHAIR], pool: 'PET', grade: 'NEW', qty: String(more + 10), rate: '25' },
+      ],
+    }),
+  );
+  await attach(keeper, goods.id);
+  ok(await call(keeper, 'post', `/stock-in/${goods.id}/submit/`));
+  await answer(await people.incharge(browser), goods.id);
+  await answer(await people.aen(browser), goods.id);
+
+  await keeper.goto('/br/out');
+  await keeper.waitForLoadState('networkidle');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
+  await choose(keeper, 'Gang', /74/);
+  await choose(keeper, 'Person', /Karim/);
+  await pickItem(keeper, CHAIR);
+  await keeper.getByLabel('Quantity').fill(String(more)); // today it is there, yesterday it was not
+  await choose(keeper, 'Work type', /./);
+  await keeper.getByLabel(/Description/).fill('More than there was');
+  await keeper.getByLabel('Day the material left the store').fill(daysAgo(1));
+  await keeper
+    .locator('button:not(li button, td button)', { hasText: /Issue with OTP|Send for approval/ })
+    .click();
+  const refused = keeper.getByText(/this cannot have left it by then/);
+  // on the first of a month yesterday may lie in a submitted month: then it counts today and nothing is wrong
+  if (counts === daysAgo(1)) await expect(refused.first()).toBeVisible();
+  else await expect(refused).toHaveCount(0);
+  await keeper.goto('/br/out');
+  await keeper.getByRole('button', { name: 'Clear the form' }).click();
 });

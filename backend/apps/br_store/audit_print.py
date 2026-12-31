@@ -3,10 +3,13 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from core.common.fonts import font_faces
+from core.common.lengths import format_ft_in
 
 from .models import AuditLine, AuditSheet
 
@@ -24,14 +27,19 @@ def bn(value: object) -> str:
     return str(value).translate(_DIGITS)
 
 
+def _qty(line: AuditLine, value: Decimal) -> str:
+    """Rails in feet and inches, everything else as a number, in Bangla digits."""
+    return bn(format_ft_in(value) if line.item.base_uom.display_format == "ft-in" else f"{value.normalize():f}")
+
+
 def _counted(line: AuditLine) -> tuple[str, str, str]:
     """The three cells to fill by hand on a fresh sheet; filled in once the count is entered (4.7)."""
     if line.counted_qty is None:
         return "", "", ""
     gap = line.counted_qty - line.system_qty
     return (
-        bn(f"{line.counted_qty.normalize():f}"),
-        bn(f"{gap.normalize():f}") if gap else bn("0"),
+        _qty(line, line.counted_qty),
+        _qty(line, gap) if gap else bn("0"),
         line.reason_bn,
     )
 
@@ -49,7 +57,7 @@ def html(sheet: AuditSheet) -> str:
                 x.item.base_uom.code,
                 x.pool.name_bn,
                 x.grade.name_bn,
-                bn(f"{x.system_qty.normalize():f}"),
+                _qty(x, x.system_qty),
                 *_counted(x),
             )
             for n, x in enumerate(lines, start=1)

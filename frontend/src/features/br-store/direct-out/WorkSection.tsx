@@ -2,6 +2,7 @@ import { Input, Select, Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { Lookup } from '@/api/brDirectOut';
 import { BR_STORE_NS } from '../i18n';
+import { RealDate } from '../RealDate';
 import { SIDES } from './state';
 import type { FormState } from './state';
 
@@ -81,6 +82,18 @@ export function WorkSection({ form, lookup, onChange }: Props) {
             onChange={(e) => onChange({ kmTo: e.target.value })}
           />
         </label>
+        <RealDate
+          label={t('out.work.realDate')}
+          value={form.realDate}
+          reason={form.lateReason}
+          lateDays={lookup.late_reason_days}
+          onChange={({ day, reason }) =>
+            onChange({
+              ...(day === undefined ? {} : { realDate: day }),
+              ...(reason === undefined ? {} : { lateReason: reason }),
+            })
+          }
+        />
       </div>
       <label className="br-out-field">
         <span>{t('out.work.description')}</span>

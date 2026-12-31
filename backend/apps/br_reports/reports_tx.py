@@ -6,15 +6,17 @@ BR records through the offices the caller reaches with `br.reports.view`. Nothin
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Q, Sum
+from django.db.models import Q
 
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo, RecoveryLink
-from apps.br_transfer.models import TransferOrderInfo
+from apps.br_store.models import AuditLine, BrDamage, BrIssueInfo, BrReqInfo
+from apps.br_store.services_in import recovery_state
+from apps.br_transfer.models import TransferOrderLine
+from apps.inventory import selectors as inventory
 from core.accounts.models import User
 from core.organizations.models import Organization
 
@@ -277,15 +279,8 @@ SUMMARY = (
 def ledger_summary(user: User, organization: Organization, params: Params) -> Table:
     first, last = ledger.period(params)
     offices = ledger.stores(user, organization, params)
-    keys = ("warehouse_id", "item_id", "pool_id", "grade_id")
     before: dict[tuple[Any, ...], Decimal] = defaultdict(lambda: ZERO)
-    for r in (
-        ledger.ledger(offices, params)
-        .filter(posted_at__lt=ledger.day_start(first))
-        .values(*keys)
-        .annotate(q=Sum("qty_delta"))
-    ):
-        before[tuple(r[k] for k in keys)] += r["q"]
+    before.update(inventory.balances_on(ledger.ledger(offices, params), first - timedelta(days=1)))
     rows: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     by_cat = {c: name for name, _bn, _en, cats in SUMMARY for c in cats}
     for ln in ledger.lines(user, organization, params):
@@ -439,50 +434,51 @@ def return_recovered(user: User, organization: Organization, params: Params) -> 
         BrIssueInfo.objects.filter(
             organization=organization, office_id__in=list(offices), expects_recovery=True, stage="POSTED"
         )
-        .select_related("employee", "gang")
+        .select_related("employee", "gang", "document")
         .order_by("office__key", "challan_no")
     )
     issues = _within(issues, "created_at", params)
-    got = dict(RecoveryLink.objects.filter(issue__in=issues).values_list("issue_id").annotate(q=Sum("qty")))
     rows = []
     for i in issues:
-        back = got.get(i.pk, ZERO)
-        expected = i.expected_recovery_qty or ZERO
+        state = recovery_state(i) or {}
+        expected = state["issued"] if state["expected"] is None else state["expected"]  # as the page of returns
         who = i.employee.name_bn if i.employee else (f"গ্যাং {i.gang.number}" if i.gang else "")
-        rows.append({"office_name_bn": offices[i.office_id].name_bn, "challan": i.challan_no, "party": who, "work": i.work_desc_bn, "expected": expected, "back": back, "open": max(expected - back, ZERO), "closed": "হ্যাঁ" if i.recovery_closed_at else "না", "ft_in": False})  # fmt: skip
+        rows.append({"office_name_bn": offices[i.office_id].name_bn, "challan": i.challan_no, "party": who, "work": i.work_desc_bn, "expected": expected, "unused": state["unused"], "sh": state["sh"], "us": state["us"], "open": state["open"], "closed": "হ্যাঁ" if i.recovery_closed_at else "না", "ft_in": False})  # fmt: skip
     cols = [
         OFFICE,
         C("challan", "চালান", "Challan"),
         C("party", "গ্রহীতা", "Receiver"),
         C("work", "কোন কাজে", "Work"),
         C("expected", "প্রত্যাশিত", "Expected", "qty"),
-        C("back", "ফেরত", "Recovered", "qty"),
+        C("unused", "অব্যবহৃত ফেরত", "Unused", "qty"),
+        C("sh", "এস/এইচ", "S/H", "qty"),
+        C("us", "ইউ/এস", "U/S", "qty"),
         C("open", "বাকি", "Still out", "qty"),
         C("closed", "বন্ধ", "Closed"),
     ]
-    return _table("ফেরত ও উদ্ধার", "Return and recovered", cols, rows, ("expected", "back", "open"), "")
+    return _table("ফেরত ও উদ্ধার", "Return and recovered", cols, rows, ("expected", "unused", "sh", "us", "open"), "")
 
 
 def transfer_report(user: User, organization: Organization, params: Params) -> Table:
     reach = {o.pk: o for o in ledger.stores(user, organization, Params())}
     orders = (
-        TransferOrderInfo.objects.filter(organization=organization)
-        .filter(Q(source_id__in=list(reach)) | Q(destination_id__in=list(reach)))
-        .select_related("source", "destination", "item", "pool", "grade")
-        .order_by("-created_at")
+        TransferOrderLine.objects.filter(organization=organization)
+        .filter(Q(order__source_id__in=list(reach)) | Q(order__destination_id__in=list(reach)))
+        .select_related("order__source", "order__destination", "item", "pool", "grade")
+        .order_by("-order__created_at", "line_no")
     )
     if params.offices:
-        orders = orders.filter(Q(source__key__in=params.offices) | Q(destination__key__in=params.offices))
-    orders = _within(orders, "created_at", params)
+        orders = orders.filter(Q(order__source__key__in=params.offices) | Q(order__destination__key__in=params.offices))
+    orders = _within(orders, "order__created_at", params)
     if params.stage:
-        orders = orders.filter(stage=params.stage)
+        orders = orders.filter(order__stage=params.stage)
     if params.pool:
         orders = orders.filter(pool__code=params.pool.upper())
     if params.grade:
         orders = orders.filter(grade__code=params.grade.upper())
     if params.q.strip():
         orders = orders.filter(Q(item__code__icontains=params.q.strip()) | Q(item__name_bn__icontains=params.q.strip()))
-    rows = [{"day": o.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.challan_no, "source": o.source.name_bn, "destination": o.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.shortage_qty, "stage": labels.bn(o.stage, o.get_stage_display()), "ft_in": False} for o in orders]  # fmt: skip
+    rows = [{"day": o.order.created_at.astimezone(ledger.DHAKA).date().isoformat(), "challan": o.order.challan_no, "source": o.order.source.name_bn, "destination": o.order.destination.name_bn, "item_code": o.item.code, "item_name": o.item.name_bn or o.item.name_en, "pool": o.pool.code, "grade": o.grade.code, "qty": o.qty, "received": o.qty_received, "shortage": o.qty_short, "damaged": o.qty_damaged, "stage": labels.bn(o.order.stage, o.order.get_stage_display()), "ft_in": False} for o in orders]  # fmt: skip
     cols = [
         C("day", "তারিখ", "Date", "date"),
         C("challan", "চালান", "Challan"),
@@ -492,6 +488,7 @@ def transfer_report(user: User, organization: Organization, params: Params) -> T
         C("qty", "আদেশ", "Ordered", "qty"),
         C("received", "গৃহীত", "Received", "qty"),
         C("shortage", "ঘাটতি", "Shortage", "qty"),
+        C("damaged", "ক্ষতিগ্রস্ত", "Damaged", "qty"),
         C("stage", "অবস্থা", "State"),
     ]
     return _table("স্থানান্তর", "Transfer", cols, rows, (), _note(params) if (params.day_from or params.day_to) else "")

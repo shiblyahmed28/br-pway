@@ -4,6 +4,7 @@ import { useWaiting, type InboxRow } from '@/api/brStock';
 import { PoolChip } from '@/features/br-items/PoolChip';
 import { PaperList } from '@/features/br-common/PaperList';
 import { formatQty } from '@/i18n/decimal';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from './i18n';
 
 interface Props {
@@ -30,7 +31,11 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
       open
       size="large"
       onClose={onClose}
-      title={d ? `${bn ? d.type_name_bn : d.type_name_en} ${d.number}` : t('approvals.view')}
+      title={
+        d
+          ? `${bn ? d.type_name_bn : d.type_name_en} ${localizeDigits(d.number, i18n.language)}`
+          : t('approvals.view')
+      }
     >
       {doc.isPending && <Spin />}
       {doc.isError && <Alert type="info" showIcon title={t('approvals.gone')} />}
@@ -40,9 +45,9 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
             <dt>{t('approvals.col.office')}</dt>
             <dd>{bn ? d.office_name_bn : d.office_name_en}</dd>
             <dt>{t('approvals.fact.asked_by')}</dt>
-            <dd>{d.requester}</dd>
-            {d.facts.map((f) => (
-              <div key={f.key} style={{ display: 'contents' }}>
+            <dd>{bn ? d.requester_bn : d.requester_en}</dd>
+            {d.facts.map((f, i) => (
+              <div key={`${f.key}-${i}`} style={{ display: 'contents' }}>
                 <dt>{t(`approvals.fact.${f.key}`)}</dt>
                 <dd>{bn ? f.value_bn : f.value_en}</dd>
               </div>

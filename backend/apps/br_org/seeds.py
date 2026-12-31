@@ -103,13 +103,17 @@ def _record_roles(ctx: SeedContext, profiles: Iterable[BrRoleProfile]) -> None:
 _VIEW = ("br.org.view", "br.stock.view", "br.reports.view", "br.pr.view")
 _MONITOR = (*_VIEW, "br.reports.schedule", "br.transfer.view")  # read-only transfer list for the monitoring posts
 _STORE_WORK = (
+    "br.reversal.ask",
     "br.store.issue", "br.store.receive", "br.store.damage", "br.store.pool_move", "br.audit.run", "br.opening.enter",
     "br.items.view",
-    "br.pr.create", "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
+    "br.transfer.request", "br.transfer.dispatch", "br.transfer.receive",
     "files.attachment.view", "files.attachment.upload",
     "workflow.requisition.create", "workflow.requisition.issue", "br.req.raise_for",
 )  # fmt: skip
-_REQ_APPROVE = ("workflow.requisition.approve", "br.damage.approve", "br.audit.approve")
+_REQ_APPROVE = (
+    "workflow.requisition.approve", "br.damage.approve", "br.audit.approve", "br.stock_in.approve",
+    "br.pool_move.approve", "br.reversal.approve",
+)  # fmt: skip
 # Core's own transfer permissions are not given to anyone in BR: BR posts those steps as the system actor (D-BR-037).
 _TRANSFER_ORDER = ("br.transfer.order", "br.transfer.inspect_approve")
 # who approves opens the papers of what they approve, within their own offices
@@ -134,11 +138,11 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed("ADG-INFRA", "HQ", "ADG (Infrastructure)", "অতিরিক্ত মহাপরিচালক (অবকাঠামো)", "HQ", _MONITOR),
     RoleTemplateSeed(
         "CE", "ZONE", "Chief Engineer", "প্রধান প্রকৌশলী", "HQ",
-        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
+        (*_MONITOR, "br.transfer.order", "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "ACE", "ZONE", "Additional Chief Engineer", "অতিরিক্ত প্রধান প্রকৌশলী", "HQ",
-        (*_MONITOR, "br.pr.approve", "br.issue.approve", "br.acting.manage"),
+        (*_MONITOR, "br.transfer.order", "br.pr.approve", "br.issue.approve", "br.acting.manage"),
     ),
     RoleTemplateSeed(
         "DEN", "DIV", "Divisional Engineer", "বিভাগীয় প্রকৌশলী", "DEN",
@@ -160,6 +164,7 @@ ROLE_TEMPLATES = (
     RoleTemplateSeed(
         "SSAE", "SSAEWAY", "Store In-Charge", "স্টোর ইনচার্জ", "INCHARGE",
         (*_VIEW, *_STORE_WORK, *_REQ_APPROVE, "br.store.approve", "br.opening.approve", "br.return.submit",
+         "br.pr.create",  # the In-Charge writes it, not the keeper (docs/WORKFLOW.md)
          "br.return.check",  # only in a store without a keeper (`br_reports/services.py`)
          "br.transfer.inspect"),
         role_type="END_USER", scope="SELF",
@@ -196,6 +201,7 @@ LATER_CODES = (
     ("br.items.view", ("SK", "SSAE")),
     ("br.acting.manage", ("DEN", "AEN", "SAEN", "CE", "ACE")),
     ("br.return.check", ("SSAE",)),
+    ("br.transfer.order", ("CE", "ACE")),
 )
 
 

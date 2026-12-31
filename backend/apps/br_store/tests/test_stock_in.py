@@ -22,6 +22,7 @@ from apps.br_store.tests.test_direct_out import URL as OUT
 from apps.inventory.models import InventoryBalance
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
+from core.common.exceptions import ValidationFailed
 from core.files import services as file_services
 from core.organizations.tests.fixtures import client_for
 
@@ -34,9 +35,6 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 @pytest.fixture
 def w(org):
     world = World(org, build_store(org))
-    world.incharge_off()  # the keeper posts alone unless a test turns the In-Charge step on
-    services_in_off = None
-    assert services_in_off is None
     from apps.br_store import services
 
     for txn in ("direct_in", "in_against_pr", "in_project", "in_contract", "in_section_rehab", "in_recovered"):
@@ -47,19 +45,32 @@ def w(org):
 def body(w, kind="DIRECT", qty="10", rate="25", pool="IMP", grade="NEW", header=None, extra=()):
     return {
         "office": CML, "kind": kind,
-        "header": {"received_on": "2026-12-17", "from_whom": "Supplier", "voucher_no": "V-1", **(header or {})},
+        "header": {
+            "received_on": "2026-12-17", "late_reason": "Papers came later", "from_whom": "Supplier",
+            "voucher_no": "V-1", **(header or {}),
+        },
         "lines": [{"item": str(w.store.item.pk), "pool": pool, "grade": grade, "qty": qty, "rate": rate}, *extra],
     }  # fmt: skip
 
 
-def make(w, **kw):
+def make(w, *, paper=True, **kw):
     res = send(w.sk, "post", IN, body(w, **kw))
     assert res.status_code == 201, res.json()
+    if paper:
+        papers(w, res.json()["id"])
     return res.json()
 
 
 def go(w, pk, step):
     return send(w.sk, "post", f"{IN}{pk}/{step}/")
+
+
+def post(w, pk):
+    """Sent by the keeper and approved by the AEN: every stock in has that step (docs/WORKFLOW.md)."""
+    sent = go(w, pk, "submit")
+    assert sent.status_code == 200 and sent.json()["stage"] == "WAITING_INCHARGE", sent.json()
+    w.approve(pk, w.aen)
+    return send(w.sk, "get", f"{IN}{pk}/").json()
 
 
 def papers(w, pk):
@@ -90,10 +101,10 @@ def test_the_stock_in_screen_lists_the_stores_the_caller_may_receive_into(org, w
 def test_a_direct_receipt_posts_with_its_value(org, w):
     doc = make(w)
     assert doc["stage"] == "DRAFT" and float(doc["total"]) == 250 and on_hand(w) == 0
-    done = go(w, doc["id"], "submit").json()
+    done = post(w, doc["id"])
     assert done["stage"] == "POSTED" and done["number"]
     assert on_hand(w) == D(10)
-    assert [t["action"] for t in done["timeline"]] == ["created", "submitted", "posted"]
+    assert [t["action"] for t in done["timeline"]] == ["created", "submitted", "approved", "posted"]
 
 
 @pytest.mark.setting("br.stock_in.rate_required")
@@ -134,11 +145,11 @@ def test_against_pr_needs_the_number_and_the_papers_and_calls_the_hook(org, w):
     hooks.register_receipt_hook(lambda info, lines: seen.append((info.pr_ref, lines)))
     try:
         assert send(w.sk, "post", IN, body(w, kind="AGAINST_PR")).status_code == 400
-        doc = make(w, kind="AGAINST_PR", header={"pr_ref": "PR/2026/0004"})
+        doc = make(w, paper=False, kind="AGAINST_PR", header={"pr_ref": "PR/2026/0004"})
         refused = go(w, doc["id"], "submit")
         assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "papers_required"
         papers(w, doc["id"])
-        assert go(w, doc["id"], "submit").json()["stage"] == "POSTED"
+        assert post(w, doc["id"])["stage"] == "POSTED"
         assert seen[0][0] == "PR/2026/0004" and seen[0][1][0]["qty"] == D(10)
     finally:
         hooks._receipt_hooks[:] = saved[0]
@@ -154,11 +165,11 @@ def test_a_sourced_receipt_goes_to_sar_with_its_source_batch(org, w, kind):
         == "pool_must_be_sar"
     )
     assert send(w.sk, "post", IN, body(w, kind=kind, pool="SAR", header={})).status_code == 400  # no source
-    doc = make(w, kind=kind, pool="SAR", header=src)  # the pool also defaults to SAR when left out
+    doc = make(w, paper=False, kind=kind, pool="SAR", header=src)  # the pool also defaults to SAR when left out
     assert doc["source"]["title_bn"] == "ডুয়েল গেজ প্রকল্প" and doc["lines"][0]["pool"] == "SAR"
     assert go(w, doc["id"], "submit").status_code == 400  # papers
     papers(w, doc["id"])
-    assert go(w, doc["id"], "submit").json()["stage"] == "POSTED" and on_hand(w, "SAR") == D(10)
+    assert post(w, doc["id"])["stage"] == "POSTED" and on_hand(w, "SAR") == D(10)
     batch = SourceBatch.objects.get(title_bn="ডুয়েল গেজ প্রকল্প")
     again = make(w, kind=kind, pool="SAR", header={"source": {"id": str(batch.pk)}})
     assert again["source"]["id"] == str(batch.pk) and SourceBatch.objects.count() == 1
@@ -198,7 +209,7 @@ def test_recovering_285_against_the_demo_issue_clears_the_badge(org, w):
     assert [i["id"] for i in lookup["issues"]] == [issue]
     doc = recovered(w, issue, 285)
     assert doc["issue"]["id"] == issue
-    assert go(w, doc["id"], "submit").json()["stage"] == "POSTED"
+    assert post(w, doc["id"])["stage"] == "POSTED"
     state = badge(w, issue)
     assert float(state["received"]) == 285 and state["due"] is False and state["closed"] is True
     assert RecoveryLink.objects.get().qty == D(285)
@@ -219,9 +230,9 @@ def test_the_incharge_sees_the_challan_and_the_value_of_a_recovered_receipt(org,
 
 def test_a_part_recovery_leaves_the_badge_until_the_total_is_reached(org, w):
     issue = _issue_expecting(w)
-    go(w, recovered(w, issue, 100)["id"], "submit")
+    post(w, recovered(w, issue, 100)["id"])
     assert badge(w, issue)["due"] is True
-    go(w, recovered(w, issue, 185, grade="SH")["id"], "submit")
+    post(w, recovered(w, issue, 185, grade="SH")["id"])
     assert badge(w, issue)["due"] is False
 
 
@@ -244,6 +255,7 @@ def test_the_incharge_can_close_the_badge_and_only_once(org, w):
     issue = _issue_expecting(w)
     boss = client_for(w.incharge, org)
     assert send(w.sk, "post", f"{OUT}{issue}/close-recovery/", {"reason": "lost"}).status_code == 403
+    assert send(boss, "post", f"{OUT}{issue}/close-recovery/", {"reason": " "}).status_code == 400  # say why
     done = send(boss, "post", f"{OUT}{issue}/close-recovery/", {"reason": "lost"})
     assert done.status_code == 200 and done.json()["recovery"]["due"] is False
     assert send(boss, "post", f"{OUT}{issue}/close-recovery/", {}).status_code == 409
@@ -257,6 +269,26 @@ def test_an_issue_that_expects_nothing_cannot_be_closed(org, w):
     assert send(boss, "post", f"{OUT}{made}/close-recovery/", {}).status_code == 409
 
 
+def test_the_open_quantity_is_what_neither_came_back_unused_nor_as_old_material(org, w):
+    """13.7: 350 given, 285 old pieces expected. 50 came back unused, 100 as S/H, 35 as U/S."""
+    issue = _issue_expecting(w)
+    back = send(w.sk, "post", f"{OUT}{issue}/return/", {"item": str(w.store.item.pk), "qty": "50"}).json()
+    assert float(badge(w, issue)["unused"]) == 0  # the In-Charge has not agreed yet
+    w.approve(back["id"], w.incharge)
+    post(w, recovered(w, issue, 100, grade="SH")["id"])
+    post(w, recovered(w, issue, 35)["id"])
+    row = send(w.sk, "get", IN + f"lookup/?office={CML}").json()["issues"][0]
+    assert [float(row[k]) for k in ("issued", "expected", "unused", "sh", "us", "open")] == [350, 285, 50, 100, 35, 100]
+    assert row["lines"][0]["item_code"] == w.store.item.code
+
+
+def test_without_a_number_as_much_old_as_new_is_expected(org, w):
+    issue = _issue_expecting(w, expected="")
+    assert badge(w, issue)["expected"] is None and float(badge(w, issue)["open"]) == 350
+    post(w, recovered(w, issue, 350)["id"])
+    assert badge(w, issue)["closed"] is True
+
+
 # ---------------------------------------------------------------- the reminder
 def test_the_reminder_goes_once_after_the_set_days_and_not_for_closed_ones(org, w):
     issue = _issue_expecting(w)
@@ -267,7 +299,7 @@ def test_the_reminder_goes_once_after_the_set_days_and_not_for_closed_ones(org, 
     assert services_in.remind_recovery(later) == 0  # once
     other = _issue_expecting(w, expected="10")
     BrIssueInfo.objects.filter(document_id=other).update(recovery_reminded_at=None)
-    go(w, recovered(w, other, 10)["id"], "submit")  # fully recovered: nothing to remind
+    post(w, recovered(w, other, 10)["id"])  # fully recovered: nothing to remind
     assert services_in.remind_recovery(later) == 0
     assert issue
 
@@ -294,6 +326,8 @@ def test_with_the_incharge_step_on_the_receipt_waits_and_posts_on_approval(org, 
         "1 line" in row["detail_en"] and "১ লাইন" in row["detail_bn"] and "৳" in row["detail_en"]
     )  # the approver sees what is being received, not a bare title
     engine.act(w.incharge, org, instance.pk, "APPROVE")
+    assert on_hand(w) == 0  # checked by the In-Charge; it is stock when the AEN/SAEN says yes
+    w.approve(doc["id"], w.aen)
     done = send(w.sk, "get", f"{IN}{doc['id']}/").json()
     assert done["stage"] == "POSTED" and on_hand(w) == D(10)
     told = Delivery.objects.get(event_code="br.stock_in.approved", channel="IN_APP")  # the page promises it
@@ -344,13 +378,32 @@ def test_a_rejection_or_send_back_leaves_no_stock(org, w):
     assert go(w, second["id"], "submit").json()["stage"] == "WAITING_INCHARGE"
 
 
-def test_the_incharge_posting_their_own_receipt_needs_no_approval(org, w):
+def test_the_incharges_own_receipt_goes_to_the_aen(org, w):
+    """CO-203: their own step is skipped, the next one never."""
     from apps.br_store import services
 
     services.save_override(w.admin, org, w.store.office, "direct_in", incharge=True, inspection=None)
-    both = client_for(holder(org, "SSAE-CML", "SK-CML"), org)
-    made = send(both, "post", IN, body(w)).json()
-    assert send(both, "post", f"{IN}{made['id']}/submit/").json()["stage"] == "POSTED"
+    ssae = client_for(w.incharge, org)
+    made = send(ssae, "post", IN, body(w)).json()
+    papers(w, made["id"])
+    assert send(ssae, "post", f"{IN}{made['id']}/submit/").json()["stage"] == "WAITING_INCHARGE"
+    instance = ApprovalInstance.objects.get(document_id=made["id"])
+    assert [x["resolver"] for x in instance.steps] == ["sub_division"] and w.incharge.pk not in instance.waiting_on
+    assert on_hand(w) == 0
+    w.approve(made["id"], w.aen)
+    assert on_hand(w) == D(10)
+
+
+def test_who_changed_a_draft_cannot_answer_it(org, w):
+    """The keeper wrote it and the In-Charge changed it: the In-Charge is one of its writers now."""
+    from apps.br_store import services
+
+    services.save_override(w.admin, org, w.store.office, "direct_in", incharge=True, inspection=None)
+    doc = make(w)
+    changed = send(client_for(w.incharge, org), "patch", f"{IN}{doc['id']}/", {"header": {"from_whom": "Other"}})
+    assert changed.status_code == 200, changed.json()
+    go(w, doc["id"], "submit")
+    assert w.incharge.pk not in ApprovalInstance.objects.get(document_id=doc["id"]).waiting_on
 
 
 # ---------------------------------------------------------------- scope and lists
@@ -368,11 +421,12 @@ def test_another_store_cannot_see_or_touch_a_receipt(org, w):
 
 def test_the_list_filters_by_stage_and_the_lookup_has_the_flags(org, w):
     a, b = make(w), make(w)
-    go(w, a["id"], "submit")
+    post(w, a["id"])
     assert [r["id"] for r in send(w.sk, "get", IN + "?stage=POSTED").json()["results"]] == [a["id"]]
     assert {r["id"] for r in send(w.sk, "get", IN).json()["results"]} == {a["id"], b["id"]}
     look = send(w.sk, "get", IN + f"lookup/?office={CML}").json()
-    assert look["rate_required"] is True and look["needs_incharge"] is False
+    assert look["rate_kinds"] == ["AGAINST_PR", "CONTRACT", "DIRECT"] and "RECOVERED" not in look["paper_kinds"]
+    assert look["approvers"]["DIRECT"] == ["subdiv"] and look["late_reason_days"] == 3
 
 
 def test_a_person_without_the_receive_permission_is_refused(org, w):
@@ -404,23 +458,6 @@ def test_an_issue_that_expects_no_recovery_cannot_be_recovered_against(org, w):
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "no_recovery_expected"
 
 
-def test_a_draft_saved_before_the_lock_cannot_post_into_the_locked_month(org, w):
-    from datetime import timedelta
-
-    from django.utils import timezone
-
-    from apps.br_reports.models import MonthlyReturn, ReturnStatus
-
-    doc = make(w, header={"received_on": "2026-11-30"})  # a draft: the month is still open
-    MonthlyReturn.objects.create(
-        organization=org, office=w.store.office, year=2026, month=11, status=ReturnStatus.LOCKED,
-        due_on=timezone.localdate() + timedelta(days=5), drafted_at=timezone.now(), locked_at=timezone.now(),
-    )  # fmt: skip
-    res = go(w, doc["id"], "submit")
-    assert res.status_code == 400 and "month_locked" in str(res.json())
-    assert on_hand(w) == 0
-
-
 def test_each_receipt_kind_has_its_own_incharge_switch(org, w):
     from apps.br_store import policy, services
     from apps.br_store.services_in import txn_of
@@ -438,13 +475,12 @@ def test_only_a_live_store_moves_stock(org, w):
     from apps.br_org import golive
     from apps.br_org.models import OfficeStatus
     from apps.inventory.models import TransactionType
-    from core.common.exceptions import ValidationFailed
 
     office = w.store.office
     kinds = TransactionType.values  # every kind there is, also one that is added later
 
     def moves(kind: str) -> bool:
-        txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind)
+        txn = SimpleNamespace(warehouse_id=office.warehouse_id, txn_type=kind, source_doc_type="br_store.document")
         try:
             golive.on_posted(txn, None, None)
         except ValidationFailed:
@@ -478,7 +514,7 @@ def test_a_priced_receipt_moves_the_dashboard_value_the_pool_split_and_the_trend
         return D(str(next(k for k in data["kpis"] if k["key"] == "stock_value")["value"]))
 
     before = value()
-    go(w, make(w, qty="10", rate="25")["id"], "submit")  # 10 at 25 = 250, grade New (factor 1)
+    post(w, make(w, qty="10", rate="25")["id"])  # 10 at 25 = 250, grade New (factor 1)
     after = value()
     assert after - before == D("250")
     dash_services.snapshot_office(w.store.office, timezone.localdate())
@@ -490,7 +526,7 @@ def test_a_posted_receipt_prints_as_a_bangla_pdf_and_a_draft_or_outsider_gets_no
     doc = make(w)
     url = f"/api/v1/documents/stock_in/{doc['id']}/print/receipt/"
     assert w.sk.get(url).status_code == 404  # still a draft: nothing is printed
-    assert go(w, doc["id"], "submit").json()["stage"] == "POSTED"
+    assert post(w, doc["id"])["stage"] == "POSTED"
     res = w.sk.get(url)
     assert res.status_code == 200 and res["Content-Type"] == "application/pdf"
     assert b"".join(res.streaming_content).startswith(b"%PDF")
@@ -505,7 +541,6 @@ def test_the_incharge_reads_the_source_and_the_papers_of_a_waiting_receipt(org, 
     services.save_override(w.admin, org, w.store.office, "in_project", incharge=True, inspection=None)
     src = {"source": {"title_bn": "প্রকল্প", "reference_no": "C-1", "date": "2026-12-01"}}
     doc = make(w, kind="PROJECT", pool="SAR", header=src)
-    papers(w, doc["id"])
     assert go(w, doc["id"], "submit").json()["stage"] == "WAITING_INCHARGE"
     BrReceiptInfo.objects.filter(document_id=doc["id"]).update(pr_ref="PR-2026-000009")
     read = send(client_for(w.incharge, org), "get", f"/approvals/{doc['id']}/").json()
@@ -530,7 +565,7 @@ def test_a_source_is_corrected_and_marked_finished_by_its_own_store_only(org, w)
     again = send(w.sk, "post", IN, body(w, kind="PROJECT", pool="SAR", header={"source": {"id": str(batch.pk)}}))
     assert again.status_code == 400 and again.json()["error"]["details"][0]["code"] == "retired"
     own = BrReceiptInfo.objects.get(source_batch=batch)  # the receipt that already has it can still be corrected
-    header = {"received_on": "2026-12-20", "source": {"id": str(batch.pk)}}
+    header = {"received_on": "2026-12-20", "late_reason": "Papers came later", "source": {"id": str(batch.pk)}}
     assert send(w.sk, "patch", f"{IN}{own.document_id}/", {"header": header}).status_code == 200
     away = client_for(holder(org, "SK-LKM"), org)
     assert send(away, "patch", url, {"title_bn": "x"}).status_code == 404

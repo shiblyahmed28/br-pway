@@ -4,6 +4,94 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 13.99 Audit of phase 13
+- The login page takes no code while the last one belongs to an earlier try; it says to wait and ask for a new one (BUG-215).
+- A page that was still open during an update loads itself again instead of ending in an error (BUG-216).
+- Unused items that came back before 13.7 become free stock when a physical count finds them and it is approved (CO-253).
+- The AEN/SAEN, DEN or CE writes the transfer request of a store that is not live yet; before, nobody could (CO-254). A live store still asks for itself.
+- An Excel import of opening stock no longer goes around the approvals of a store (BUG-218).
+- "Items ready" also takes stock that came in after the approval; before, the keeper had to wait for a job (BUG-222).
+- Quantities typed in Bangla digits count on the arrival of a transfer, the physical count and stock in; before, a short arrival could not be entered that way (BUG-221).
+- The approvals name the sender in Bangla on the Bangla page, and the physical count, the filled-in quantities and the step numbers show Bangla digits (BUG-219, BUG-220).
+- The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
+- Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and seven new gaps (CO-255 to CO-261).
+- For developers: `make check` runs the frontend tests before the backend tests instead of beside them, and the import speed is measured alone (BUG-224, D-BR-137). The new route `transfer-stores` is in the permission tables (BUG-223).
+- Result of the audit: PASS (`docs/audits/phase-13-audit.md`).
+
+### 13.8 Purchase requisition with CE step
+- The SSAE starts it. The page offers every item below its reorder level with stock, level, monthly use, what is asked already and a suggested quantity, which can be changed.
+- A missing rate is shown as "দর নেই" and sends the requisition to the CE after the DEN, like a value above the set amount.
+- Each requisition shows its steps with date, person and days. The list shows where it is and for how long.
+- Fixed: the form to change a draft opened once per item.
+- After the update: `migrate`. The keeper can no longer start a purchase requisition.
+
+### 13.7 Returns, old material, damage, category move, count
+- Unused items are stock again only when the SSAE agrees, or the AEN/SAEN when the SSAE wrote it (CO-249). They go back to the category and condition they left from and no longer count in the monthly limit.
+- A return asked on the phone is the same paper. The person sees the answer there, corrects or takes it back.
+- Old material: for each issue the page shows given, expected, unused, S/H, U/S and what is open. The SSAE closes the rest with a reason.
+- A damage report and a category move take several items in one paper. A damage report takes photos, which the approver sees.
+- A count can write down stock that is held for a requisition or a stock out. The hold ends and the sheet names the papers. Rails are printed in feet and inches (CO-216).
+- After the update: `migrate`. Return requests from the phone that nobody had answered go back to their writer.
+
+### 13.6 Store-to-store transfer with several items
+- One request, order, challan and gate pass can carry several items (CO-201). Older orders became orders with one item.
+- The officer over both stores orders: AEN/SAEN, DEN, CE, or between East and West the CE of the zone that sends. A request can be sent on to the next officer. All their names are on the challan.
+- The transfer leaves with the code of the sending SSAE; the approval step before it is gone (CO-250). "Not my instruction" works here too.
+- The receiving store counts each item: good, damaged, short. The good part is stock at once; the rest waits for the AEN/SAEN of the receiving store. Before, the giving store's officer answered.
+- A transfer to a store that is not live yet is closed with the signed challan.
+- An order and a stock out can no longer promise the same last piece (CO-215).
+- After the update: `migrate`.
+- Seen in the walk and fixed: several items can be asked for in one form, the officer reads what is short or damaged under its own label, numbers in Bangla on the transfer pages, and the boxes of the arrival no longer move while somebody types.
+
+### 13.5 Stock in, real date and late entry
+- A receipt or a direct stock out counts on the day it happened, in the monthly return, the reports, the monthly limit and the dashboards (BUG-204, CO-251). The day of entry is kept beside it.
+- When the return of that month is submitted, it counts in the current month with the remark "late entry, 29 November 2026", in Bangla on the return.
+- An entry more than three days late needs a reason, which the SSAE and the AEN/SAEN read before they approve. The number of days is a master setting (CO-231).
+- A late stock out that an earlier day could not bear is refused, and the message names the day.
+- Every stock in except recovered material needs at least one paper (CO-214). The rate is needed only for what was bought.
+- The approval of the AEN/SAEN for stock in can be switched off per store and kind (CO-231).
+- After the update: `migrate`. Old entries keep the day they were entered.
+
+### 13.4 Requisition from request to stock out
+- The keeper puts the items ready and the requester is told. The stock leaves with the code of the SSAE, exactly as a direct stock out, and the challan is printed at once. Before, the stock went down first and the requester got a code.
+- Lines within the limit no longer wait for a line above it: they go on under a number of their own.
+- The switch "approval of the SSAE" for requisitions works per store (BUG-202, CO-232). Off: a request within the limit goes straight to the store.
+- "Not my instruction" also for a requisition: the items go back, the keeper is told.
+- One status line on the web page and the phone: each step with date, person and reason.
+- The stock shown at a requisition leaves unserviceable items out (CO-246). Who may not see figures reads a word.
+- The approver on the phone sees the limit, and cuts a line to it with one press.
+- After the update: `migrate`.
+
+### 13.3 Direct stock out
+- The code of a stock out goes to the SSAE of the store, or to who acts for them, with the receiver, the number of items and the main item. It replaces the approval of the SSAE (CO-228, CO-248).
+- The setting `br.approval.direct_out` works: the AEN/SAEN is asked never, above the limit, or always. Lines within the limit leave the store while the others wait.
+- "Not my instruction": the SSAE cancels an issue they did not order, and the writer is told.
+- When the stock changed before the code was typed, nothing is issued and the message names the item.
+- The receiver gets a message with challan number and items; without a login as SMS. The AEN and SAEN get a list of all stock out of the day before every morning.
+- New field: the day the material left the store. The code box has "Later", which keeps the paper.
+- The older stock, transfer and requisition addresses no longer change the stock of a BR store (BUG-203).
+- Gone: the switch "In-Charge approval" of a direct stock out.
+- After the update: `migrate`, and restart `beat` and `worker`.
+
+### 13.2 Limits per post and person
+- A limit is now for a post (mate, keyman, wayman, other) or one person, for an item or a category, for one store or every store; per issue and per month. The first one found counts, and without one the SSAE decides alone.
+- Requisitions follow the limits too (BUG-201), and both ways out of the store use up one monthly figure. Approved and not yet collected counts, unused items that came back do not.
+- Above the limit a requisition goes to the AEN/SAEN after the SSAE. The SSAE sees the limit at each line and can cut the quantity to it with one press.
+- The DEN decides too for a large excess when that is switched on (CO-230). New setting: how many times the limit is "large" (3).
+- Two papers at the same moment cannot both take the last free quantity.
+- Store settings > Limits is new: every store or one store, person or post, copy, and Excel out and in with a check before saving. The phone and the direct stock out show the limit, what was drawn and what is left.
+- Gone: limits in taka and the tiers of the first build.
+- After the update: `migrate` (it says how many limits moved).
+
+### 13.1 One approval rule book
+- Who approves what is decided in one place, `br_store/rulebook.py`, with a table in `docs/modules/approvals.md` that a test compares with the code. All BR papers use it.
+- Nobody can answer a paper they wrote, changed or sent, also not as acting person or as DEN. What the SSAE writes goes to the AEN/SAEN instead of being approved at once (CO-203).
+- Every stock in and every category move waits for the AEN/SAEN. A damage report goes to the AEN/SAEN directly.
+- A paper that waits reminds after one day, and after three days the DEN may answer too and is told. Both are settings (CO-229).
+- The sender hears every answer. A damage report, a category move and a count that were sent back can be corrected and sent again (CO-240). The message about a refused stock out now gives the reason.
+- New: reversal. The store asks on the paper itself, the AEN/SAEN answers, the opposite entry is posted and both stay visible. New tab "Reversal" under Returns.
+- After the update: `migrate` and `br_sync_roles`.
+
 ### 12.99 Audit of phase 12
 - Fixed BUG-214: a paper that an absent In-Charge writes waits for the person who acts for them.
 - New tests for the ways in that must stay shut: a token of the old login server, a code of another number, a person who is switched off; and a locked number does not lock the office. A real receipt, issue and reversal in a store that is not live are refused and change nothing.

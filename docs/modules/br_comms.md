@@ -52,8 +52,8 @@ sequenceDiagram
 |---|---|---|
 | `br.otp.channel` | `sms` (e-mail while nobody chose and `SMS_PROVIDER=mock`, D-BR-124) | email / sms / both / user_choice |
 | `br.otp.direct_out_enabled` | true | OTP before direct out |
-| `br.otp.direct_out_recipient` | `issuer` | issuer / receiver / both |
-| `br.otp.req_collect_enabled` | true | OTP when a requester collects items |
+| `br.otp.direct_out_recipient` | `incharge` | incharge (the SSAE) / issuer / receiver / both (SSAE and receiver) |
+| `br.otp.req_collect_enabled` | true | Code of the SSAE before items leave the store on a requisition (13.4); goes to whom `br.otp.direct_out_recipient` says |
 | `br.email.daily_cap` | 450 | Gmail guard |
 | `br.notify.body_retention_days` | 180 | days the text of a notification is kept; a nightly job (03:30) blanks older text and keeps the log row; 0 keeps it |
 | `br.sms.sender` | `BR PWAY` | masked sender (≤11 chars) |
@@ -117,6 +117,9 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 | Event | Sent to | Channels | When |
 |---|---|---|---|
 | `br.approval.next_step` | the approvers of the step (and delegates) | in-app, e-mail | a second or later approval step opens, or a core document waits |
+| `br.approval.reminder` | who is asked | in-app, e-mail | the paper waited `br.approval.reminder_days`, and again after as many (13.1) |
+| `br.approval.den_may_act` | the DEN | in-app, e-mail | the day the DEN may answer too (13.1) |
+| `br.paper.approved`, `br.paper.sent_back`, `br.paper.rejected` | who sent the paper | in-app | the answer, for kinds without a message of their own (13.1, `docs/modules/approvals.md`) |
 
 Core's `approval.requested` mail is skipped with reason `br_sends_this`. The sender is `br_store/approval_notices.py`.
 

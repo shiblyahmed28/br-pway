@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useDirectOut, usePostedIssues, useReturnToIssue } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { BR_STORE_NS } from '../i18n';
-
-const GRADES = ['NEW', 'SH', 'US'];
+import { ReturnRows } from './ReturnRows';
+import { ReversalButton } from './ReversalButton';
 
 /** Returns: unused material back from a direct stock out, named by its challan (D-BR-054). */
 export function IssueTab() {
@@ -15,16 +15,16 @@ export function IssueTab() {
   const [id, setId] = useState<string | undefined>();
   const [item, setItem] = useState<string | undefined>();
   const [qty, setQty] = useState('');
-  const [grade, setGrade] = useState('NEW');
   const [reason, setReason] = useState('');
   const doc = useDirectOut(id);
   const send = useReturnToIssue();
   const bn = i18n.language === 'bn';
   const items = [...new Map((doc.data?.lines ?? []).map((l) => [l.item, l])).values()];
+  const chosen = list.data?.results.find((r) => r.id === id);
   const submit = async () => {
     if (!id || !item) return;
     try {
-      await send.mutateAsync({ id, item, qty, grade, reason });
+      await send.mutateAsync({ id, item, qty, reason });
       setQty('');
       setReason('');
       void message.success(t('ret.done'));
@@ -66,15 +66,6 @@ export function IssueTab() {
           <span>{t('ret.qty')}</span>
           <Input aria-label={t('ret.qty')} value={qty} onChange={(e) => setQty(e.target.value)} />
         </label>
-        <label className="br-out-field">
-          <span>{t('ret.grade')}</span>
-          <Select
-            aria-label={t('ret.grade')}
-            value={grade}
-            onChange={setGrade}
-            options={GRADES.map((g) => ({ value: g, label: t(`out.grade.${g}`) }))}
-          />
-        </label>
         <label className="br-out-field grow">
           <span>{t('ret.reason')}</span>
           <Input
@@ -93,7 +84,16 @@ export function IssueTab() {
         >
           {t('ret.submit')}
         </Button>
+        {chosen && (
+          <ReversalButton
+            kind="direct_out"
+            paper={chosen.id}
+            number={chosen.challan_no}
+            reversal={chosen.reversal}
+          />
+        )}
       </div>
+      <ReturnRows rows={doc.data?.returns ?? []} />
     </section>
   );
 }

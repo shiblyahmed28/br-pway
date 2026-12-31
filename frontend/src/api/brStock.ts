@@ -87,7 +87,8 @@ export interface InboxRow {
   office_name_en: string;
   detail_bn: string;
   detail_en: string;
-  requester: string;
+  requester_bn: string;
+  requester_en: string;
   why: { step: number; of: number; resolver: string; mode: string };
   waiting_minutes: number;
   link: string;

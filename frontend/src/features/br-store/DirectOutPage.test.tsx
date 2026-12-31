@@ -30,8 +30,10 @@ const LOOKUP = {
   ],
   employees: [],
   work_types: [{ id: 'w1', code: 'ROUTINE', name_bn: 'নিয়মিত', name_en: 'Routine maintenance' }],
-  needs_incharge: false,
+  approval: 'above_limit',
+  in_charge: false,
   otp_required: true,
+  late_reason_days: 3,
 };
 const ITEM = {
   id: 'i1',
@@ -41,8 +43,36 @@ const ITEM = {
   uom: 'NOS',
   ft_in: false,
   stock: [{ pool: 'PET', grade: 'NEW', available: '1850.000000' }],
-  limits: [{ pool: 'PET', per_issue_qty: '500.000', per_month_qty: '4000.000', used_qty: '0' }],
 };
+
+/** The server's answer to the limit check: one limit per issue for the receiver's post. */
+const checkOf = (limit: string) =>
+  http.post('*/api/v1/br/limits/check/', async ({ request }) => {
+    const said = (await request.json()) as { lines: { item: string; pool: string; qty: string }[] };
+    return HttpResponse.json(
+      said.lines.map((l) => {
+        const over = Number(l.qty) > Number(limit);
+        return {
+          item: l.item,
+          pool: l.pool,
+          qty: l.qty,
+          asked: l.qty || '0',
+          used: '0',
+          left: limit,
+          over,
+          why: over ? ['issue'] : [],
+          rule: {
+            by: 'post',
+            post: 'MATE',
+            of: 'item',
+            every_store: true,
+            per_issue: limit,
+            per_month: '4000.000',
+          },
+        };
+      }),
+    );
+  });
 
 interface Seen {
   created: unknown[];
@@ -83,8 +113,9 @@ function setup(
     http.post('*/api/v1/br/direct-out/d1/otp/', () =>
       HttpResponse.json({
         otp_required: true,
+        late_reason_days: 3,
         challenges: {
-          issuer: { challenge_id: 'c1', channel: 'email', masked_target: 'k***@example.test' },
+          incharge: { challenge_id: 'c1', channel: 'email', masked_target: 'k***@example.test' },
         },
       }),
     ),
@@ -93,6 +124,7 @@ function setup(
       return HttpResponse.json({ ...doc, stage: 'POSTED', challan_no: 'CH/2026/0001' });
     }),
   );
+  server.use(checkOf('500'));
   renderApp(<DirectOutPage />);
   return seen;
 }
@@ -130,6 +162,13 @@ describe('DirectOutPage', () => {
     expect(screen.getByTestId('avail-0')).toHaveTextContent('1850 NOS');
   });
 
+  it('numbers its steps in Bangla digits on the Bangla page (BUG-220)', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    setup();
+    expect(await screen.findAllByText('৪')).toHaveLength(2); // the bar and the card
+    expect(screen.queryByText('4')).not.toBeInTheDocument();
+  });
+
   it('hands over an approved issue from the list, with the code', async () => {
     const user = userEvent.setup();
     const row = (id: string, stage: string) => ({
@@ -155,7 +194,7 @@ describe('DirectOutPage', () => {
 
   it('corrects a paper that was sent back and sends the same one again (BUG-210)', async () => {
     const user = userEvent.setup();
-    const seen = setup({}, 'WAITING_INCHARGE', { ...ITEM, stock: [] }, [
+    const seen = setup({}, 'WAITING_TIER', { ...ITEM, stock: [] }, [
       {
         id: 'd1',
         stage: 'DRAFT',
@@ -213,7 +252,7 @@ describe('DirectOutPage', () => {
     await user.clear(qty);
     await user.type(qty, '400');
     await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
-    expect(await screen.findByText(/Waiting for the Store In-Charge/)).toBeInTheDocument();
+    expect(await screen.findByText(/waiting for approval. You will be told/)).toBeInTheDocument();
     expect(changed[0]).toMatchObject({
       receiver: { kind: 'GANG_MEMBER', employee: 'e1' },
       work: { work_type: 'w1', km_from: '10.5', description: 'রেল মেরামত' },
@@ -250,23 +289,25 @@ describe('DirectOutPage', () => {
     );
   });
 
-  it('warns when the quantity is over the limit and marks the line in the review', async () => {
+  it('warns when the quantity is over the limit of the person and marks the line in the review', async () => {
+    const user = userEvent.setup();
+    setup();
+    await choose(user, 'Gang', 'Gang 74 · Laksam');
+    await choose(user, 'Person', 'Abdul Karim — Mate');
+    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
+    await user.type(screen.getByLabelText('Quantity'), '800');
+    expect(await screen.findByText('Above the limit.')).toBeInTheDocument();
+    expect(screen.getByText(/limit 500 per issue, asked 800/)).toBeInTheDocument();
+    expect(screen.getByText('Needs approval')).toBeInTheDocument();
+  });
+
+  it('asks nothing about limits while nobody is chosen', async () => {
     const user = userEvent.setup();
     setup();
     await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
     await user.type(screen.getByLabelText('Quantity'), '800');
-    expect(await screen.findByText('Issue limit exceeded.')).toBeInTheDocument();
-    expect(screen.getByText('Needs approval')).toBeInTheDocument();
-  });
-
-  it('says the cost is not known when a value limit cannot be checked', async () => {
-    const user = userEvent.setup();
-    const limits = [{ ...ITEM.limits[0], cost_unknown_grades: ['NEW'] }];
-    setup({}, 'READY', { ...ITEM, limits });
-    await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
-    await user.type(screen.getByLabelText('Quantity'), '5');
-    expect(await screen.findByText(/the cost is not known/)).toBeInTheDocument();
-    expect(screen.queryByText('Issue limit exceeded.')).not.toBeInTheDocument();
+    await new Promise((done) => setTimeout(done, 500)); // longer than the wait after the last key
+    expect(screen.queryByText('Above the limit.')).not.toBeInTheDocument();
   });
 
   it('keeps the send button off until the steps are filled', async () => {
@@ -280,7 +321,7 @@ describe('DirectOutPage', () => {
     await screen.findByText('Who is receiving?');
     await fill(user, '100');
     await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
-    const box = await screen.findByLabelText("Issuer's code");
+    const box = await screen.findByLabelText('Code of the SSAE');
     await user.type(box, '123456');
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByTestId('challan-no')).toHaveTextContent('CH/2026/0001');
@@ -291,19 +332,19 @@ describe('DirectOutPage', () => {
       lines: [{ item: 'i1', pool: 'PET', grade: 'NEW', qty: '100' }],
     });
     expect(seen.confirmed[0]).toEqual({
-      codes: { issuer: { challenge_id: 'c1', code: '123456' } },
+      codes: { incharge: { challenge_id: 'c1', code: '123456' } },
     });
   });
 
-  it('shows "Send for approval" when the Store In-Charge approves first, and no code step', async () => {
+  it('sends every issue for approval when the setting says always, and asks for no code', async () => {
     const user = userEvent.setup();
-    const seen = setup({ needs_incharge: true }, 'WAITING_INCHARGE');
+    const seen = setup({ approval: 'always' }, 'WAITING_TIER');
     await screen.findByText('Who is receiving?');
     await fill(user, '100');
     await user.click(screen.getByRole('button', { name: 'Send for approval' }));
-    expect(await screen.findByText(/Waiting for the Store In-Charge/)).toBeInTheDocument();
+    expect(await screen.findByText(/waiting for approval. You will be told/)).toBeInTheDocument();
     expect(seen.submitted).toBe(1);
-    expect(screen.queryByLabelText("Issuer's code")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Code of the SSAE')).not.toBeInTheDocument();
   });
 
   it.each([
@@ -313,7 +354,7 @@ describe('DirectOutPage', () => {
     'does not bring a sent issue back with a save that was %s',
     async (_, wait) => {
       const user = userEvent.setup();
-      setup({ needs_incharge: true }, 'WAITING_INCHARGE');
+      setup({ approval: 'always' }, 'WAITING_TIER');
       const calls: string[] = [];
       server.use(
         http.put('*/api/v1/br/form-drafts/*', async () => {
@@ -329,12 +370,102 @@ describe('DirectOutPage', () => {
       await fill(user, '100');
       await new Promise((r) => setTimeout(r, wait));
       await user.click(screen.getByRole('button', { name: 'Send for approval' }));
-      await screen.findByText(/Waiting for the Store In-Charge/);
+      await screen.findByText(/waiting for approval. You will be told/);
       await new Promise((r) => setTimeout(r, 2400)); // longer than the delay of the save and the save itself
       expect(calls.at(-1)).toBe('delete');
     },
     15_000,
   );
+
+  it('asks nobody about a line over the limit when the setting says never', async () => {
+    const user = userEvent.setup();
+    setup({ approval: 'never' });
+    await fill(user, '800');
+    expect(await screen.findByText('Above the limit.')).toBeInTheDocument();
+    expect(screen.queryByText(/The line needs approval/)).not.toBeInTheDocument();
+    expect(screen.getByText('Within limit')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Issue with OTP' })).toBeEnabled();
+  });
+
+  it('leaves the paper in the list when the code comes later, and gives it up only when told', async () => {
+    const user = userEvent.setup();
+    setup();
+    let cancelled = 0;
+    server.use(
+      http.post('*/api/v1/br/direct-out/d1/cancel/', () => {
+        cancelled += 1;
+        return HttpResponse.json({});
+      }),
+    );
+    await fill(user, '100');
+    await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
+    expect(await screen.findByText(/sent to the SSAE of the store/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    await waitFor(() => expect(screen.getByLabelText('Quantity')).toHaveValue('')); // a new form
+    expect(cancelled).toBe(0);
+    await fill(user, '50');
+    // the name still holds the icon of the first press: jsdom ends no animation
+    await user.click(screen.getByRole('button', { name: /Issue with OTP/ }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel this issue' }));
+    await waitFor(() => expect(cancelled).toBe(1));
+  });
+
+  it('lets only the In-Charge say "not my instruction"', async () => {
+    const user = userEvent.setup();
+    const row = {
+      id: 'd1',
+      stage: 'READY',
+      note: '',
+      receiver_name_bn: 'করিম',
+      receiver_name_en: 'Karim',
+      created_at: '2026-12-25T02:00:00Z',
+      items: [],
+    };
+    let denied = 0;
+    const deny = http.post('*/api/v1/br/direct-out/d1/deny/', () => {
+      denied += 1;
+      return HttpResponse.json({});
+    });
+    setup({ in_charge: true }, 'READY', ITEM, [row]);
+    server.use(deny);
+    await user.click(await screen.findByRole('button', { name: 'Not my instruction' }));
+    expect(denied).toBe(0); // it asks first
+    await user.click(await screen.findByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(denied).toBe(1));
+  });
+
+  it('shows no "not my instruction" to the keeper', async () => {
+    setup({}, 'READY', ITEM, [
+      {
+        id: 'd1',
+        stage: 'READY',
+        note: '',
+        receiver_name_bn: 'করিম',
+        receiver_name_en: 'Karim',
+        created_at: '2026-12-25T02:00:00Z',
+        items: [],
+      },
+    ]);
+    expect(await screen.findByText('Ready, waiting for the code')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Not my instruction' })).not.toBeInTheDocument();
+  });
+
+  it('sends the day the material left the store', async () => {
+    const user = userEvent.setup();
+    const seen = setup();
+    await fill(user, '100');
+    fireEvent.change(screen.getByLabelText('Day the material left the store'), {
+      target: { value: '2026-01-05' },
+    });
+    await user.type(screen.getByLabelText('Reason for the late entry'), 'The network was down');
+    await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
+    await waitFor(() =>
+      expect(seen.created[0]).toMatchObject({
+        real_date: '2026-01-05',
+        late_reason: 'The network was down',
+      }),
+    );
+  });
 
   it('keeps the form in the browser as the keeper types', async () => {
     const user = userEvent.setup();
@@ -366,7 +497,7 @@ describe('DirectOutPage', () => {
     await screen.findByText('Who is receiving?');
     await fill(user, '100');
     await user.click(screen.getByRole('button', { name: 'Issue with OTP' }));
-    await user.type(await screen.findByLabelText("Issuer's code"), '000000');
+    await user.type(await screen.findByLabelText('Code of the SSAE'), '000000');
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The code is wrong.');
     expect(screen.queryByTestId('challan-no')).not.toBeInTheDocument();

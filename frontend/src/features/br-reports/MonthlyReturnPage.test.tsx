@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import i18n from '@/i18n';
@@ -53,6 +53,14 @@ describe('MonthlyReturnPage', () => {
     expect(screen.getByText(/ইমপ্রেস্ট \(3 rows\)/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark as checked' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remind' })).toBeInTheDocument();
+  });
+
+  it('numbers its steps in Bangla digits on the Bangla page (BUG-220)', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    renderApp(<MonthlyReturnPage />);
+    const bar = await screen.findByRole('list', { name: 'রিটার্নের ধাপ' });
+    expect(within(bar).getByText('৪')).toBeInTheDocument();
   });
 
   it('never says that a month is empty while its figures load or cannot be read', async () => {

@@ -29,7 +29,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -45,6 +45,7 @@ from apps.warehouses.models import Location, Warehouse
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common import events
+from core.common.digits import bangla_digits
 from core.common.exceptions import (
     IdempotencyConflict,
     InvalidState,
@@ -72,7 +73,7 @@ from ..models import (
     TransactionState,
     TransactionType,
 )
-from . import tracking
+from . import door, tracking
 from .defaults import default_dimension_ids
 from .valuation import Valuation, money
 
@@ -163,6 +164,8 @@ class PostingRequest:
     remarks: str = ""
     source_doc_type: str = ""
     source_doc_id: uuid.UUID | None = None
+    real_date: date | None = None  # the day it happened; None: today
+    counts_on: date | None = None  # the day it counts on; None: the real date
 
 
 @dataclass(frozen=True)
@@ -789,6 +792,47 @@ def _value(valuation: Valuation, lines: list[_Line], original: InventoryTransact
 
 
 # ---------------------------------------------------------------- writing
+type Taken = dict[selectors.StoreKey, Decimal]
+
+
+def _taken_from_store(lines: list[_Line]) -> Taken:
+    """What leaves each store, by item, pool and grade. A move inside the store leaves nothing; what goes on the road
+    has left."""
+    left: Taken = defaultdict(lambda: ZERO)
+    for line in lines:
+        for side in line.sides():
+            if selectors.ON_THE_ROAD not in (side.status.code, side.location.system_type):
+                left[(side.location.warehouse_id, line.item.pk, side.pool_id, side.grade_id)] -= side.change
+    return {k: qty for k, qty in left.items() if qty > 0}
+
+
+def check_days(organization: Organization, counts_on: date, taken: Taken) -> None:
+    """A date to come is refused, and so is an entry of an earlier day that would leave less than nothing at the end of
+    any day since. Late entries of one item in one store are looked at one after the other."""
+    today = timezone.localdate()
+    if counts_on > today:
+        raise _invalid("date", "The date cannot be in the future.", "ভবিষ্যতের তারিখ দেওয়া যায় না।", "future_date")
+    if counts_on == today:
+        return  # the balances say it
+    with connection.cursor() as cursor:
+        for warehouse, thing in sorted({(str(k[0]), str(k[1])) for k in taken}):
+            cursor.execute(
+                "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [f"late:{organization.pk}:{warehouse}:{thing}"]
+            )
+    for key, qty in taken.items():
+        day, lowest = selectors.lowest_since(key, counts_on)
+        if lowest - qty < 0:
+            item = Item.objects.get(pk=key[1])
+            left, on = f"{max(lowest, ZERO).normalize():f}", f"{day:%d/%m/%Y}"
+            raise _refused(
+                "negative_on_day",
+                f"On {on} the store had only {left} of {item.code}, so this cannot have left it by then.",
+                f"{bangla_digits(on)} তারিখে স্টোরে {item.code} ছিল মাত্র {bangla_digits(left)}, "
+                "তাই এই পরিমাণ তখন বের হতে পারে না।",
+                "real_date",
+            )
+
+
 def _write(
     request: PostingRequest,
     lines: list[_Line],
@@ -798,6 +842,8 @@ def _write(
     units: dict[uuid.UUID, Any],
     original: InventoryTransaction | None = None,
 ) -> PostingResult:
+    places = [x for line in lines for x in (line.source, line.target) if x is not None]
+    door.check([request.warehouse_id, *(x.warehouse_id for x in places)])
     organization = request.organization
     reversing = original is not None
     txn_type = TransactionType.REVERSAL if reversing else request.txn_type
@@ -816,6 +862,10 @@ def _write(
     _check_availability(lines, net, rows, consumed)
 
     now: datetime = timezone.now()
+    today = timezone.localdate(now)
+    real_date = request.real_date or today
+    counts_on = request.counts_on or real_date
+    check_days(organization, counts_on, _taken_from_store(lines))
     warehouse = Warehouse.objects.for_org(organization).get(pk=request.warehouse_id)
     txn = InventoryTransaction.objects.create(
         organization=organization,
@@ -829,6 +879,8 @@ def _write(
         source_doc_id=request.source_doc_id,
         reverses=original,
         idempotency_key=key,
+        real_date=real_date,
+        counts_on=counts_on,
         created_by=actor,
         updated_by=actor,
     )
@@ -864,7 +916,7 @@ def _write(
                     status=status, pool_id=side.pool_id, grade_id=side.grade_id, qty_delta=change,
                     value_delta=value, valuation=pool,
                     unit_cost=money(abs(value) / abs(change)),
-                    balance_after=running[balance_key], posted_at=now, posted_by=actor,
+                    balance_after=running[balance_key], posted_at=now, counts_on=counts_on, posted_by=actor,
                 )
             )  # fmt: skip
     InventoryMovement.objects.bulk_create(movements)

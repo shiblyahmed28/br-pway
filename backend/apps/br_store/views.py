@@ -5,7 +5,7 @@ A change of a rule needs a reason."""
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import cast
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -24,12 +24,9 @@ from core.rbac.api.permissions import RequiresPermission
 from core.settings_registry.services import need_reason
 
 from . import selectors, services
-from .models import IssueLimit
 from .serializers import (
     ChainWriteSerializer,
     DefaultsWriteSerializer,
-    LimitCopySerializer,
-    LimitWriteSerializer,
     OverrideWriteSerializer,
     SubdivWriteSerializer,
     WorkTypeWriteSerializer,
@@ -97,80 +94,6 @@ class OverrideView(_Base):
             reason=need_reason(data["reason"]),
         )  # fmt: skip
         return Response(selectors.overrides(organization, [office]))
-
-
-class LimitsView(_Base):
-    required_permission = {"get": MANAGE, "post": MANAGE}
-
-    @extend_schema(responses={200: OpenApiTypes.OBJECT})
-    def get(self, request: Request) -> Response:
-        organization = current_organization(request)
-        office = _store(request, organization, request.query_params.get("office", ""))
-        return Response(selectors.limit_rows(organization, office))
-
-    @extend_schema(request=LimitWriteSerializer, responses={201: OpenApiTypes.OBJECT})
-    def post(self, request: Request) -> Response:
-        organization = current_organization(request)
-        serializer = LimitWriteSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = _limit_data(serializer.validated_data)
-        office = _store(request, organization, str(data.pop("office", "")))
-        row = services.save_limit(_actor(request), organization, office, data)
-        return Response(next(r for r in selectors.limit_rows(organization, office) if r["id"] == row.pk), status=201)
-
-
-def _limit_data(validated: Any) -> dict[str, Any]:
-    data = dict(validated)
-    if "tiers" in data:
-        data["tiers"] = [{"over_factor": str(t["over_factor"]), "resolver": t["resolver"]} for t in data["tiers"]]
-    return data
-
-
-def _limit_office(request: Request, organization: Organization, limit_id: uuid.UUID) -> Office:
-    limit = (
-        IssueLimit.objects.filter(organization=organization, pk=limit_id, is_active=True)
-        .select_related("office")
-        .first()
-    )
-    if limit is None:
-        raise NotFoundError()
-    return _store(request, organization, limit.office.key)
-
-
-class LimitDetailView(_Base):
-    required_permission = {"patch": MANAGE, "delete": MANAGE}
-
-    @extend_schema(request=LimitWriteSerializer, responses={200: OpenApiTypes.OBJECT})
-    def patch(self, request: Request, limit_id: uuid.UUID) -> Response:
-        organization = current_organization(request)
-        office = _limit_office(request, organization, limit_id)
-        serializer = LimitWriteSerializer(data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        data = _limit_data(serializer.validated_data)
-        data.pop("office", None)
-        services.save_limit(_actor(request), organization, office, data, limit_id=limit_id)
-        return Response(next(r for r in selectors.limit_rows(organization, office) if r["id"] == limit_id))
-
-    @extend_schema(responses={204: None})
-    def delete(self, request: Request, limit_id: uuid.UUID) -> Response:
-        organization = current_organization(request)
-        office = _limit_office(request, organization, limit_id)
-        services.remove_limit(_actor(request), organization, office, limit_id)
-        return Response(status=204)
-
-
-class LimitCopyView(_Base):
-    required_permission = {"post": MANAGE}
-
-    @extend_schema(request=LimitCopySerializer, responses={200: OpenApiTypes.OBJECT})
-    def post(self, request: Request) -> Response:
-        organization = current_organization(request)
-        serializer = LimitCopySerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-        source = _store(request, organization, data["from_office"])
-        targets = [_store(request, organization, key) for key in data["to_offices"]]
-        return Response(services.copy_limits(_actor(request), organization, source, targets, replace=data["replace"]))
 
 
 class ChainView(_Base):

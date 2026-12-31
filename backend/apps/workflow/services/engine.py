@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -150,12 +150,13 @@ def _resolve(
             found.add(head)
     if step["holders"]:
         found |= _holders(organization, kind, warehouse_id, org_unit_id)
-    named = registry.resolver(step.get("resolver", ""))  # a resolver no longer installed names nobody
-    if named is not None:
-        context = registry.ResolveContext(
-            organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id, rules or {}
-        )
-        found.update(named.resolve(context))
+    context = registry.ResolveContext(
+        organization, document_type or kind.code, document_id, warehouse_id, requester_id, org_unit_id, rules or {}
+    )
+    for code in (step.get("resolver", ""), *step.get("also", ())):  # `also`: those let in later (`widen`)
+        named = registry.resolver(code)  # a resolver no longer installed names nobody
+        if named is not None:
+            found.update(named.resolve(context))
     members = selectors.active_members(organization, found - excluded - _away(organization, warehouse_id))
     return sorted(
         str(u.pk)
@@ -226,8 +227,105 @@ def _reresolve(instance: ApprovalInstance, organization: Organization, kind: reg
         if index == instance.current_step:
             found = _with_delegates(instance, index, found)
         step["approvers"] = found
+    _pass_own_step(instance, organization, kind)
     instance.waiting_on = _waiting(instance)
     instance.save()
+
+
+def _pass_own_step(instance: ApprovalInstance, organization: Organization, kind: registry.DocumentType) -> None:
+    """The writer of a document became the only one who holds the post of its open step (they stand in for somebody):
+    nobody can answer it, so it goes to the next step, as it would have when it was sent."""
+    step = instance.steps[instance.current_step]
+    named = registry.resolver(step.get("resolver", ""))
+    if step["approvers"] or named is None or not named.pass_own or instance.current_step + 1 >= len(instance.steps):
+        return
+    assert instance.warehouse_id is not None
+    anybody = _resolve(
+        organization, kind, step, instance.warehouse_id, instance.requester_id, set(), instance.org_unit_id,
+        instance.document_type, instance.document_id, instance.rules,
+    )  # fmt: skip
+    if anybody:
+        step["passed"] = True
+        _open_step(instance, instance.current_step + 1)
+
+
+def _open_step(instance: ApprovalInstance, index: int) -> None:
+    now = timezone.now()
+    instance.current_step = index
+    instance.steps[index]["since"] = now.isoformat()
+    instance.waiting_on = _waiting(instance)
+    instance.reminded_at = now
+
+
+def _one_more_step(
+    actor: User, organization: Organization, kind: registry.DocumentType, instance: ApprovalInstance
+) -> bool:
+    """The last step is approved: open another one when the document's app asks for it (`registry.more_steps`). An
+    answer by somebody whom that step would ask as well already counts for it."""
+    ask = registry.more_steps(instance.document_type)
+    assert instance.warehouse_id is not None
+    for code in ask(instance, actor) if ask else ():
+        if any(code == step.get("resolver") or code in step.get("also", ()) for step in instance.steps):
+            continue
+        extra: dict[str, Any] = {
+            "order": len(instance.steps) + 1, "mode": StepMode.ANY_ONE, "n": 1, "roles": [], "users": [],
+            "head": False, "holders": False, "resolver": code,
+        }  # fmt: skip
+        extra["approvers"] = _resolve(
+            organization, kind, extra, instance.warehouse_id, instance.requester_id,
+            _excluded(instance.requester_id, instance.authors), instance.org_unit_id, instance.document_type,
+            instance.document_id, instance.rules,
+        )  # fmt: skip
+        if str(actor.pk) in extra["approvers"]:
+            continue
+        if not extra["approvers"]:
+            raise _refused(
+                "no_approver",
+                "This document also needs another approver, and nobody can give that approval now.",
+                "এই ডকুমেন্টে আরও একজনের অনুমোদন লাগবে, কিন্তু এখন তা দেওয়ার মতো কেউ নেই।",
+            )
+        instance.steps.append(extra)
+        _open_step(instance, len(instance.steps) - 1)
+        return True
+    return False
+
+
+def waiting_since(instance: ApprovalInstance) -> datetime:
+    """Since when the open step waits. An approval from before 13.1 kept only when it was asked for."""
+    steps = instance.steps or []
+    raw = steps[instance.current_step].get("since") if instance.current_step < len(steps) else None
+    return datetime.fromisoformat(raw) if raw else instance.created_at
+
+
+@transaction.atomic
+def widen(organization: Organization, pk: uuid.UUID, resolver: str) -> list[uuid.UUID]:
+    """Let the people another resolver names answer the open step too. Asking twice changes nothing. Returns whoever is
+    new to it; none of them wrote the document."""
+    seen = _found(organization, pk)
+    kind = _kind(seen.document_type)
+    kind.load(organization, seen.document_id)  # the document first, then the instance
+    instance = ApprovalInstance.objects.select_for_update().get(pk=seen.pk)
+    if instance.status != InstanceStatus.PENDING or instance.warehouse_id is None:
+        return []
+    step = instance.steps[instance.current_step]
+    if resolver in step.get("also", ()):
+        return []
+    before = set(instance.waiting_on)
+    step["also"] = [*step.get("also", ()), resolver]
+    found = _resolve(
+        organization, kind, step, instance.warehouse_id, instance.requester_id,
+        _excluded(instance.requester_id, instance.authors), instance.org_unit_id, instance.document_type,
+        instance.document_id, instance.rules,
+    )  # fmt: skip
+    step["approvers"] = _with_delegates(instance, instance.current_step, found)
+    instance.waiting_on = _waiting(instance)
+    instance.save()
+    new = [x for x in instance.waiting_on if x not in before]
+    audit.record(
+        None, "workflow.approval.widened", instance, {"after": {"also": resolver, "people": [str(x) for x in new]}},
+        organization=organization,
+    )  # fmt: skip
+    return new
 
 
 def _with_delegates(instance: ApprovalInstance, index: int, found: list[str]) -> list[str]:
@@ -294,6 +392,14 @@ def _complete(actor: User | None, instance: ApprovalInstance, status: str, comme
     instance.save()
     audit.record(actor, f"workflow.approval.{status.lower()}", instance, {"status": ["PENDING", status]})
     kind = registry.get(instance.document_type)
+    if status != InstanceStatus.CANCELLED and instance.steps:  # nobody was asked: there is no answer to tell
+        events.publish(
+            "approval.answered",
+            organization_id=instance.organization_id,
+            instance_id=instance.pk,
+            actor_id=actor.pk if actor else None,
+            comment=comment,
+        )
     if instance.requester_id and status != InstanceStatus.CANCELLED and (kind is None or kind.announces_outcome):
         events.publish(
             "approval.completed",
@@ -358,7 +464,8 @@ def start(actor: User, organization: Organization, document_type: str, document_
                 f"ধাপ {step['order']}-এ এই ডকুমেন্ট অনুমোদনের মতো যথেষ্ট লোক নেই।",
             )
         instance.steps.append(step)
-    instance.waiting_on = [uuid.UUID(x) for x in instance.steps[0]["approvers"]]
+    instance.save()  # the open step looks for answers to it
+    _open_step(instance, 0)
     instance.save()
     audit.record(actor, "workflow.approval.requested", instance, {"status": [None, "PENDING"]})
     _announce(instance)
@@ -551,9 +658,10 @@ def act(
         instance.waiting_on = _waiting(instance)
         instance.save()
     elif index + 1 < len(instance.steps):
-        instance.current_step = index + 1
-        instance.waiting_on = _waiting(instance)
-        instance.reminded_at = timezone.now()
+        _open_step(instance, index + 1)
+        instance.save()
+        _announce(instance)
+    elif _one_more_step(actor, organization, kind, instance):
         instance.save()
         _announce(instance)
     else:
@@ -625,7 +733,9 @@ def remind(now: Any = None) -> int:
             status=InstanceStatus.PENDING, reminded_at__isnull=False
         )
         due = []
-        for instance in rows.only("pk", "rules", "reminded_at"):
+        for instance in rows:
+            if registry.reminded_elsewhere(instance):
+                continue
             hours = _setting(organization, "workflow.reminder_hours", instance)
             if hours and instance.reminded_at and instance.reminded_at <= now - timedelta(hours=hours):
                 due.append(instance.pk)

@@ -11,7 +11,7 @@ from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_reports import catalogue
 from apps.br_reports.catalogue import Params
-from apps.br_store.tests.test_requisitions import approved, make, sent, step, w  # noqa: F401  (fixture)
+from apps.br_store.tests.test_requisitions import approved, hand_out, make, sent, step, w  # noqa: F401  (fixture)
 from core.organizations.tests.fixtures import client_for
 
 pytestmark = pytest.mark.django_db
@@ -28,7 +28,7 @@ def test_the_requisition_list_has_one_row_per_requisition_with_its_state(org, w)
     rows = table(w.keeper, org, "requisition_list").rows
     assert len(rows) == 2
     assert {r["number"] for r in rows if r.get("number")} and len({r["state"] for r in rows}) == 2
-    step(w.sk, pk, "issue")
+    hand_out(w, pk)
     assert len(table(w.keeper, org, "requisition_list").rows) == 2  # an issue adds no row, the state moves on
 
 

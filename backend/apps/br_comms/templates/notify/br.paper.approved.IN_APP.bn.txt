@@ -1,0 +1,4 @@
+Subject: {{ document }} অনুমোদিত
+
+{{ office_name }}: আপনার পাঠানো {{ paper }} অনুমোদিত হয়েছে।
+{{ detail }}

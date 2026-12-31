@@ -6,8 +6,8 @@ confirms, the scope, and the posting in the core ledger."""
 from __future__ import annotations
 
 import re
-import uuid
 from decimal import Decimal as D
+from typing import Any
 
 import pytest
 from django.core import mail
@@ -17,9 +17,8 @@ from apps.br_items.tests.world import build_store
 from apps.br_org.models import Designation, Employee, Gang
 from apps.br_org.tests.test_api import error_code, send
 from apps.br_org.tests.test_scope import holder
-from apps.br_store import services
-from apps.br_store.models import BrIssueInfo, BrReturn, WorkType
-from apps.br_store.seeds import DEMO_TIERS
+from apps.br_store import services_limits
+from apps.br_store.models import BrIssueInfo, WorkType
 from apps.inventory.models import InventoryBalance, InventoryMovement, ReservationState, StockReservation
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
@@ -41,6 +40,8 @@ class World:
         self.keeper.email = "keeper@example.test"
         self.keeper.save()
         self.incharge = holder(org, "SSAE-CML")
+        self.incharge.email = "ssae@example.test"
+        self.incharge.save()
         self.aen = holder(org, "AEN-CML")  # made before a document is sent: the chain names who holds the post then
         self.den = holder(org, "DEN1-CTG")
         self.sk = client_for(self.keeper, org)
@@ -65,16 +66,16 @@ class World:
         settings_services.set_value(self.admin, key, value, organization=self.org)
         settings_selectors.bump_version()
 
-    def incharge_off(self):
-        services.save_override(self.admin, self.org, self.store.office, "direct_out", incharge=False, inspection=None)
-
     def stock(self, qty, pool="IMP"):
         self.store.receive(qty, pool)
 
-    def limit(self, per_issue=500, tiers=DEMO_TIERS, **more):
-        return services.save_limit(
-            self.admin, self.org, self.store.office,
-            {"item": self.store.item.pk, "per_issue_qty": D(per_issue), "tiers": tiers, **more},
+    def limit(self, per_issue: Any = 500, per_month: Any = None, *, post="OTHER", item=None, office="", **more):
+        """`man`, the receiver of these papers, is an operator: his post is OTHER."""
+        who = {} if "employee" in more else {"post": post}
+        what = {} if "pool" in more else {"item": (item or self.store.item).pk}
+        return services_limits.save_limit(
+            self.admin, self.org, self.store.office if office == "" else office,
+            {**who, **what, "per_issue": per_issue, "per_month": per_month, **more},
         )  # fmt: skip
 
     def body(self, qty, *, pool="IMP", item=None, extra_lines=(), kind="GANG_MEMBER"):
@@ -126,7 +127,6 @@ def holds(pk):
 
 # ---------------------------------------------------------------- within the limit
 def test_within_limit_goes_straight_to_the_code_and_posts(org, w):
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     assert doc["stage"] == "DRAFT" and doc["number"] == "" and len(holds(doc["id"])) == 1
@@ -148,7 +148,6 @@ def test_within_limit_goes_straight_to_the_code_and_posts(org, w):
 
 
 def test_the_posting_names_the_receiver_and_keeps_the_work(org, w):
-    w.incharge_off()
     doc = w.create(5)
     w.go(doc["id"], "submit")
     w.finish(doc["id"])
@@ -159,54 +158,18 @@ def test_the_posting_names_the_receiver_and_keeps_the_work(org, w):
 
 
 def test_the_hold_keeps_the_stock_from_other_documents(org, w):
-    w.incharge_off()
     w.create(1500)
     res = send(w.sk, "post", URL, w.body(600))  # only 500 is free
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "insufficient_stock"
     assert BrIssueInfo.objects.count() == 1
 
 
-# ---------------------------------------------------------------- the In-Charge
-def test_with_incharge_on_the_document_waits_for_the_incharge(org, w):
-    doc = w.create(10)
-    waiting = w.go(doc["id"], "submit").json()
-    assert waiting["stage"] == "WAITING_INCHARGE"
-    assert w.go(doc["id"], "otp").status_code == 409  # not ready yet
-    w.approve(doc["id"], w.incharge)
-    assert w.get(doc["id"])["stage"] == "READY"
-    assert w.finish(doc["id"]).json()["stage"] == "POSTED"
-
-
-def test_the_incharge_issuing_it_themselves_needs_no_second_approval(org, w):
-    both = client_for(holder(org, "SSAE-CML", "SK-CML"), org)
-    res = send(both, "post", URL, w.body(10))
-    assert res.status_code == 201
-    assert send(both, "post", f"{URL}{res.json()['id']}/submit/").json()["stage"] == "READY"
-
-
-def test_the_incharge_can_send_it_back_and_the_draft_is_open_again(org, w):
-    doc = w.create(10)
-    w.go(doc["id"], "submit")
-    w.approve(doc["id"], w.incharge, "RETURN", "check the km")
-    back = w.get(doc["id"])
-    assert back["stage"] == "DRAFT" and back["note"] == "check the km"
-    changed = send(
-        w.sk,
-        "patch",
-        f"{URL}{doc['id']}/",
-        {"lines": [{"item": str(w.store.item.pk), "pool": "IMP", "grade": "NEW", "qty": "20"}]},
-    )
-    assert changed.status_code == 200 and float(changed.json()["lines"][0]["qty"]) == 20
-    assert [h.qty for h in holds(doc["id"])] == [D(20)]
-
-
 # ---------------------------------------------------------------- over the limit
 def test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer(org, w):
-    w.incharge_off()
     w.limit()
     doc = w.create(700)  # x1.4: first tier only
     sent = w.go(doc["id"], "submit").json()
-    assert sent["stage"] == "WAITING_TIER" and sent["checks"][0]["tier_resolvers"] == ["sub_division"]
+    assert sent["stage"] == "WAITING_TIER" and sent["checks"][0]["why"] == ["issue"]
     instance = ApprovalInstance.objects.get(document_id=doc["id"])
     assert [s["resolver"] if "resolver" in s else s.get("name") for s in instance.steps] and len(instance.steps) == 1
     assert w.go(doc["id"], "otp").status_code == 409  # nothing is issued before the approval
@@ -215,17 +178,29 @@ def test_over_the_limit_goes_to_the_subdivision_and_then_waits_for_the_issuer(or
     assert w.finish(doc["id"]).json()["stage"] == "POSTED"
 
 
-def test_over_three_times_goes_up_to_the_division_too(org, w):
-    w.incharge_off()
+@pytest.mark.setting("br.approval.den_large_excess", "br.approval.large_excess_times")
+def test_a_large_excess_goes_to_the_den_as_well_when_that_is_on(org, w):
+    """CO-230. Off by default: whatever the excess, the AEN decides alone."""
+
+    def steps(qty):
+        doc = w.create(qty)
+        w.go(doc["id"], "submit")
+        return doc["id"], [s["resolver"] for s in ApprovalInstance.objects.get(document_id=doc["id"]).steps]
+
     w.limit(per_issue=100)
-    doc = w.create(450)  # x4.5: both tiers
-    w.go(doc["id"], "submit")
-    instance = ApprovalInstance.objects.get(document_id=doc["id"])
-    assert len(instance.steps) == 2
-    w.approve(doc["id"], w.aen)
-    assert w.get(doc["id"])["stage"] == "WAITING_TIER"  # the DEN is still to answer
-    w.approve(doc["id"], w.den)
-    assert w.get(doc["id"])["stage"] == "READY"
+    assert steps(450)[1] == ["sub_division"]
+    w.set("br.approval.den_large_excess", True)
+    pk, both = steps(301)  # above three times the limit
+    assert both == ["sub_division", "division"]
+    assert steps(300)[1] == ["sub_division"]
+    w.approve(pk, w.aen)
+    assert w.get(pk)["stage"] == "WAITING_TIER"  # the DEN is still to answer
+    w.approve(pk, w.den)
+    assert w.get(pk)["stage"] == "READY"
+    w.set("br.approval.large_excess_times", 5)
+    assert steps(450)[1] == ["sub_division"]
+    w.set("br.approval.large_excess_times", 2)
+    assert steps(210)[1] == ["sub_division", "division"]
 
 
 def test_a_wrong_line_says_which_and_why(org, w):
@@ -240,7 +215,6 @@ def test_a_wrong_line_says_which_and_why(org, w):
 
 def test_a_split_expects_the_recovered_material_once(org, w):
     """Chrome walk 6: both halves expected the full quantity back."""
-    w.incharge_off()
     w.limit()
     other = build_store(org, name="Other item")
     other.receive(300)
@@ -255,7 +229,6 @@ def test_a_split_expects_the_recovered_material_once(org, w):
 
 def test_the_keeper_finds_the_open_issues_in_one_list(org, w):
     """Chrome walk 6: an approved issue could not be handed over, no screen listed it."""
-    w.incharge_off()
     w.limit()
     waiting, within = w.create(700), w.create(20)
     w.go(waiting["id"], "submit")
@@ -267,7 +240,6 @@ def test_the_keeper_finds_the_open_issues_in_one_list(org, w):
 
 def test_the_approver_sees_who_what_and_the_limit(org, w):
     """Chrome walk 6: the inbox said "Direct out CML" and nothing about the issue."""
-    w.incharge_off()
     w.limit(per_issue=500)
     doc = w.create(700)
     assert w.go(doc["id"], "submit").json()["stage"] == "WAITING_TIER"
@@ -281,7 +253,6 @@ def test_the_approver_sees_who_what_and_the_limit(org, w):
 
 
 def test_a_mixed_document_splits_and_the_within_part_is_not_held_back(org, w):
-    w.incharge_off()
     w.limit()
     other = build_store(org, name="Other item")
     other.receive(300)
@@ -305,8 +276,7 @@ def test_a_mixed_document_splits_and_the_within_part_is_not_held_back(org, w):
 
 
 def test_the_month_counts_what_was_issued_already(org, w):
-    w.incharge_off()
-    w.limit(per_issue=1000, per_month_qty=D(800))
+    w.limit(per_issue=1000, per_month=D(800))
     first = w.create(500)
     w.go(first["id"], "submit")
     w.finish(first["id"])
@@ -315,8 +285,7 @@ def test_the_month_counts_what_was_issued_already(org, w):
 
 
 def test_a_document_still_open_counts_in_the_month(org, w):
-    w.incharge_off()
-    w.limit(per_issue=1000, per_month_qty=D(800))
+    w.limit(per_issue=1000, per_month=D(800))
     first = w.create(500)
     assert w.go(first["id"], "submit").json()["stage"] == "READY"  # not posted yet, but it will leave the store
     second = w.create(400)
@@ -324,7 +293,6 @@ def test_a_document_still_open_counts_in_the_month(org, w):
 
 
 def test_the_issuer_hears_when_the_tier_approves(org, w):
-    w.incharge_off()
     w.limit()
     doc = w.create(700)
     w.go(doc["id"], "submit")
@@ -335,7 +303,6 @@ def test_the_issuer_hears_when_the_tier_approves(org, w):
 
 
 def test_a_rejection_releases_the_hold_and_cancels(org, w):
-    w.incharge_off()
     w.limit()
     doc = w.create(700)
     w.go(doc["id"], "submit")
@@ -350,7 +317,6 @@ def test_a_paper_sent_back_is_corrected_and_sent_again(org, w):
     """BUG-210: the issuer hears it, finds the paper with the reason, changes the same paper and sends it again."""
     from apps.br_comms.models import Delivery
 
-    w.incharge_off()
     w.limit()
     doc = w.create(700)
     w.go(doc["id"], "submit")
@@ -371,13 +337,12 @@ def test_a_paper_sent_back_is_corrected_and_sent_again(org, w):
 
 # ---------------------------------------------------------------- the code
 def test_a_wrong_code_posts_nothing(org, w):
-    w.incharge_off()
     doc = w.create(10)
     w.go(doc["id"], "submit")
     sent = w.go(doc["id"], "otp").json()
     codes = {
-        "issuer": {
-            "challenge_id": sent["challenges"]["issuer"]["challenge_id"],
+        "incharge": {
+            "challenge_id": sent["challenges"]["incharge"]["challenge_id"],
             "code": "000000" if last_code() != "000000" else "111111",
         }
     }
@@ -388,7 +353,6 @@ def test_a_wrong_code_posts_nothing(org, w):
 
 
 def test_confirm_without_asking_for_a_code_is_refused(org, w):
-    w.incharge_off()
     doc = w.create(10)
     w.go(doc["id"], "submit")
     res = w.go(doc["id"], "confirm", codes={})
@@ -403,7 +367,6 @@ def test_an_expired_code_is_refused(org, w, monkeypatch):
 
     from apps.br_comms.models import OtpChallenge
 
-    w.incharge_off()
     doc = w.create(10)
     w.go(doc["id"], "submit")
     mail.outbox.clear()
@@ -413,14 +376,13 @@ def test_an_expired_code_is_refused(org, w, monkeypatch):
     res = w.go(
         doc["id"],
         "confirm",
-        codes={"issuer": {"challenge_id": sent["challenges"]["issuer"]["challenge_id"], "code": code}},
+        codes={"incharge": {"challenge_id": sent["challenges"]["incharge"]["challenge_id"], "code": code}},
     )
     assert res.status_code == 400 and res.json()["error"]["details"][0]["code"] == "otp_expired"
     assert w.get(doc["id"])["stage"] == "READY"
 
 
 def test_a_code_for_another_document_does_not_post_this_one(org, w):
-    w.incharge_off()
     first, second = w.create(10), w.create(20)
     w.go(first["id"], "submit")
     w.go(second["id"], "submit")
@@ -429,14 +391,13 @@ def test_a_code_for_another_document_does_not_post_this_one(org, w):
     res = w.go(
         second["id"],
         "confirm",
-        codes={"issuer": {"challenge_id": a["challenges"]["issuer"]["challenge_id"], "code": code_a}},
+        codes={"incharge": {"challenge_id": a["challenges"]["incharge"]["challenge_id"], "code": code_a}},
     )
     assert res.status_code == 400 and w.get(second["id"])["stage"] == "READY"
 
 
 @pytest.mark.setting("br.otp.direct_out_enabled")
 def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
-    w.incharge_off()
     w.set("br.otp.direct_out_enabled", False)
     doc = w.create(10)
     w.go(doc["id"], "submit")
@@ -444,34 +405,8 @@ def test_with_the_otp_switched_off_it_posts_without_a_code(org, w):
     assert w.go(doc["id"], "confirm").json()["stage"] == "POSTED"
 
 
-@pytest.mark.setting("br.otp.direct_out_recipient")
-def test_both_codes_are_needed_when_the_receiver_must_confirm_too(org, w):
-    w.incharge_off()
-    w.set("br.otp.direct_out_recipient", "both")
-    doc = w.create(10)
-    w.go(doc["id"], "submit")
-    mail.outbox.clear()
-    sent = w.go(doc["id"], "otp").json()
-    assert set(sent["challenges"]) == {"issuer", "receiver"}
-    mails = {m.to[0]: re.findall(r"\b(\d{6})\b", str(m.body))[0] for m in mail.outbox}
-    issuer_mail = next(a for a in mails if a != "rahim@example.test")
-    only_issuer = {"issuer": {"challenge_id": sent["challenges"]["issuer"]["challenge_id"], "code": mails[issuer_mail]}}
-    assert w.go(doc["id"], "confirm", codes=only_issuer).status_code == 400
-    both = {
-        **only_issuer,
-        "receiver": {
-            "challenge_id": sent["challenges"]["receiver"]["challenge_id"],
-            "code": mails["rahim@example.test"],
-        },
-    }
-    final = w.go(doc["id"], "confirm", codes=both)
-    assert final.status_code == 200, final.json()
-    assert final.json()["stage"] == "POSTED"
-
-
 # ---------------------------------------------------------------- the challan number and double confirms
 def test_challan_numbers_are_unique_and_in_sequence(org, w):
-    w.incharge_off()
     numbers = []
     for _ in range(3):
         doc = w.create(5)
@@ -482,7 +417,6 @@ def test_challan_numbers_are_unique_and_in_sequence(org, w):
 
 
 def test_a_posted_document_cannot_be_posted_or_cancelled_again(org, w):
-    w.incharge_off()
     w.set("br.otp.direct_out_enabled", False)
     doc = w.create(10)
     w.go(doc["id"], "submit")
@@ -493,7 +427,6 @@ def test_a_posted_document_cannot_be_posted_or_cancelled_again(org, w):
 
 # ---------------------------------------------------------------- cancel and edit
 def test_cancel_releases_the_hold_and_takes_the_child_with_it(org, w):
-    w.incharge_off()
     w.limit()
     doc = w.create(700, extra_lines=[])
     w.go(doc["id"], "submit")
@@ -505,7 +438,6 @@ def test_cancel_releases_the_hold_and_takes_the_child_with_it(org, w):
 
 
 def test_only_a_draft_can_be_changed(org, w):
-    w.incharge_off()
     doc = w.create(10)
     w.go(doc["id"], "submit")
     assert send(w.sk, "patch", f"{URL}{doc['id']}/", {"request_via": "APP"}).status_code == 409
@@ -565,7 +497,6 @@ def test_a_receiver_from_another_store_is_refused(org, w):
 
 
 def test_office_use_needs_no_person(org, w):
-    w.incharge_off()
     body = w.body(10, kind="OFFICE_USE")
     body["work"]["description"] = ""
     doc = w.create(10, kind="OFFICE_USE")
@@ -617,7 +548,6 @@ def test_another_stores_keeper_cannot_see_or_touch_the_document(org, w):
 
 
 def test_the_list_shows_the_stores_documents_and_filters_by_stage(org, w):
-    w.incharge_off()
     a, b = w.create(10), w.create(20)
     w.go(a["id"], "submit")
     rows = send(w.sk, "get", URL).json()["results"]
@@ -633,7 +563,6 @@ def test_a_person_without_the_issue_permission_is_refused(org, w):
 
 
 def test_the_audit_trail_names_each_step(org, w):
-    w.incharge_off()
     doc = w.create(10)
     w.go(doc["id"], "submit")
     w.finish(doc["id"])
@@ -650,13 +579,11 @@ def test_the_lookup_lists_gangs_members_and_active_work_types(org, w):
     assert data["work_types"] and all(x["is_active"] for x in data["work_types"])
 
 
-def test_the_stock_lookup_shows_what_can_be_issued_and_the_limit(org, w):
-    w.limit(per_issue=500, per_month_qty=D(4000))
+def test_the_stock_lookup_shows_what_can_be_issued(org, w):
     w.create(300)  # held: not free any more
     rows = send(w.sk, "get", URL + f"stock/?office={CML}&q={w.store.item.code}").json()
     assert len(rows) == 1 and rows[0]["id"] == str(w.store.item.pk)
     assert rows[0]["stock"][0]["pool"] == "IMP" and float(rows[0]["stock"][0]["available"]) == 1700
-    assert float(rows[0]["limits"][0]["per_issue_qty"]) == 500 and rows[0]["limits"][0]["pool"] == "IMP"
     assert send(w.sk, "get", URL + f"stock/?office={CML}&q=zzzz-none").json() == []
 
 
@@ -681,26 +608,10 @@ def test_the_stores_list_has_only_the_stores_in_reach(org, w):
     assert send(client_for(w.aen, org), "get", URL + "stores/").status_code == 403
 
 
-def test_the_lookup_says_how_a_document_will_go(org, w):
-    first = send(w.sk, "get", URL + f"lookup/?office={CML}").json()
-    assert first["needs_incharge"] is True and first["otp_required"] is True
-    w.incharge_off()
-    w.set("br.otp.direct_out_enabled", False)
-    second = send(w.sk, "get", URL + f"lookup/?office={CML}").json()
-    assert second["needs_incharge"] is False and second["otp_required"] is False
-    both = client_for(holder(org, "SSAE-CML", "SK-CML"), org)
-    w.set("br.otp.direct_out_enabled", True)
-    services.save_override(w.admin, org, w.store.office, "direct_out", incharge=True, inspection=None)
-    assert (
-        send(both, "get", URL + f"lookup/?office={CML}").json()["needs_incharge"] is False
-    )  # the In-Charge issues alone
-
-
 def test_a_posted_issue_carries_the_challan_in_the_ledger_and_tells_the_requester(org, w):
     from apps.br_comms.models import Delivery
     from apps.inventory.models import InventoryTransaction
 
-    w.incharge_off()
     doc = w.create(100)
     w.go(doc["id"], "submit")
     posted = w.finish(doc["id"]).json()
@@ -711,25 +622,7 @@ def test_a_posted_issue_carries_the_challan_in_the_ledger_and_tells_the_requeste
     assert Delivery.objects.filter(event_code="br.direct_out.posted").exists()
 
 
-def test_a_code_verified_by_one_keeper_does_not_stand_for_another(org, w):
-    from apps.br_store import services_out
-    from core.common.exceptions import ValidationFailed
-
-    w.incharge_off()
-    doc = w.create(10)
-    w.go(doc["id"], "submit")
-    w.go(doc["id"], "otp")
-    info = BrIssueInfo.objects.get(document_id=doc["id"])
-    info.otp_challenges = {**info.otp_challenges, "verified": ["issuer"], "verified_by": {"issuer": str(w.keeper.pk)}}
-    info.save()
-    other = w.incharge  # a second person at the same store, not the keeper who was verified
-    with pytest.raises(ValidationFailed):
-        services_out._check_codes(other, org, BrIssueInfo.objects.get(pk=info.pk), {})
-    services_out._check_codes(w.keeper, org, BrIssueInfo.objects.get(pk=info.pk), {})
-
-
 def test_the_open_list_can_be_searched_and_cut_by_date(org, w):
-    w.incharge_off()
     first, second = w.create(10)["id"], w.create(20)["id"]
     base = URL
     assert send(w.sk, "get", base).json()["count"] == 2
@@ -743,38 +636,13 @@ def test_the_open_list_can_be_searched_and_cut_by_date(org, w):
 
 def test_a_pool_limit_is_checked_for_the_whole_document(org, w):
     """review 4 S4: two items of one pool, each under the pool's per-issue limit, are over it together."""
-    w.incharge_off()
-    services.save_limit(  # a pool row: no item
-        w.admin, org, w.store.office, {"pool": w.store.pool("IMP").pk, "per_issue_qty": D(100), "tiers": DEMO_TIERS}
-    )
+    w.limit(per_issue=100, pool=w.store.pool("IMP").pk)
     other = build_store(org, name="Other item")
     other.receive(300)
     doc = w.create(60, extra_lines=[{"item": str(other.item.pk), "pool": "IMP", "grade": "NEW", "qty": "60"}])
     sent = w.go(doc["id"], "submit").json()
     assert sent["stage"] == "WAITING_TIER"  # 60 + 60 = 120 against 100
-    assert {c["status"] for c in sent["checks"]} == {"over"}
-
-
-def test_unused_material_comes_back_from_a_direct_stock_out(org, w):
-    """4.5 / D-BR-054: a return against the challan: capped by what was issued, to RETURNED stock, scope-checked."""
-    w.incharge_off()
-    w.limit()
-    doc = w.create(100)
-    w.go(doc["id"], "submit")
-    assert w.finish(doc["id"]).status_code == 200
-    url = f"{URL}{doc['id']}/return/"
-    item = str(w.store.item.pk)
-    ok = send(w.sk, "post", url, {"item": item, "qty": "30", "grade": "NEW", "reason": "not needed"})
-    assert ok.status_code == 201, ok.json()
-    returned = InventoryBalance.objects.filter(
-        warehouse=w.store.office.warehouse, item=w.store.item, status__code="RETURNED"
-    )
-    assert sum(r.on_hand for r in returned) == D(30)
-    over = send(w.sk, "post", url, {"item": item, "qty": "71", "grade": "NEW"})
-    assert over.status_code == 400 and "over_returned" in str(over.json())  # 100 issued, 30 back
-    assert send(w.sk, "post", url, {"item": str(uuid.uuid4()), "qty": "1", "grade": "NEW"}).status_code == 400
-    assert send(w.sk, "post", url, {"item": item, "qty": "70", "grade": "NEW"}).status_code == 201
-    assert BrReturn.objects.filter(issue__document_id=doc["id"]).count() == 2
+    assert all(c["over"] and D(str(c["asked"])) == 120 for c in sent["checks"])
 
 
 def test_an_unsent_form_is_kept_on_the_server_for_its_owner_only(org, w):
@@ -792,29 +660,3 @@ def test_an_unsent_form_is_kept_on_the_server_for_its_owner_only(org, w):
     assert send(w.sk, "put", url, [1, 2]).status_code == 400  # a list instead of an object: refused, not a crash
     assert send(w.sk, "delete", url).status_code == 204
     assert send(w.sk, "get", url).json()["data"] is None
-
-
-# ---------------------------------------------------------------- a value limit and stock with no cost (D-BR-078)
-def test_stock_with_no_cost_under_a_value_limit_needs_approval_and_says_why(org, w):
-    w.incharge_off()
-    w.limit(per_issue=500, per_issue_value=D(5000))
-    assert not InventoryBalance.objects.filter(item=w.store.item, value__gt=0).exists()  # the fixture has no cost
-    stock = send(w.sk, "get", f"{URL}stock/?office={CML}").json()
-    assert stock[0]["limits"][0]["cost_unknown_grades"] == ["NEW"]
-    doc = w.create(5)
-    w.go(doc["id"], "submit")
-    got = w.get(doc["id"])
-    assert got["stage"] == "WAITING_TIER" and got["checks"][0]["reason"] == "cost_unknown"
-    inbox = send(client_for(w.aen, org), "get", "/approvals/inbox/").json()["results"]
-    (row,) = [r for r in inbox if r["document_id"] == doc["id"]]
-    assert w.store.item.code in row["detail_en"] and "মূল্য জানা নেই" in row["detail_bn"]
-    w.approve(doc["id"], w.aen)
-    assert w.get(doc["id"])["stage"] == "READY"
-
-
-def test_stock_with_no_cost_and_only_a_quantity_limit_passes(org, w):
-    w.incharge_off()
-    w.limit(per_issue=500)
-    doc = w.create(5)
-    w.go(doc["id"], "submit")
-    assert w.get(doc["id"])["stage"] == "READY"

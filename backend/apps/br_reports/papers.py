@@ -53,7 +53,7 @@ def transfer_data(user: User, organization: Organization, pk: uuid.UUID, kind: s
     if kind not in ("challan", "gate-pass"):
         raise NotFoundError("Unknown paper.")
     offices = org_selectors.office_qs(user, organization, VIEW)
-    related = ("source", "destination", "item__base_uom", "pool", "grade", "carrier__designation")
+    related = ("source", "destination", "carrier__designation", "confirmed_by")
     info = (
         TransferOrderInfo.objects.filter(organization=organization, pk=pk, source__in=offices)
         .select_related(*related)
@@ -72,7 +72,9 @@ def receipt_data(user: User, organization: Organization, pk: uuid.UUID) -> dict[
     """The receipt of a posted stock in of an office the person's scope reaches; else 404 (D-BR-056)."""
     offices = org_selectors.office_qs(user, organization, VIEW)
     info = (
-        BrReceiptInfo.objects.filter(organization=organization, office__in=offices, stage=ReceiptStage.POSTED)
+        BrReceiptInfo.objects.filter(
+            organization=organization, office__in=offices, stage__in=(ReceiptStage.POSTED, ReceiptStage.REVERSED)
+        )
         .filter(Q(pk=pk) | Q(document_id=pk))
         .select_related("office", "document", "created_by")
         .first()

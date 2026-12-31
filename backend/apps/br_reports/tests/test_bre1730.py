@@ -41,7 +41,6 @@ def ledger_closing(office):
 
 
 def test_closing_is_opening_plus_receipts_minus_issues_and_matches_the_ledger(org, w):  # noqa: F811
-    w.incharge_off()
     w.limit()
     doc = w.create(100)
     w.go(doc["id"], "submit")
@@ -91,7 +90,7 @@ def test_a_reversal_of_an_earlier_months_document_is_still_printed(org, w):  # n
     with connection.cursor() as cur:  # the ledger refuses updates; move the posted issue to last month at the table
         cur.execute("SET CONSTRAINTS ALL IMMEDIATE")
         cur.execute("ALTER TABLE inventory_inventorymovement DISABLE TRIGGER USER")
-        cur.execute("UPDATE inventory_inventorymovement SET posted_at = %s WHERE txn_id = %s", [last_month, issued.pk])
+        cur.execute("UPDATE inventory_inventorymovement SET counts_on = %s WHERE txn_id = %s", [last_month, issued.pk])
         cur.execute("ALTER TABLE inventory_inventorymovement ENABLE TRIGGER USER")
         cur.execute("SET CONSTRAINTS ALL DEFERRED")
     _undo(issued)
@@ -114,13 +113,13 @@ def test_a_later_month_opens_with_the_closing_of_the_one_before(org, w):  # noqa
 
 def test_a_transfer_is_an_issue_at_the_sender_and_a_receipt_at_the_receiver(org, lab):  # noqa: F811
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     year, month = this_month()
     sender = bre1730.build_return(lab.lkm.office, year, month).sections[0].rows[0]
     assert sender.issued == D(200) and sender.issues[0].party == lab.cml.office.name_bn
     assert sender.issues[0].voucher.startswith("CH")
     assert bre1730.build_return(lab.cml.office, year, month).sections == []  # on the road: not in the store yet
-    lab.go(order["id"], "receive", "sk_cml", {"qty_received": "200"})
+    lab.arrive(order["id"], "sk_cml", 200)
     receiver = bre1730.build_return(lab.cml.office, year, month).sections[0].rows[0]
     assert receiver.received == D(200) and receiver.receipts[0].party == lab.lkm.office.name_bn
     assert receiver.closing == D(200)

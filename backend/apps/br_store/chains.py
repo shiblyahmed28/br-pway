@@ -14,6 +14,9 @@ from apps.workflow.services import design
 from core.accounts.models import User
 from core.organizations.models import Organization
 
+# the engine finds a store's workflow by this name: opening stock keeps the one it was made with in the first build
+_NAMES = {"br_opening": "opening stock"}
+
 
 def ensure_workflow(
     actor: User, organization: Organization, document_type: str, office: Office, chain: list[str], title_bn: str
@@ -22,7 +25,7 @@ def ensure_workflow(
         actor,
         organization,
         document_type=document_type,
-        name_en=f"BR {document_type}: {office.key}",
+        name_en=f"BR {_NAMES.get(document_type, document_type)}: {office.key}",
         name_bn=f"{title_bn}: {office.key}",
         warehouse_id=cast(Any, office.warehouse_id),  # a store always has one
         steps=[{"resolver": code} for code in chain],

@@ -1,0 +1,6 @@
+Subject: {{ document }}: still waiting for your approval
+
+{{ office_name }}: {{ paper }} is still waiting for your approval.
+{{ detail }}
+
+— BR P-Way MMS

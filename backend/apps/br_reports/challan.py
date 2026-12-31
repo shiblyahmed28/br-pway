@@ -23,6 +23,7 @@ from django.utils.safestring import mark_safe
 from apps.br_org import holders
 from apps.br_org.models import Employee, Office
 from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
+from apps.br_store.services_out import confirmed_by
 from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
@@ -133,11 +134,12 @@ def _incharge(office: Office, approver_user: Any) -> Employee | None:
     return _staff(office, "SSAE/WAY")
 
 
-def _incharge_signed(office: Office, document_id: Any) -> dict[str, str]:
-    """The In-Charge's place on the paper. Who acted for the In-Charge signs, and the paper shows both names."""
-    action = _approval(document_id)
-    user = action.actor if action else None
-    stood_in = _acted_for(office, user, action.created_at) if action else None
+def _incharge_signed(office: Office, document_id: Any, confirmed: tuple[Any, Any] | None = None) -> dict[str, str]:
+    """The In-Charge's place on the paper. Who acted for the In-Charge signs, and the paper shows both names.
+    `confirmed`: who let a stock out go with their code, and when (13.3); else who approved it counts."""
+    action = None if confirmed else _approval(document_id)
+    user, at = confirmed or ((action.actor, action.created_at) if action else (None, None))
+    stood_in = _acted_for(office, user, at)
     if stood_in is not None and stood_in["post"] == "SSAE":
         person = _signed(Employee.objects.filter(user=user).select_related("designation").first(), user)
         person["acting"] = f"ভারপ্রাপ্ত, {stood_in['name_bn']} এর পক্ষে" if stood_in["name_bn"] else "ভারপ্রাপ্ত"
@@ -189,7 +191,7 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
         "signers": [
             ("গ্রহণকারী", receiver),
             ("স্টোর কিপার", _signed(_keeper(info.office, info.created_by), info.created_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id, confirmed_by(info))),
         ],
     }
 
@@ -234,6 +236,7 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         receiver = {"name": to, "post": ""}
     else:
         to, receiver = "", {"name": "", "post": ""}
+    confirmed = (made.confirmed_by, made.confirmed_at) if made.confirmed_by_id else None
     return {
         "kind": kind,
         "number": made.challan_no,
@@ -246,7 +249,7 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
         "signers": [
             ("গ্রহণকারী", receiver),
             ("স্টোর কিপার", _signed(_keeper(info.office, made.issue.issued_by), made.issue.issued_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id)),
+            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id, confirmed)),
         ],
     }
 
@@ -254,8 +257,8 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
 def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dict[str, Any]:
     """The paper of one transfer between two stores: the challan and the gate pass of the dispatch."""
     ft_in = set(masterdata_selectors.ft_in_unit_codes(info.organization))
-    uom = info.item.base_uom
     number = info.challan_no if kind == "challan" else info.gate_pass_no
+    confirmed = (info.confirmed_by, info.confirmed_at) if info.confirmed_by_id else None
     return {
         "kind": kind,
         "number": number,
@@ -264,13 +267,26 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
         "office": info.source,
         "to": info.destination.name_bn,
         "to_public": info.destination.name_bn,  # an office, not a person
-        "lines": [_line(info.item, uom, info.qty, info.pool, info.grade, ft_in)],
-        "remarks": info.order_text_bn,
+        "lines": [
+            _line(x.item, x.item.base_uom, x.qty, x.pool, x.grade, ft_in)
+            for x in info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no")
+        ],
+        # who ordered it stands in the remarks, as on the challans of BR
+        "remarks": " ".join(
+            x for x in (info.order_text_bn, f"আদেশদাতা: {info.officers_bn}।" if info.officers_bn else "") if x
+        ),
         "carrier": _person(info.carrier),
         "signers": [
             ("গ্রহণকারী", _person(_staff(info.destination, "OPERATOR"))),
             ("বাহক", _person(info.carrier)),
-            ("স্টোর ইনচার্জ", _person(_staff(info.source, "SSAE/WAY"))),
+            (
+                "স্টোর ইনচার্জ",
+                (
+                    _incharge_signed(info.source, info.pk, confirmed)
+                    if confirmed
+                    else _person(_staff(info.source, "SSAE/WAY"))
+                ),
+            ),
         ],
     }
 

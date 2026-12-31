@@ -15,14 +15,16 @@ from rest_framework.response import Response
 
 from apps.br_comms import otp as otp_service
 from apps.br_org import selectors as org_selectors
+from apps.br_org.rules import setting
 from core.audit.context import client_info
 from core.common.api.pagination import PagePagination
 from core.common.exceptions import NotFoundError
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import ANY_MEMBER
 
-from . import selectors, services_drafts, services_out, services_req
+from . import selectors, services_dates, services_drafts, services_out
 from .models import BrIssueInfo, IssueStage
+from .selectors_reverse import with_reversals
 from .views import _actor, _Base
 
 ISSUE = services_out.ISSUE
@@ -33,6 +35,8 @@ class DirectOutWriteSerializer(serializers.Serializer[Any]):
     receiver = serializers.DictField(required=False)
     work = serializers.DictField(required=False)
     request_via = serializers.CharField(required=False)
+    real_date = serializers.CharField(required=False, allow_blank=True)
+    late_reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
     lines = serializers.ListField(child=serializers.DictField(), required=False)
 
 
@@ -76,7 +80,8 @@ class DirectOutListView(_Base):
         )
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows, request)
-        return paginator.get_paginated_response([selectors.direct_out_row(x) for x in page or []])
+        found = [selectors.direct_out_row(x) for x in page or []]
+        return paginator.get_paginated_response(with_reversals(organization, "direct_out", found))
 
     @extend_schema(request=DirectOutWriteSerializer, responses={201: OpenApiTypes.OBJECT})
     def post(self, request: Request) -> Response:
@@ -134,7 +139,9 @@ class DirectOutLookupView(_Base):
             {
                 **selectors.receiver_lookup(organization, office),
                 "work_types": [w for w in selectors.work_types(organization) if w["is_active"]],
-                "needs_incharge": services_out.waits_for_incharge(_actor(request), organization, office),
+                "approval": str(setting(services_out.APPROVAL_RULE, office)),
+                "in_charge": _actor(request) in services_out.in_charge(office),
+                "late_reason_days": services_dates.late_days(office),
                 "otp_required": otp_service.enabled("DIRECT_OUT"),
             }
         )
@@ -191,6 +198,15 @@ class DirectOutCancelView(_Step):
         services_out.cancel(_actor(request), current_organization(request), pk)
 
 
+class DirectOutDenyView(_Step):
+    """The In-Charge answers "not my instruction"; the service checks that it is them."""
+
+    required_permission = {"post": services_out.INCHARGE_APPROVE}
+
+    def run(self, request: Request, pk: uuid.UUID) -> None:
+        services_out.deny(_actor(request), current_organization(request), pk)
+
+
 class DirectOutOtpView(_Base):
     required_permission = {"post": ISSUE}
 
@@ -212,29 +228,6 @@ class DirectOutConfirmView(_Base):
         body.is_valid(raise_exception=True)
         services_out.confirm(_actor(request), current_organization(request), pk, body.validated_data.get("codes"))
         return _answer(request, pk)
-
-
-class IssueReturnSerializer(serializers.Serializer[Any]):
-    item = serializers.UUIDField()
-    qty = serializers.CharField()
-    grade = serializers.CharField()
-    reason = serializers.CharField(required=False, allow_blank=True, max_length=300)
-
-
-class DirectOutReturnView(_Base):
-    """Unused material back from a direct stock out (D-BR-054)."""
-
-    required_permission = {"post": services_req.RECEIVE}
-
-    @extend_schema(request=IssueReturnSerializer, responses={201: OpenApiTypes.OBJECT})
-    def post(self, request: Request, pk: uuid.UUID) -> Response:
-        body = IssueReturnSerializer(data=request.data)
-        body.is_valid(raise_exception=True)
-        v = body.validated_data
-        made = services_req.create_issue_return(
-            _actor(request), current_organization(request), pk, v["item"], v["qty"], v["grade"], v.get("reason", "")
-        )
-        return Response({"id": str(made.pk), "qty": str(made.qty), "grade": made.grade.code}, status=201)
 
 
 class FormDraftView(_Base):

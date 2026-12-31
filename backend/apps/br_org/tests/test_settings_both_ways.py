@@ -15,11 +15,9 @@ from apps.br_comms.notify import services as notify_services
 from apps.br_items.tests.world import build_store
 from apps.br_map import selectors as map_selectors
 from apps.br_org.tests.test_scope import office
-from apps.br_purchase import services as purchase_services
-from apps.br_purchase.models import PurchaseRequisition
 from apps.br_reports import services as return_services
 from apps.br_reports.models import MonthlyReturn
-from apps.br_store import policy
+from apps.br_store import policy, rulebook
 from apps.br_store import services as store_services
 from apps.br_store.settings_defs import TXN_TYPES
 from apps.br_transfer.tests.test_transfer import lab  # noqa: F401
@@ -38,10 +36,14 @@ def put(org: Any, key: str, value: Any) -> None:
 
 
 # ---------------------------------------------------------------- approvals
+def asked(code, of_store, **about):
+    return [step.resolver for step in rulebook.steps(code, of_store, **about)]
+
+
 @pytest.mark.setting(
-    "br.enforce.incharge_direct_out", "br.enforce.incharge_direct_in", "br.enforce.incharge_pool_move",
+    "br.enforce.incharge_direct_in", "br.enforce.incharge_pool_move",
     "br.enforce.incharge_damage", "br.enforce.incharge_audit_adj", "br.enforce.incharge_opening",
-    "br.enforce.incharge_return", "br.enforce.incharge_transfer_dispatch", "br.enforce.incharge_in_*",
+    "br.enforce.incharge_return", "br.enforce.incharge_in_*",
 )  # fmt: skip
 @pytest.mark.parametrize("txn", TXN_TYPES)
 def test_the_incharge_switch_of_every_kind_of_paper(org, txn):
@@ -55,21 +57,25 @@ def test_the_incharge_switch_of_every_kind_of_paper(org, txn):
             assert policy.incharge_required(lkm, txn) is general
 
 
-@pytest.mark.setting("br.chain.opening", "br.chain.damage", "br.chain.audit_adj", "br.chain.over_limit")
+@pytest.mark.setting(
+    "br.chain.opening", "br.chain.damage", "br.chain.audit_adj", "br.chain.over_limit", "br.chain.stock_in",
+    "br.chain.pool_move", "br.chain.reversal",
+)  # fmt: skip
 @pytest.mark.parametrize("kind", policy.CHAINS)
 def test_the_chain_of_every_kind_of_paper(org, kind):
     cml = office(org, "SSAE/WAY-CML")
     for steps in (["sub_division"], ["sub_division", "division"]):
         put(org, policy.CHAINS[kind][0], ",".join(steps))
-        assert [c for c in policy.chain_for(kind, cml) if c != policy.INCHARGE] == steps
+        papers = [p.code for p in rulebook.PAPERS.values() if p.chain == policy.CHAINS[kind][0]]
+        assert papers and all(asked(code, cml, by_incharge=True) == steps for code in papers)
 
 
 @pytest.mark.setting("br.chain.pr")
 def test_the_chain_of_a_purchase_requisition(org):
-    pr = PurchaseRequisition(organization=org, office=office(org, "SSAE/WAY-CML"))
-    assert purchase_services.chain_for(org, pr) == ["sub_division", "division"]
+    cml = office(org, "SSAE/WAY-CML")
+    assert asked("purchase", cml) == ["sub_division", "division"]
     put(org, "br.chain.pr", "division")
-    assert purchase_services.chain_for(org, pr) == ["division"]
+    assert asked("purchase", cml) == ["division"]
 
 
 # ---------------------------------------------------------------- monthly return
@@ -95,19 +101,19 @@ def test_the_days_of_the_return_reminder(org):
 
 @pytest.mark.setting("br.chain.return_reopen")
 def test_who_reopens_a_month(org):
-    assert return_services._chain(org) == ["division"]
+    cml = office(org, "SSAE/WAY-CML")
+    assert asked("return_reopen", cml) == ["division"]
     put(org, "br.chain.return_reopen", "sub_division,division")
-    assert return_services._chain(org) == ["sub_division", "division"]
+    assert asked("return_reopen", cml) == ["sub_division", "division"]
 
 
 # ---------------------------------------------------------------- transfer, map
 @pytest.mark.setting("br.gatepass.on_dispatch")
 def test_a_dispatch_makes_a_gate_pass_or_not(org, lab):  # noqa: F811
-    lab.incharge_off()
     numbers = []
     for on in (True, False):
         put(org, "br.gatepass.on_dispatch", on)
-        sent = lab.go(lab.made(10)["id"], "dispatch", "sk_lkm", {"carrier": str(lab.man.pk)}).json()
+        sent = lab.leave(lab.made(10)["id"], "sk_lkm").json()
         assert sent["stage"] == "IN_TRANSIT" and sent["challan_no"]
         numbers.append(sent["gate_pass_no"])
     assert numbers[0].startswith("GP") and not numbers[1]

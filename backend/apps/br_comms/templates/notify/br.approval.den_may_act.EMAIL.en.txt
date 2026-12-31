@@ -1,0 +1,6 @@
+Subject: {{ document }}: you may decide now
+
+{{ office_name }}: {{ paper }} has waited several days for the AEN/SAEN. You may decide it now too.
+{{ detail }}
+
+— BR P-Way MMS

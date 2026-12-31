@@ -30,7 +30,7 @@ register_master(
         "Requisition needs SSAE approval", "চাহিদাপত্রে এসএসএই-এর অনুমোদন লাগবে", "On", "চালু", True,
         "When on, a requisition waits for the SSAE before the keeper can issue it.",
         "চালু থাকলে চাহিদাপত্র এসএসএই অনুমোদন করার পর স্টোর কিপার মাল দিতে পারবেন।",
-        ("br.enforce.incharge_req_issue",), built_in="13.4",
+        ("br.enforce.incharge_req_issue",),
     ),
     MasterRow(
         "direct_out_approval", APPROVALS,
@@ -38,7 +38,7 @@ register_master(
         "Only above the limit", "শুধু সীমার বেশি হলে", True,
         "Decides whether a direct stock out goes to the AEN/SAEN never, only above the limit, or every time.",
         "সরাসরি স্টক আউট এইএন/এসএইএন-এর কাছে কখনও যাবে না, শুধু সীমার বেশি হলে যাবে, নাকি প্রতিবার যাবে তা ঠিক করে।",
-        ("br.approval.direct_out",), built_in="13.3",
+        ("br.approval.direct_out",),
     ),
     MasterRow(
         "stock_in_approval", APPROVALS,
@@ -46,7 +46,7 @@ register_master(
         "On, for each kind", "চালু, প্রতিটি ধরনের জন্য", True,
         "When on, received material counts as stock only after the AEN/SAEN has approved it.",
         "চালু থাকলে এইএন/এসএইএন অনুমোদন করার পরই গৃহীত মাল মজুদ হিসেবে গণ্য হবে।",
-        tuple(f"br.approval.{kind}" for kind in STOCK_IN_KINDS), built_in="13.5",
+        tuple(f"br.approval.{kind}" for kind in STOCK_IN_KINDS),
     ),
     MasterRow(
         "subdivision_approver", APPROVALS,
@@ -61,15 +61,15 @@ register_master(
         "Approval steps for each kind of paper", "প্রতিটি কাগজের অনুমোদনের ধাপ", "As in this plan", "পরিকল্পনা অনুযায়ী", False,
         "Decides which offices approve each kind of paper, one after the other.",
         "কোন কাগজ কোন কোন দপ্তর পরপর অনুমোদন করবে তা ঠিক করে।",
-        ("br.chain.opening", "br.chain.damage", "br.chain.audit_adj", "br.chain.over_limit", "br.chain.pr"),
-        built_in="13.1",
+        ("br.chain.stock_in", "br.chain.opening", "br.chain.damage", "br.chain.pool_move", "br.chain.audit_adj",
+         "br.chain.over_limit", "br.chain.reversal", "br.chain.pr"),
     ),
     MasterRow(
         "den_large_excess", APPROVALS,
         "Extra DEN step for large excess", "সীমার অনেক বেশি হলে ডিইএন-এর অতিরিক্ত ধাপ", "Off", "বন্ধ", False,
         "When on, a line far above its limit also needs the DEN.",
         "চালু থাকলে সীমার অনেক বেশি পরিমাণের জন্য ডিইএন-এর অনুমোদনও লাগবে।",
-        ("br.approval.den_large_excess",), built_in="13.2",
+        ("br.approval.den_large_excess", "br.approval.large_excess_times"),
     ),
     MasterRow(
         "pr_ce_amount", APPROVALS,
@@ -92,7 +92,7 @@ register_master(
         "1 day, 3 days", "১ দিন, ৩ দিন", False,
         "An approver is reminded after the first number of days; after the second the DEN may decide too.",
         "প্রথম সংখ্যার দিন পর অনুমোদনকারীকে মনে করানো হবে; দ্বিতীয় সংখ্যার দিন পর ডিইএন-ও সিদ্ধান্ত দিতে পারবেন।",
-        ("br.approval.reminder_days", "br.approval.den_after_days"), built_in="13.1",
+        ("br.approval.reminder_days", "br.approval.den_after_days"),
     ),
     # ------------------------------------------------------------ limits
     MasterRow(
@@ -100,13 +100,13 @@ register_master(
         "Limits per post and item, per issue and per month", "পদ ও আইটেম অনুযায়ী প্রতিবার ও প্রতি মাসের সীমা", "Empty", "খালি", True,
         "Above the limit a line also needs the AEN/SAEN; without a limit the SSAE decides alone.",
         "সীমার বেশি হলে এইএন/এসএইএন-এর অনুমোদনও লাগবে; সীমা না থাকলে এসএসএই একাই সিদ্ধান্ত দেবেন।",
-        place="/br/settings", built_in="13.2",
+        place="/br/settings",
     ),
     MasterRow(
         "person_limit", LIMITS, "Limit for one person", "একজন ব্যক্তির সীমা", "Empty", "খালি", True,
         "A person's own limit is used before the limit of the post.",
         "ব্যক্তির নিজের সীমা থাকলে পদের সীমার আগে সেটি ধরা হবে।",
-        place="/br/settings", built_in="13.2",
+        place="/br/settings",
     ),
     MasterRow(
         "reorder_level", LIMITS, "Reorder level per item", "আইটেম অনুযায়ী পুনঃচাহিদা স্তর", "Empty", "খালি", True,
@@ -132,7 +132,7 @@ register_master(
         "otp_receiver", OTP, "Who gets the stock-out OTP", "স্টক আউটের ওটিপি কে পাবেন", "SSAE", "এসএসএই", True,
         "Decides whose phone gets the code that confirms a stock out.",
         "স্টক আউট নিশ্চিত করার কোড কার ফোনে যাবে তা ঠিক করে।",
-        ("br.otp.direct_out_recipient",), built_in="13.3",
+        ("br.otp.direct_out_recipient",),
     ),
     MasterRow(
         "otp_channel", OTP, "OTP by SMS or email", "ওটিপি এসএমএস নাকি ইমেইলে", "SMS", "এসএমএস", False,
@@ -165,7 +165,7 @@ register_master(
         "late_entry_days", MONTH, "Reason needed for a late entry after", "দেরিতে এন্ট্রির কারণ লাগবে", "3 days", "৩ দিন পর", False,
         "An entry whose real date is older than this needs a reason.",
         "প্রকৃত তারিখ এর চেয়ে পুরোনো হলে কারণ লিখতে হবে।",
-        ("br.entry.late_reason_days",), built_in="13.5",
+        ("br.entry.late_reason_days",),
     ),
     MasterRow(
         "return_days", MONTH, "Draft day, due day, reminder", "খসড়ার দিন, জমার শেষ দিন, স্মরণ করানো",

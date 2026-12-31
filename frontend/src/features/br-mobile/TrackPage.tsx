@@ -3,16 +3,16 @@ import { Link, Navigate, useParams } from 'react-router';
 import { useMobileReq } from '@/api/brMobile';
 import { useReqStep } from '@/api/brRequisitions';
 import { errorText } from '@/api/errors';
-import { formatDateTime } from '@/components/datetime';
+import { useStatusWords } from '@/features/br-common/ReqStatus';
 import { MIcon } from './MIcon';
-import type { MIconName } from './MIcon';
 import { Head, ListState, Note } from './parts';
 import { useWords } from './words';
 
 /** Screen 5: a request followed like a parcel. */
 export default function TrackPage() {
   const { id = '' } = useParams();
-  const { t, pick, digits, qty, lang } = useWords();
+  const { t, pick, digits, qty } = useWords();
+  const words = useStatusWords();
   const { message } = AntApp.useApp();
   const req = useMobileReq(id);
   const act = useReqStep();
@@ -28,57 +28,10 @@ export default function TrackPage() {
     );
   // a message about a request that waits for this person's own answer
   if (d.can_approve) return <Navigate to={`/m/approve/${id}`} replace />;
-  const when = (action: string) => {
-    const at = d.timeline.filter((x) => x.action === action).at(-1)?.at;
-    return at ? formatDateTime(at, lang) : '';
-  };
   const ended = ['REJECTED', 'CANCELLED', 'EXPIRED'].includes(d.state);
   const approved = ['APPROVED', 'PARTIALLY_ISSUED', 'COMPLETED'].includes(d.state);
   const less = approved ? d.lines.filter((l) => Number(l.approved) < Number(l.asked)) : [];
-  const issues = d.issues.filter((x) => !x.reversed);
-  const readyAt = issues.filter((x) => x.ready_at && !x.collected_at).at(-1)?.ready_at ?? null;
-  // everything that was approved was handed out and collected; a part of it is not the end
-  const collected = d.state === 'COMPLETED' && d.handing === 'COLLECTED';
-  const collectedAt = issues.filter((x) => x.collected_at).at(-1)?.collected_at ?? null;
-  const partly = !collected && collectedAt !== null;
-  const ready = d.handing === 'READY';
-  const steps: { key: string; icon: MIconName; done: boolean; now?: boolean; small: string }[] = [
-    {
-      key: 'sent',
-      icon: 'check',
-      done: Boolean(d.submitted_at),
-      small: d.submitted_at ? formatDateTime(d.submitted_at, lang) : '',
-    },
-    {
-      key: 'approved',
-      icon: 'check',
-      done: approved,
-      now: d.state === 'PENDING_APPROVAL',
-      small: [
-        when('approved') || when('incharge_step_skipped'),
-        ...less.map((l) => `${pick(l.item_name_bn, l.item_name_en)} ${qty(l.approved)} ${l.uom}`),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    },
-    {
-      key: 'ready',
-      icon: 'box',
-      done: collected,
-      now: approved && !collected,
-      small: ready
-        ? `${formatDateTime(readyAt, lang)} · ${t('track.comeToStore')}`
-        : approved && !collected
-          ? t(partly ? 'track.moreToCome' : 'track.preparing')
-          : '',
-    },
-    {
-      key: 'collected',
-      icon: 'check',
-      done: collected,
-      small: collectedAt ? formatDateTime(collectedAt, lang) : t('track.codeHint'),
-    },
-  ];
+  const issued = d.issues.some((x) => !x.reversed);
   const cancel = async () => {
     try {
       await act.mutateAsync({ id, step: 'cancel' });
@@ -109,27 +62,32 @@ export default function TrackPage() {
           </div>
         ) : (
           <ol className="br-m-card br-m-track">
-            {steps.map((s) => (
-              <li key={s.key} className={s.done ? 'done' : s.now ? 'now' : ''}>
+            {d.status.map((x, i) => (
+              <li key={i} className={x.state === 'part' ? 'now' : x.state}>
                 <i>
-                  <MIcon name={s.icon} size={14} />
+                  <MIcon name={x.key === 'ready' ? 'box' : 'check'} size={14} />
                 </i>
-                <b>{t(s.key === 'approved' && s.now ? 'track.waiting' : `track.${s.key}`)}</b>
-                <small>{s.small}</small>
+                <b>{words(x).title}</b>
+                <small>{words(x).small}</small>
               </li>
             ))}
           </ol>
         )}
         {!ended && less.length > 0 && <Note>{t('track.less')}</Note>}
-        {d.return_requests.map((r) => (
+        {d.split.map((x) => (
+          <Link key={x.id} to={`/m/requests/${x.id}`} className="br-m-btn out">
+            {t('track.split', { no: digits(x.number) })}
+          </Link>
+        ))}
+        {d.returns.map((r) => (
           <Note key={r.id}>
             <MIcon name="ret" size={16} />{' '}
             {pick(
               d.lines.find((l) => l.line_no === r.line_no)?.item_name_bn,
               d.lines.find((l) => l.line_no === r.line_no)?.item_name_en,
             )}{' '}
-            {qty(r.qty)}: {t(`returnState.${r.state}`)}
-            {r.comment && ` — ${r.comment}`}
+            {qty(r.qty)}: {t(`returnState.${r.stage}`)}
+            {r.note && ` — ${r.note}`}
           </Note>
         ))}
         {d.state === 'DRAFT' && d.is_writer && (
@@ -137,7 +95,7 @@ export default function TrackPage() {
             {t('track.change')}
           </Link>
         )}
-        {collectedAt && (
+        {issued && (
           <Link to="/m/return" className="br-m-btn out">
             <MIcon name="ret" size={18} /> {t('tile.return')}
           </Link>

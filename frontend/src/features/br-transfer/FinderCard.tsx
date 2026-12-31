@@ -25,13 +25,15 @@ interface Props {
 /** "Where is it in stock?": the stores in the caller's reach with spare stock, most spare first, then nearest. */
 export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
-  const [form, setForm] = useState<Search>({
+  const [typed, setForm] = useState<Omit<Search, 'office'> & { office?: string }>({
     item: initial?.item ?? '',
     grade: initial?.grade ?? 'NEW',
     qty: initial?.qty ?? '1',
     pool: initial?.pool ?? '',
-    office: initial?.office ?? '',
+    office: initial?.office,
   });
+  // until somebody chooses, the store of the newest request: only then can the server say who orders
+  const form: Search = { ...typed, office: typed.office ?? offices[0]?.key ?? '' };
   const query = (f: Search): FinderQuery => ({
     item: f.item,
     grade: f.grade,
@@ -115,7 +117,7 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
                 <td className="num">{num(r.spare)}</td>
                 <td>{r.distance_km === null ? '—' : t('finder.km', { n: num(r.distance_km) })}</td>
                 <td>
-                  {canOrder && r.spare > 0 ? (
+                  {canOrder && r.spare > 0 && r.may_order ? (
                     <Button
                       size="small"
                       type="primary"
@@ -123,6 +125,13 @@ export function FinderCard({ offices, canOrder, initial, onOrder }: Props) {
                     >
                       {r.covers ? t('finder.order') : t('finder.partial')}
                     </Button>
+                  ) : r.orders ? (
+                    <span className="br-out-hint">
+                      {t('finder.orders', {
+                        posts: r.orders.posts.join('/'),
+                        office: bn ? r.orders.name_bn : r.orders.name_en,
+                      })}
+                    </span>
                   ) : null}
                 </td>
               </tr>

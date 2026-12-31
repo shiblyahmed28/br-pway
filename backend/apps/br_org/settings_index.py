@@ -7,7 +7,6 @@ index matches the docs. Setting keys have at most three parts, so three doc name
 
 TXN_TYPES = (
     "req_issue",
-    "direct_out",
     "direct_in",
     "in_against_pr",
     "in_project",
@@ -18,7 +17,6 @@ TXN_TYPES = (
     "damage",
     "audit_adj",
     "return",
-    "transfer_dispatch",
     "pool_move",
 )
 
@@ -29,6 +27,7 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.approval.direct_in",
     "br.approval.direct_out",
     "br.approval.den_large_excess",
+    "br.approval.large_excess_times",
     "br.approval.reminder_days",
     "br.approval.den_after_days",
     "br.sanction.new",
@@ -67,6 +66,9 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.chain.over_limit",
     "br.chain.damage",
     "br.chain.audit_adj",
+    "br.chain.stock_in",
+    "br.chain.pool_move",
+    "br.chain.reversal",
     "br.stock_in.rate_required",
     "br.recovery.remind_days",
     # br_transfer
@@ -110,6 +112,10 @@ PERMISSION_CODES: tuple[str, ...] = (
     "br.req.raise_for",
     "br.store.receive",
     "br.store.approve",
+    "br.stock_in.approve",
+    "br.pool_move.approve",
+    "br.reversal.ask",
+    "br.reversal.approve",
     "br.issue.approve",
     "br.store.damage",
     "br.store.pool_move",

@@ -1,4 +1,4 @@
 Subject: {{ document }}: আপনার অনুমোদন দরকার
 
-{{ office_name }}: {{ document }} {{ ref }} আপনার অনুমোদনের অপেক্ষায়।
+{{ office_name }}: {{ paper }} আপনার অনুমোদনের অপেক্ষায়।
 {{ detail }}

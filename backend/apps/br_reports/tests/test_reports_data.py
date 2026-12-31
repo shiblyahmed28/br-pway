@@ -27,7 +27,6 @@ def test_the_damage_report_lists_each_report_with_its_quantity_and_state(org, w)
     pk = damage(w, n="50").json()["id"]
     rows = table(w.keeper, org, "damage_writeoff").rows
     assert len(rows) == 1 and rows[0]["qty"] == D(50) and rows[0]["reason"] == "ভেঙে গেছে"
-    w.approve(pk, w.incharge)
     w.approve(pk, w.aen)
     assert table(w.keeper, org, "damage_writeoff").rows[0]["stage"]  # the state moved on, same single row
     assert len(table(w.keeper, org, "damage_writeoff").rows) == 1
@@ -54,7 +53,7 @@ def test_no_report_shows_another_stores_rows_even_with_real_data_in_both(org, la
     """6.4: every report in the catalogue, with stock and a transfer between two stores, for the Lakshmipur keeper:
     any row that names an office names only theirs, and an `office=` filter for the other store adds nothing."""
     order = lab.made(200)
-    lab.go(order["id"], "dispatch", "ssae_lkm", {"carrier": str(lab.man.pk)})
+    lab.leave(order["id"], "ssae_lkm")
     lkm = lab.c["sk_lkm"]
     for code in catalogue.REPORTS:
         res = send(lkm, "get", f"/reports/{code}/")

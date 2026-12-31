@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from './client';
 import { downloadFile } from './imports';
+import type { PaperReversal } from './brReversal';
 import type { Page } from './paged';
 
 /** Typed client for the BR physical audit endpoints (docs/API.md, prompt 4.7). */
@@ -14,6 +15,11 @@ export interface AuditHead {
   started_at: string;
   submitted_at: string | null;
   note: string;
+  /** The count changed the stock (a count without a difference does not). */
+  adjusted: boolean;
+  /** Papers whose hold ended: less was found than was held for them. */
+  released: { type: string; id: string; number: string; item_code: string }[];
+  reversal?: PaperReversal | null;
   lines_count: number;
   difference_count: number;
 }

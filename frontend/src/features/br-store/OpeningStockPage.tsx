@@ -89,6 +89,7 @@ export default function OpeningStockPage() {
     const qty = saved.get(`${row.item.id}|${row.pool}|${field}`)?.qty;
     return qty === undefined ? '' : String(Number(qty));
   };
+  const shown = (text: string) => localizeDigits(text, i18n.language);
   const set = (row: Row, field: Grade | 'rate', value: string) =>
     setEdits((cur) => ({ ...cur, [row.key]: { ...cur[row.key], [field]: value } }));
 
@@ -144,7 +145,7 @@ export default function OpeningStockPage() {
           style={{ width: 110, textAlign: 'right' }}
           disabled={!editable}
           uom={row.item.ft_in ? row.item.unit : undefined}
-          value={cell(row, g)}
+          value={shown(cell(row, g))}
           placeholder={row.item.ft_in ? t('opening.ftIn') : ''}
           aria-label={`${t(`opening.grade.${g}`)} ${row.item.code} ${row.pool}`}
           onChange={(v) => set(row, g, v)}
@@ -158,7 +159,7 @@ export default function OpeningStockPage() {
         <Input
           style={{ width: 110, textAlign: 'right' }}
           disabled={!editable}
-          value={cell(row, 'rate')}
+          value={shown(cell(row, 'rate'))}
           aria-label={`${t('opening.col.rate')} ${row.item.code} ${row.pool}`}
           onChange={(e) => set(row, 'rate', e.target.value)}
         />

@@ -37,3 +37,19 @@ def check_receipt(office: Any, pr_ref: str, lines: list[Any], reason: str = "") 
     lines are on it, within what was approved."""
     for check in list(_receipt_checks):
         check(office, pr_ref, lines, reason)
+
+
+UndoneHook = Callable[[Any, Any], None]  # (receipt info, actor)
+
+_undone_hooks: list[UndoneHook] = []
+
+
+def register_undone_hook(hook: UndoneHook) -> None:
+    if hook not in _undone_hooks:
+        _undone_hooks.append(hook)
+
+
+def on_receipt_reversed(info: Any, actor: Any) -> None:
+    """Called inside the reversal of an AGAINST_PR receipt, while its stage is still POSTED."""
+    for hook in list(_undone_hooks):
+        hook(info, actor)
