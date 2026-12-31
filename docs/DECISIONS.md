@@ -221,3 +221,8 @@ Why: the suggestion never hides a missing fact, and a large purchase cannot slip
 - A request written by a DEN or CE waits for that officer and not for the AEN/SAEN below. The same person may write and order it: an order is an instruction, not an approval, and the SSAE of the sending store still confirms with the code.
 - The jobs of the old import page count as calls from outside, so they are stopped by the stock door like every other old route (BUG-218). Opening stock is entered on its own page, with its Excel file and its approvals.
 Why: the rule in WORKFLOW.md could not be used, and stock may change only through the BR services.
+
+### D-BR-137: Frontend and backend tests take turns  (2026-12-31) · Status: accepted
+Context: `make check` ran vitest beside pytest, each on every core. On a busy machine the long form tests ran out of time twice (BUG-224).
+Decision: lint and the frontend tests run first, then pytest. The import speed test carries the mark `timing` and runs alone.
+Why: the time limits stay as they are and mean something. Cost: about five minutes more in `make ci`.

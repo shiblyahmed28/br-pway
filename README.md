@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 13.99 Phase audit: run `/model opus`**
+**Next: 14.1 Memo number management: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ make help    # everything else
 | 13.6 | Store-to-store transfer with several items | opus | opus | yes |
 | 13.7 | Returns, recovery, damage, category move, count, opening stock | opus | opus | yes |
 | 13.8 | Purchase requisition with CE step | sonnet | opus | yes |
-| 13.99 | Phase audit | opus | - | no |
+| 13.99 | Phase audit | opus | opus | yes |
 | 14.1 | Memo number management | opus | - | no |
 | 14.2 | Challan, gate pass and genuineness check | sonnet | - | no |
 | 14.3 | B.R.E/1730 as BR prints it | opus | - | no |

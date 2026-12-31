@@ -14,7 +14,9 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - Quantities typed in Bangla digits count on the arrival of a transfer, the physical count and stock in; before, a short arrival could not be entered that way (BUG-221).
 - The approvals name the sender in Bangla on the Bangla page, and the physical count, the filled-in quantities and the step numbers show Bangla digits (BUG-219, BUG-220).
 - The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
-- Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and five new gaps (CO-255 to CO-259).
+- Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and seven new gaps (CO-255 to CO-261).
+- For developers: `make check` runs the frontend tests before the backend tests instead of beside them, and the import speed is measured alone (BUG-224, D-BR-137). The new route `transfer-stores` is in the permission tables (BUG-223).
+- Result of the audit: PASS (`docs/audits/phase-13-audit.md`).
 
 ### 13.8 Purchase requisition with CE step
 - The SSAE starts it. The page offers every item below its reorder level with stock, level, monthly use, what is asked already and a suggested quantity, which can be changed.

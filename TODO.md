@@ -27,7 +27,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.6 Store-to-store transfer with several items {opus} (ci ok e2e ok manual ok model:opus c821ee6)
 - [x] 13.7 Returns, recovery, damage, category move, count, opening stock {opus} (ci ok e2e ok manual ok model:opus ac9aab5)
 - [x] 13.8 Purchase requisition with CE step {sonnet} (ci ok e2e ok manual ok model:opus 0ae6271)
-- [~] 13.99 Phase audit {opus}
+- [x] 13.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus f6c1415)
 
 ### Phase 14: Official papers and messages
 - [ ] 14.1 Memo number management {opus}
@@ -177,7 +177,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-221 | Quantities typed in Bangla digits are not counted with on three pages | in Bangla receive a transfer and type ৪৫ of 50 / 5 short and a box for the reason / no shortage, no reason, the server refuses; the count shows no difference and stock in no value | 13.99 | done |
 
 ## Blocked (waiting for a decision)
-- none. Work can go on with 13.99. The questions below have a date by which the answer is needed.
+- none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
 
 ## Decisions needed from Shibly
 Answer in any form, for example "1a, 3b". The first choice is the recommended one. "Until then" is what happens without an answer.
