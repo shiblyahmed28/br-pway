@@ -32,7 +32,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 ### Phase 14: Official papers and messages
 - [x] 14.1 Memo number management {opus} (ci ok e2e ok manual ok model:opus 292b983)
 - [x] 14.2 Challan, gate pass and genuineness check {sonnet} (ci ok e2e ok manual ok model:opus a253e0e)
-- [ ] 14.3 B.R.E/1730 as BR prints it {opus}
+- [x] 14.3 B.R.E/1730 as BR prints it {opus} (ci ok e2e ok manual ok model:opus efad1b7)
 - [ ] 14.4 Draft, check, submit, lock, re-open {sonnet}
 - [ ] 14.5 SMS, push, bell and e-mail {sonnet}
 - [ ] 14.99 Phase audit {opus}
