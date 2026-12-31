@@ -23,7 +23,8 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Office, OfficeStatus
-from apps.br_store import rulebook
+from apps.br_store import rulebook, services_memo
+from apps.br_store.models import MemoKind
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
@@ -278,8 +279,13 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRet
     ret.was_late = ret.was_late or timezone.localdate() > ret.due_on
     ret.submitted_by, ret.submitted_at = actor, now
     ret.status, ret.locked_at = ReturnStatus.LOCKED, now
+    above = ret.office.parent
+    receiver = (above.name_bn, above.name_en) if above else ("", "")
+    ret.memo_no = services_memo.give(
+        ret.office, MemoKind.MONTHLY_RETURN, ("monthly_return", ret.pk), receiver, actor=actor
+    ).number
     ret.save()
-    _record(actor, "submitted", ret, locked=True, late=ret.was_late)
+    _record(actor, "submitted", ret, locked=True, late=ret.was_late, memo_no=ret.memo_no)
     _send(ret, "br.return.submitted", actor)
     return ret
 
@@ -417,6 +423,8 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         ret.reopen_count + 1,
         actor,
     )
+    ret.memo_no = ""
+    services_memo.cancel(actor, "monthly_return", ret.pk, f"মাস পুনরায় খোলা হয়েছে: {ret.reopen_reason}")
     ret.save()
     _record(actor, "reopened", ret, comment=comment)
 

@@ -134,6 +134,11 @@ function Detail({ row }: { row: ReturnRow }) {
               : t('due.late', { n: num(-left) })}{' '}
         {d.was_late && <Tag color="red">{t('late')}</Tag>}
       </p>
+      {d.memo_no ? (
+        <p>
+          <strong>{t('memoNo')}:</strong> {localizeDigits(d.memo_no, i18n.language)}
+        </p>
+      ) : null}
       <p>
         <strong>{closed ? t('recipients.sent') : t('recipients.title')}:</strong>{' '}
         {people.length ? people.map((p) => <Tag key={p.user}>{p.name}</Tag>) : t('recipients.none')}

@@ -502,3 +502,8 @@
 .br-paper-line > .ant-btn {
   justify-self: start;
 }
+.br-memo-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 12px;
+}

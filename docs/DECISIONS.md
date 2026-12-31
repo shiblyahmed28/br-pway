@@ -226,3 +226,17 @@ Why: the rule in WORKFLOW.md could not be used, and stock may change only throug
 Context: `make check` ran vitest beside pytest, each on every core. On a busy machine the long form tests ran out of time twice (BUG-224).
 Decision: lint and the frontend tests run first, then pytest. The import speed test carries the mark `timing` and runs alone.
 Why: the time limits stay as they are and mean something. Cost: about five minutes more in `make ci`.
+
+### D-BR-138: A memo number is unique together with its year  (2026-12-31) · Status: accepted
+Context: `docs/WORKFLOW.md` lets the issue number start again on 1 January and also says a number is never used twice. With the same file number, `….২৩.১` comes back every January, and the database refused a repeated challan number: the first stock out of a new year would have failed.
+Decision (Shibly, 2026-12-31): number and year together are unique. The date on the paper tells the two apart, and the QR check holds the year.
+Not chosen: a new file number for every store each year, or no restart.
+
+### D-BR-139: When a paper gets its memo number, and when it is cancelled  (2026-12-31) · Status: accepted
+- One main number per store covers the four papers; a kind of paper may have its own. Kinds with the same number share one counter.
+- A transfer order takes its number from the sending store, because the officer who orders has no memo number.
+- A monthly return gets its number when it is submitted. Re-opening cancels it, and the next submit takes a new one.
+- The year is that of the day the number is given, in Dhaka, also for a late entry.
+- A move between stock categories is none of the four papers and keeps its own number series. Papers from before keep their number.
+- A live store without a memo number writes no numbered paper until the Admin has set one.
+- Demo numbers: Tongi has the number of its real challan, the office part of the others is made up.

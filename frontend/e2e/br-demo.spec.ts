@@ -158,7 +158,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
 
   await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+$/);
   await expect(keeper.getByText(/were separated and wait for approval/)).toBeVisible();
   await shot(keeper, '5-challan-350');
   await keeper.getByRole('button', { name: 'Done' }).click();
@@ -188,7 +188,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await row.getByRole('button', { name: 'Issue with OTP' }).click();
   await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+$/);
   await shot(keeper, '5-challan-800');
   await keeper.getByRole('button', { name: 'Done' }).click();
 });

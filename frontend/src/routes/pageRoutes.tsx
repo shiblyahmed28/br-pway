@@ -10,6 +10,7 @@ import { RequirePermission } from './RequirePermission';
 const DashboardPage = lazy(() => import('@/features/br-dash/DashboardPage'));
 const RailMapPage = lazy(() => import('@/features/br-map/RailMapPage'));
 const MonthlyReturnPage = lazy(() => import('@/features/br-reports/MonthlyReturnPage'));
+const MemoRegisterPage = lazy(() => import('@/features/br-store/MemoRegisterPage'));
 const ReportsPage = lazy(() => import('@/features/br-reports/ReportsPage'));
 const OrganogramPage = lazy(() => import('@/features/br-org/OrganogramPage'));
 const UsersPage = lazy(() => import('@/features/br-org/UsersPage'));
@@ -160,6 +161,7 @@ const DESKTOP_ROUTES: RouteObject[] = [
     children: [
       { path: '/br/monthly', element: <MonthlyReturnPage /> },
       { path: '/br/reports', element: <ReportsPage /> },
+      { path: '/br/memo-register', element: <MemoRegisterPage /> },
     ],
   },
   { path: '/br/approvals', element: <ApprovalsPage /> },

@@ -4,6 +4,13 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.1 Memo numbers
+- The Admin sets the official memo number of each store: 18 or 22 digits, every part in its own field, a preview in Bangla digits, a start date and a reason (CO-226). A kind of paper can have a number of its own.
+- Challans, gate passes, transfer orders and monthly returns carry the memo number and an issue number that starts at 1 every 1 January. Older papers keep their number.
+- New page "Memo register": every number with its paper, date, receiver and state, also as Excel. A reversed stock out, a cancelled order and a re-opened month leave their number there as cancelled.
+- A store without a memo number cannot go live (CO-245).
+- After the update: `migrate`. Then set the memo number of every live store at once: without it no stock out, transfer order or monthly return is written. The demo gets its numbers from `make seed-br`.
+
 ### 13.99 Audit of phase 13
 - The login page takes no code while the last one belongs to an earlier try; it says to wait and ask for a new one (BUG-215).
 - A page that was still open during an update loads itself again instead of ending in an error (BUG-216).

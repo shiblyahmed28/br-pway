@@ -27,6 +27,7 @@ export interface ReturnRow {
   sent_to: { user: string; name: string; email: string }[];
   reopen_reason: string;
   reopen_count: number;
+  memo_no: string;
 }
 export interface ReturnDetail extends ReturnRow {
   pools: { code: string; name_bn: string; rows: number }[];

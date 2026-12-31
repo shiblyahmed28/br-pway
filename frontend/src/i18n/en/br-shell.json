@@ -60,7 +60,8 @@
     "purchase": "Purchase requisition",
     "monthly": "Monthly return",
     "reports": "Reports",
-    "acting": "Acting persons"
+    "acting": "Acting persons",
+    "memo": "Memo register"
   },
   "waitingBadge": "{{n}} waiting for you",
   "myMessages": "My messages",

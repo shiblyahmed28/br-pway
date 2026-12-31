@@ -104,7 +104,7 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": str(o.pk), "number": o.transfer.number, "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination),
         "lines": [line_row(x) for x in o.lines.all()],
-        "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
+        "order_no": o.order_no, "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
         "carrier": {"id": str(o.carrier_id), "name_bn": o.carrier.name_bn, "name_en": o.carrier.name_en} if o.carrier else None,
         "ordered_by_role": o.ordered_by_role, "resolver_office": _names(o.resolver_office), "created_at": o.created_at,
         "dispatched_at": o.dispatched_at, "received_at": o.received_at, "closed_by_paper": o.closed_by_paper,

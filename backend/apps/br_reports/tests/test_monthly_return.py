@@ -16,6 +16,7 @@ from apps.br_org.tests.test_scope import holder
 from apps.br_reports import lock, services
 from apps.br_reports.bre1730 import DHAKA
 from apps.br_reports.models import MonthlyReturn, ReturnStatus
+from apps.br_store.models import MemoEntry
 from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
 from core.common.exceptions import ValidationFailed
 from core.organizations.tests.fixtures import client_for
@@ -166,6 +167,24 @@ def test_reopen_goes_to_the_den_and_unlocks_the_month_when_approved(org, w):  # 
     assert answered.status == ReturnStatus.REOPENED and answered.reopen_count == 1 and answered.locked_at is None
     assert lock.locked_months(w.store.office) == set()
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"  # the cycle can run again
+
+
+def test_a_return_has_a_memo_number_from_submit_until_it_is_opened_again(org, w):  # noqa: F811
+    ret = run(w)
+    assert ret.memo_no == ""  # a draft has none
+    ssae = client_for(w.incharge, org)
+    first = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()["memo_no"]
+    entry = MemoEntry.objects.get(paper_type="monthly_return", paper_id=ret.pk)
+    assert first == entry.number and entry.kind == "MONTHLY_RETURN" and entry.receiver_bn
+    send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "A challan was missed."})
+    services.answer(w.den, w.org, ret.pk, "APPROVE", "ok")
+    ret.refresh_from_db()
+    entry.refresh_from_db()
+    assert ret.memo_no == "" and entry.state == "CANCELLED" and "A challan was missed." in entry.cancel_reason
+    send(w.sk, "post", f"{BASE}{ret.pk}/check/")
+    second = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()["memo_no"]
+    assert second.rsplit(".", 1)[0] == first.rsplit(".", 1)[0]
+    assert int(second.rsplit(".", 1)[1]) == entry.seq + 1
 
 
 def test_the_approver_answers_a_reopen_from_the_monthly_return_endpoint(org, w):  # noqa: F811

@@ -96,7 +96,7 @@
       "work": "Work types",
       "ret": "Monthly return",
       "otp": "OTP and security",
-      "num": "Number series and labels"
+      "num": "Memo numbers"
     },
     "resolver": {
       "office_in_charge": "Store In-Charge",
@@ -216,8 +216,36 @@
       "link": "Open master settings"
     },
     "num": {
-      "note": "Challan and other number series are in the master settings.",
       "link": "Open number series"
+    },
+    "memo": {
+      "title": "Memo numbers",
+      "help": "The official memo number of each store. Papers add an issue number at the end, which starts at 1 on 1 January. A store cannot go live without it.",
+      "find": "Find a store or number",
+      "register": "Open the memo register",
+      "missing": "No number yet",
+      "set": "Set number",
+      "paper": "For which paper",
+      "format": "Format",
+      "digits": "{{n}} digits",
+      "from": "Valid from",
+      "preview": "Preview",
+      "first": "Number of the first paper",
+      "state": {
+        "IN_FORCE": "In use",
+        "COMING": "Starts later",
+        "PAST": "Earlier"
+      },
+      "part": {
+        "ministry": "Ministry",
+        "department": "Department",
+        "area": "Area code",
+        "office": "Office",
+        "branch": "Branch",
+        "subject": "Subject",
+        "serial": "File serial",
+        "year": "Year file opened"
+      }
     }
   },
   "out": {
@@ -983,5 +1011,34 @@
     "reason": "Reason for the late entry",
     "hint": "An entry more than {{days}} days late needs a reason.",
     "missing": "Say why this is entered late."
+  },
+  "memo": {
+    "title": "Memo register",
+    "subtitle": "Every memo number that was given to a paper. Cancelled numbers stay here too.",
+    "number": "Memo number",
+    "paper": "Paper",
+    "date": "Date",
+    "store": "Store",
+    "receiver": "Receiver",
+    "state": "State",
+    "year": "Year",
+    "open": "Open paper",
+    "find": "Find a number or receiver",
+    "everyPaper": "Every paper",
+    "everyState": "Every state",
+    "everyYear": "Every year",
+    "excel": "Download Excel",
+    "empty": "No data",
+    "is": {
+      "GIVEN": "Given",
+      "CANCELLED": "Cancelled"
+    },
+    "kind": {
+      "MAIN": "Every paper without its own number",
+      "CHALLAN": "Challan",
+      "GATE_PASS": "Gate pass",
+      "TRANSFER_ORDER": "Transfer order",
+      "MONTHLY_RETURN": "Monthly return"
+    }
   }
 }

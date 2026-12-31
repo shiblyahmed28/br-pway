@@ -72,6 +72,7 @@ export interface TransferOrder {
   resolver_office: OfficeRef;
   number: string;
   lines: OrderLine[];
+  order_no: string;
   challan_no: string;
   gate_pass_no: string;
   inspection_required: boolean;

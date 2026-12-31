@@ -120,8 +120,9 @@ def html(ret: Return) -> str:
     return str(
         format_html(
             "<!doctype html><html lang=bn><head><meta charset=utf-8><title>B.R.E/1730</title><style>{}</style></head><body>"
-            "<h1>বাংলাদেশ রেলওয়ে — মাসিক রিটার্ন B.R.E/1730</h1>{}</body></html>",
+            "<h1>বাংলাদেশ রেলওয়ে — মাসিক রিটার্ন B.R.E/1730</h1>{}{}</body></html>",
             mark_safe(font_faces("BreLatin", "BreBangla") + CSS),  # noqa: S308
+            format_html("<p>স্মারক নং: {}</p>", bn_digits(ret.memo_no)) if ret.memo_no else "",
             mark_safe(body),  # noqa: S308
         )
     )
@@ -149,6 +150,7 @@ def xlsx(ret: Return) -> bytes:
         sheet.append(
             [
                 f"রিটার্ন {bn_digits(ret.start.strftime('%d/%m/%Y'))} থেকে {bn_digits(ret.end.strftime('%d/%m/%Y'))} · {section.pool_name_bn}"
+                + (f" · স্মারক নং: {bn_digits(ret.memo_no)}" if ret.memo_no else "")
             ]
         )
         sheet.merge_cells(start_row=1, start_column=1, end_row=1, end_column=18)

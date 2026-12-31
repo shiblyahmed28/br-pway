@@ -34,6 +34,7 @@ class MonthlyReturn(BaseModel, OrgOwnedModel):
     checked_at = models.DateTimeField(null=True, blank=True)
     submitted_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     submitted_at = models.DateTimeField(null=True, blank=True)
+    memo_no = models.CharField(max_length=40, blank=True, default="", db_default="")  # given when it is submitted
     locked_at = models.DateTimeField(null=True, blank=True)
     was_late = models.BooleanField(default=False)  # the due date passed before it was submitted
     sent_at = models.DateTimeField(

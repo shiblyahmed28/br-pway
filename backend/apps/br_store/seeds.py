@@ -1,6 +1,7 @@
 # ruff: noqa: E501
 """BR store settings seeds. Work types are configuration (kept on `seed_br_demo --reset`); the Cumilla limit is demo data."""
 
+from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
@@ -13,8 +14,8 @@ from apps.masterdata.models import Item
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 
-from . import services, services_limits
-from .models import LimitPost, PostLimit, WorkType
+from . import services, services_limits, services_memo
+from .models import LimitPost, MemoAssignment, MemoKind, PostLimit, WorkType
 
 WORK_TYPES = (
     ("DEFECTIVE_REPLACEMENT", "অকেজো বদলী", "Replace defective"),
@@ -80,6 +81,30 @@ def seed_numbers_per_store(ctx: SeedContext) -> None:
             ctx.result.created += 1
         else:
             ctx.result.existing += 1
+
+
+@br_seed(order=26, name="memo_numbers")
+def seed_memo_numbers(ctx: SeedContext) -> None:
+    """Demo memo numbers, one per store, in the shape of the real challan of Tongi, whose number is the real one. The
+    office part of the others is made up (101, 102, ...) until BR gives them. Never on a real install."""
+    if not settings.BR_DEMO_MODE:
+        return
+    organization = org_services.br_organization()
+    stores = Office.objects.filter(organization=organization, level__is_store=True, warehouse__isnull=False)
+    for n, office in enumerate(stores.order_by("key"), start=101):
+        if MemoAssignment.objects.filter(office=office).exists():
+            ctx.result.existing += 1
+            continue
+        number = "207" if office.name_en.endswith("Tongi") else str(n)
+        parts = {"ministry": "54", "department": "01", "area": "0000", "office": number,
+                 "subject": "53", "serial": "003", "year": "23"}  # fmt: skip
+        row = services_memo.save_number(
+            _actor(), organization, office,
+            {"kind": MemoKind.MAIN, "digits": 18, "parts": parts, "valid_from": date(2025, 1, 1), "reason": "Demo"},
+        )  # fmt: skip
+        ctx.record(row.file)
+        ctx.record(row)  # after its file: `--reset` deletes the newest first
+        ctx.result.created += 1
 
 
 @br_seed(order=70, name="cumilla_limit")

@@ -51,7 +51,7 @@ def test_closing_is_opening_plus_receipts_minus_issues_and_matches_the_ledger(or
     (row,) = ret.sections[0].rows
     assert row.opening == 0 and row.received == D(2000) and row.issued == D(100)
     assert row.closing == row.opening + row.received - row.issued == D(1900)
-    assert row.issues[0].voucher.startswith("CH") and row.issues[0].qty == D(100)
+    assert row.issues[0].voucher.startswith("54.01.") and row.issues[0].qty == D(100)
     ledger = ledger_closing(w.store.office)
     assert dict(ledger) == {(w.store.item.pk, w.store.pool("IMP").pk, row_grade(w, row)): row.closing}
 
@@ -117,7 +117,7 @@ def test_a_transfer_is_an_issue_at_the_sender_and_a_receipt_at_the_receiver(org,
     year, month = this_month()
     sender = bre1730.build_return(lab.lkm.office, year, month).sections[0].rows[0]
     assert sender.issued == D(200) and sender.issues[0].party == lab.cml.office.name_bn
-    assert sender.issues[0].voucher.startswith("CH")
+    assert sender.issues[0].voucher.startswith("54.01.")
     assert bre1730.build_return(lab.cml.office, year, month).sections == []  # on the road: not in the store yet
     lab.arrive(order["id"], "sk_cml", 200)
     receiver = bre1730.build_return(lab.cml.office, year, month).sections[0].rows[0]

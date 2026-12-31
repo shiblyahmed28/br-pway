@@ -116,7 +116,7 @@ def test_a_dispatch_makes_a_gate_pass_or_not(org, lab):  # noqa: F811
         sent = lab.leave(lab.made(10)["id"], "sk_lkm").json()
         assert sent["stage"] == "IN_TRANSIT" and sent["challan_no"]
         numbers.append(sent["gate_pass_no"])
-    assert numbers[0].startswith("GP") and not numbers[1]
+    assert ".53.003.23." in numbers[0] and not numbers[1]
 
 
 @pytest.mark.setting("br.map.default_view")

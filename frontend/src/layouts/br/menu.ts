@@ -170,6 +170,14 @@ export const BR_MENU: BrMenuEntry[] = [
     group: 'stock',
   },
   {
+    key: 'memo',
+    route: '/br/memo-register',
+    icon: 'item',
+    label_key: 'menu.memo',
+    permission: 'br.reports.view',
+    group: 'stock',
+  },
+  {
     key: 'approvals',
     route: '/br/approvals',
     icon: 'item',

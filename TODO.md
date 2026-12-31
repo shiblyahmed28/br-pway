@@ -111,7 +111,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
 | CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
-| CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
+| CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | done |
 | CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | done |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
@@ -130,7 +130,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
 | CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
-| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
+| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | done |
 | CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | done |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 | CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
@@ -173,6 +173,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-220 | English digits on the Bangla page of the physical count | in Bangla open a count, send one without a reason, open one that was sent / Bangla digits in the number, the message and the counted figure / "PV-2026-000002", "1টি", "10" | 13.99 | done |
 | BUG-222 | Stock that came in after the approval cannot be put ready | approve 12, count the store down to 5, take 100 in, press "Items ready" / 12 ready / "There is no stock to issue", or only the part that was held, until the 15-minute job has run | 13.99 | done |
 | BUG-223 | The new route `transfer-stores` was missing from the two permission tables of the tests | run `backend/tests/authz` / every route has its row / three tests fail (the route itself was closed to people without the right) | 13.99 | done |
+| BUG-225 | The challan of a stock out for office use prints no receiver | as the SSAE stock out for "Office use", open the challan / "প্রাপক" says office use, as the memo register does / the line is empty (older than 14.1) | 14.2 | open |
 | BUG-224 | The gates failed on a busy machine without a fault in the product | run `make ci` and `make e2e` beside other work / same result as alone / the frontend tests ran beside pytest and out of time, the import speed was measured beside eight workers, the browser tests clicked a list that was closing | 13.99 | done |
 | BUG-221 | Quantities typed in Bangla digits are not counted with on three pages | in Bangla receive a transfer and type ৪৫ of 50 / 5 short and a box for the reason / no shortage, no reason, the server refuses; the count shows no difference and stock in no value | 13.99 | done |
 
@@ -302,6 +303,9 @@ Work goes on with the value in the third column.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 - 13.99 (D-BR-136): the officer who orders for a store that is not live writes the request in its name, and may then order it as well. The SSAE of the sending store still confirms with the code. A live store always asks for itself.
 - 13.99 (D-BR-136): importing opening stock from the old Excel import page is refused for the stores. The Opening stock page, which has its own Excel file, is the way.
+- 14.1 (D-BR-138): the issue number starts again each January, so the same number comes back; number and year together are unique. Chosen by Shibly on 31 December 2026.
+- 14.1 (D-BR-139): a transfer order takes its number from the sending store. A monthly return gets its number when it is submitted; when the DEN re-opens the month that number is cancelled and the next submit takes a new one.
+- 14.1 (D-BR-139): a live store without a memo number writes no stock out, transfer order or monthly return until the Admin has set the number.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

@@ -3022,6 +3022,39 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/memo-register/:
+    get:
+      operationId: v1_br_memo_register_retrieve
+      description: 'Every number that was given: `?office=&kind=&state=&year=&q=`.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/memo-register/excel/:
+    get:
+      operationId: v1_br_memo_register_excel_retrieve
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/monthly-returns/:
     get:
       operationId: v1_br_monthly_returns_retrieve
@@ -5968,6 +6001,65 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/store-settings/memo/:
+    get:
+      operationId: v1_br_store_settings_memo_retrieve
+      description: The memo numbers of every store. `POST ?check=1` only answers with
+        the preview.
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_store_settings_memo_create
+      description: The memo numbers of every store. `POST ?check=1` only answers with
+        the preview.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoWriteRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/memo/{id}/:
+    delete:
+      operationId: v1_br_store_settings_memo_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/br/store-settings/overrides/:
     put:
       operationId: v1_br_store_settings_overrides_update
@@ -21383,6 +21475,36 @@ components:
       properties:
         is_default:
           type: boolean
+    MemoWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 20
+        digits:
+          type: integer
+        parts:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 10
+        valid_from:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - digits
+      - kind
+      - office
+      - parts
+      - valid_from
     MethodBaaEnum:
       enum:
       - WEIGHTED_AVERAGE

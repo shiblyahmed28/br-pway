@@ -26,6 +26,7 @@ from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
 
 from .labels import bn as bn_label
+from .models import MonthlyReturn
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 ZERO = Decimal("0")
@@ -88,6 +89,7 @@ class Return:
     start: date
     end: date
     sections: list[Section]
+    memo_no: str = ""  # the memo number, once the month is submitted
 
 
 def month_bounds(year: int, month: int) -> tuple[datetime, datetime, date, date]:
@@ -233,7 +235,8 @@ def build_return(office: Office, year: int, month: int) -> Return:
     ordered = sorted(sections.values(), key=lambda s: s.pool_code)
     for section in ordered:
         section.rows.sort(key=lambda r: (r.item_code, r.grade))
-    return Return(office=office, start=first, end=last, sections=ordered)
+    sent = MonthlyReturn.objects.filter(office=office, year=year, month=month).values_list("memo_no", flat=True).first()
+    return Return(office=office, start=first, end=last, sections=ordered, memo_no=sent or "")
 
 
 def as_dict(ret: Return) -> dict[str, Any]:

@@ -25,14 +25,15 @@ from . import bre1730, bre_render, catalogue, challan, english, export, papers, 
 VIEW = "br.reports.view"
 
 
-def _verify_url(request: Request, number: str) -> str:
-    return request.build_absolute_uri(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")
+def _verify_url(request: Request, data: dict[str, Any]) -> str:
+    code = challan.verification_code(data["number"], data.get("year", 0))
+    return request.build_absolute_uri(f"/api/v1/br/verify/challan/{code}/")
 
 
 def _paper(request: Request, data: dict[str, Any]) -> HttpResponse:
     if not data["number"]:
         raise NotFoundError("This document has no number yet.")  # nothing is printed before the challan number is given
-    response = HttpResponse(challan.pdf(data, _verify_url(request, data["number"])), content_type="application/pdf")
+    response = HttpResponse(challan.pdf(data, _verify_url(request, data)), content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="{data["kind"]}-{data["number"].replace("/", "-")}.pdf"'
     return response
 

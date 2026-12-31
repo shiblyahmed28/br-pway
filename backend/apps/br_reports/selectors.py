@@ -59,7 +59,7 @@ def row(ret: MonthlyReturn) -> dict[str, Any]:
         "checked_by": ret.checked_by.display_name if ret.checked_by else "", "checked_at": ret.checked_at,
         "submitted_by": ret.submitted_by.display_name if ret.submitted_by else "", "submitted_at": ret.submitted_at,
         "locked_at": ret.locked_at, "sent_at": ret.sent_at, "sent_to": ret.sent_to, "reopen_reason": ret.reopen_reason,
-        "reopen_count": ret.reopen_count,
+        "reopen_count": ret.reopen_count, "memo_no": ret.memo_no,
     }  # fmt: skip
 
 

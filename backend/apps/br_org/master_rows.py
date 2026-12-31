@@ -192,7 +192,7 @@ register_master(
         "memo_numbers", PAPERS, "Memo numbers", "স্মারক নম্বর", "Must be filled in", "পূরণ করতে হবে", True,
         "Printed on every paper of the store. A store cannot go live without it.",
         "স্টোরের প্রতিটি কাগজে ছাপা হবে। এটি ছাড়া স্টোর চালু করা যাবে না।",
-        place="/admin/settings/numbering", built_in="14.1",
+        place="/br/settings/store",
     ),
     MasterRow(
         "store_name_format", PAPERS, "Store name format", "স্টোরের নামের ধরন",

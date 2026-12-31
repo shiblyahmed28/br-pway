@@ -48,7 +48,7 @@ backend/apps/
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
                  authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
-  br_store/      StoreSettings helpers, PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper, `services_limits.py` = the one limit check
+  br_store/      StoreSettings helpers, PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper, `services_limits.py` = the one limit check, `services_memo.py` = memo numbers and their register
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
   br_purchase/   PurchaseRequisition(+Line), SupplyReceiptLink
   br_reports/    templates/ (challan, gate pass, bre1730), generators, MonthlyReturn, report catalogue registrations, schedules
@@ -111,7 +111,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 - **Scope:** `br_org.selectors.office_qs(user)` everywhere. Tests in every app check cross-office denial.
 - **Audit:** core audit log on every change (settings changes included).
 - **Settings:** core settings registry, keys `br.*` (listed in each module doc). How they are read, changed and kept: `docs/modules/settings.md`.
-- **Numbers:** core number series; BR series keys `br.challan`, `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
+- **Numbers:** core number series; the memo numbers of the stores are in `br_store/services_memo.py` (`modules/memo_numbers.md`); BR series keys `br.challan` (moves between categories only), `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
 
 ## Tests and gates
 | Gate | Command | What runs |

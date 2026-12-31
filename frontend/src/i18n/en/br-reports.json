@@ -146,5 +146,6 @@
       "MONTHLY": "This report will cover the previous month."
     },
     "keeps": "The schedule will keep these filters: {{filters}}."
-  }
+  },
+  "memoNo": "Memo no."
 }

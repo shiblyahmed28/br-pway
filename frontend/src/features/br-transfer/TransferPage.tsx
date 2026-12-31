@@ -225,7 +225,7 @@ export default function TransferPage() {
               {orders.data?.results.map((o) => (
                 <tr key={o.id}>
                   <td>
-                    <b>{localizeDigits(o.challan_no || o.number, i18n.language)}</b>
+                    <b>{localizeDigits(o.challan_no || o.order_no || o.number, i18n.language)}</b>
                   </td>
                   <td>
                     {nameOf(o.source)} → {nameOf(o.destination)}

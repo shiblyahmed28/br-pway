@@ -149,7 +149,7 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
       codes: codes(real),
     });
     expect(done.status, done.text).toBe(200);
-    expect(done.body.challan_no).toMatch(/^CH\//);
+    expect(done.body.challan_no).toMatch(/\.53\.003\.23\.\d+$/);
   };
   const make = async (lines: [string, string, number][]) => {
     const made = await call<Doc>(keeper, 'post', '/direct-out/', issue(lines));
@@ -522,7 +522,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   await answer(officer, moved.body.id);
   const done = (await call<Doc>(keeper, 'get', `/pool-moves/${moved.body.id}/`)).body;
   expect(done.stage).toBe('POSTED');
-  expect(done.challan_no).toMatch(/^CH\//);
+  expect(done.challan_no).toMatch(/^CH\//); // a move between categories is no memo paper
   expect([held(CHAIR, 'SAR'), held(CHAIR, 'PET')]).toEqual([sar + 100, imp - 100]);
 });
 
@@ -754,7 +754,7 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   expect(open()).toBe(holds + 1); // still one open issue
   await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByText(/CH\//).first()).toBeVisible();
+  await expect(keeper.getByText(/\.53\.003\.23\.\d+/).first()).toBeVisible();
   await shot(keeper, 'rows-quick-out-done');
   expect(held(CHAIR, 'PET')).toBe(before - 2);
 });
@@ -1013,7 +1013,7 @@ test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready,
     await expect(keeper.getByText('The code is wrong.')).toBeVisible();
     await box.fill(await codeFor(keeper, 'ssae.rb', asked));
     await keeper.getByRole('button', { name: 'Confirm' }).click();
-    await expect(keeper.getByTestId('challan-no')).toContainText('CH/');
+    await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+/);
     await shot(keeper, 'req-challan');
     const [paper] = await Promise.all([
       keeper.waitForEvent('download'),
@@ -1065,6 +1065,46 @@ test('TC-REQ-5: with the approval of the SSAE switched off a request goes straig
   } finally {
     rule('br.enforce.incharge_req_issue', null);
   }
+});
+
+test('TC-MEMO-4 and 5: the register lists every number of the own stores and goes out as Excel', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/memo-register');
+  type Row = { number: string; office: string; kind: string; state: string };
+  const list = async (page: Page, q = '') =>
+    ok(
+      await call<{ count: number; results: Row[] }>(
+        page,
+        'get',
+        `/memo-register/?page_size=200${q}`,
+      ),
+    );
+  const all = await list(keeper);
+  expect(all.count).toBeGreaterThan(0);
+  expect(new Set(all.results.map((r) => r.office))).toEqual(new Set(['SSAE/WAY-RB']));
+  expect(new Set(all.results.map((r) => r.number)).size).toBe(all.results.length);
+  const one = all.results.find((r) => r.kind === 'CHALLAN' && r.state === 'GIVEN')!;
+  await keeper.getByLabel('Find a number or receiver').fill(one.number);
+  await keeper.keyboard.press('Enter');
+  const row = keeper
+    .getByRole('row')
+    .filter({ has: keeper.getByText(one.number, { exact: true }) });
+  await expect(row).toContainText('Given');
+  await shot(keeper, 'memo-register');
+  const [paper] = await Promise.all([
+    keeper.waitForEvent('download'),
+    row.getByRole('button', { name: /Open paper/ }).click(),
+  ]);
+  expect(paper.suggestedFilename()).toBe(`${one.number}.pdf`);
+  const [file] = await Promise.all([
+    keeper.waitForEvent('download'),
+    keeper.getByRole('button', { name: 'Download Excel' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('memo-register.xlsx');
+  await choose(keeper, 'State', 'Cancelled');
+  await expect(row).toHaveCount(0);
 });
 
 test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({

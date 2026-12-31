@@ -22,7 +22,8 @@ from django.utils.safestring import mark_safe
 
 from apps.br_org import holders
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
+from apps.br_store import selectors_memo
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue, MemoKind
 from apps.br_store.services_out import confirmed_by
 from apps.br_transfer.models import TransferOrderInfo
 from apps.masterdata import selectors as masterdata_selectors
@@ -50,14 +51,16 @@ TITLE = {"challan": "চালান", "gate_pass": "গেট পাস", "rece
 
 
 # ---------------------------------------------------------------- the verification code
-def verification_code(number: str) -> str:
-    """`<number>.<12 hex>`: the number and a keyed hash of it. Opaque to a guesser, nothing is stored."""
+def verification_code(number: str, year: int = 0) -> str:
+    """`<number>.<12 hex>`: the number and a keyed hash of it. Opaque to a guesser, nothing is stored. A memo number
+    comes back every year, so its year goes with it: `<number>~<year>.<12 hex>`."""
+    number = f"{number}~{year}" if year else number
     mac = hmac.new(settings.SECRET_KEY.encode(), f"br-challan:{number}".encode(), hashlib.sha256).hexdigest()[:12]
     return f"{number}.{mac}"
 
 
 def number_of(code: str) -> str:
-    """The challan number inside a code, or 404 when the hash does not match."""
+    """The challan number inside a code (`<number>~<year>` for a memo number), or 404 when the hash does not match."""
     number, _, _mac = code.rpartition(".")
     if not number or not hmac.compare_digest(verification_code(number), code):
         raise NotFoundError("Challan not found.")
@@ -182,6 +185,7 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
     return {
         "kind": kind,
         "number": info.challan_no,
+        "year": info.challan_year,
         "date": _stamp(getattr(transaction, "created_at", None) or info.created_at),
         "office": info.office,
         "to": to,
@@ -240,6 +244,7 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
     return {
         "kind": kind,
         "number": made.challan_no,
+        "year": made.challan_year,
         "date": _stamp(made.created_at),
         "office": info.office,
         "to": to,
@@ -262,6 +267,7 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
     return {
         "kind": kind,
         "number": number,
+        "year": _memo_year("transfer", info.pk, kind, number),
         "challan_no": info.challan_no,
         "date": _stamp(info.dispatched_at or info.created_at),
         "office": info.source,
@@ -445,9 +451,31 @@ def verify_page(data: dict[str, Any]) -> str:
     )
 
 
+def _memo_year(paper_type: str, paper_id: Any, kind: Kind, number: str) -> int:
+    """The year of a paper's memo number; 0 for a paper numbered before 14.1."""
+    given = selectors_memo.entry_of(paper_type, paper_id, kind.upper())
+    return given.year if given is not None and given.number == number else 0
+
+
+def _lookup_memo(number: str, year: int) -> dict[str, Any]:
+    """The paper behind a line of the register."""
+    given = selectors_memo.by_number(number, year)
+    if given is not None and given.paper_type == "direct_out":
+        return challan_for_issue(BrIssueInfo.objects.select_related("organization").get(document_id=given.paper_id))
+    if given is not None and given.paper_type == "requisition_issue":
+        return challan_for_req_issue(BrReqIssue.objects.select_related("organization").get(pk=given.paper_id))
+    if given is not None and given.kind in (MemoKind.CHALLAN, MemoKind.GATE_PASS):
+        order = TransferOrderInfo.objects.select_related("organization").get(pk=given.paper_id)
+        return challan_for_transfer(order, "challan" if given.kind == MemoKind.CHALLAN else "gate_pass")
+    raise NotFoundError("Challan not found.")
+
+
 def lookup(number: str) -> dict[str, Any]:
     """The data of the challan with this number (an issue or a transfer), or 404. A number given in two organisations
     is not shown (it cannot be told apart)."""
+    number, _, year = number.partition("~")
+    if year:
+        return _lookup_memo(number, int(year))
     issues = list(BrIssueInfo.objects.filter(challan_no=number).select_related("organization")[:2])
     transfers = list(TransferOrderInfo.objects.filter(challan_no=number).select_related("organization")[:2])
     if not issues and not transfers:  # the QR of a gate pass carries the gate pass number

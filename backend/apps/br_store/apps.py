@@ -16,6 +16,7 @@ class BrStoreConfig(AppConfig):
             services_audit,
             services_in,
             services_limits,
+            services_memo,
             services_move,
             services_out,
             services_req,
@@ -33,6 +34,7 @@ class BrStoreConfig(AppConfig):
         services_reverse.register()
         services_waiting.register()
         services_limits.register()
+        services_memo.register()
         door.close_for(selectors.keeps_stock_of)
         rulebook.register()
         approval_notices.connect()

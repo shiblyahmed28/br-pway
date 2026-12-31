@@ -244,7 +244,7 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
     'Work types',
     'Monthly return',
     'OTP and security',
-    'Number series and labels',
+    'Memo numbers',
   ])
     await expect(nav.getByText(name, { exact: true })).toBeVisible();
   type Settings = {
@@ -576,7 +576,34 @@ print("E2E " + json.dumps([float(b.on_hand) for b in InventoryBalance.objects.fi
     const admin = await as(browser, 'br.admin', '/br/org');
     await admin.getByRole('button', { name: /\(TST\)/ }).dispatchEvent('click');
     const going = admin.getByRole('region', { name: 'Going live' });
+    // TC-MEMO-1 to 3: without a memo number it stays closed; the number of another store is refused
     await expect(going.getByText('Ready', { exact: true })).toHaveCount(2);
+    await expect(going.getByRole('button', { name: 'Turn the store live' })).toBeDisabled();
+    expect((await call(admin, 'post', live)).status).toBe(409);
+    await admin.goto('/br/settings/store');
+    const memo = admin.locator('#s-num');
+    await memo.getByLabel('Find a store or number').fill('WAY-TST');
+    await expect(memo.getByText('No number yet')).toBeVisible();
+    await memo.getByRole('button', { name: 'Set number SSAE/WAY-TST' }).click();
+    const box = admin.getByRole('dialog');
+    const parts = { Ministry: '54', Department: '01', 'Area code': '0000', Subject: '53' };
+    for (const [part, value] of Object.entries(parts)) await box.getByLabel(part).fill(value);
+    await box.getByLabel('File serial').fill('003');
+    await box.getByLabel('Year file opened').fill('23');
+    await box.getByLabel('Office', { exact: true }).fill('101'); // the first store has it
+    await box.getByLabel('Reason').fill('given by BR');
+    await box.getByRole('button', { name: 'Preview' }).click();
+    await expect(box.getByRole('alert')).toContainText('belongs to');
+    await expect(box.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await box.getByLabel('Office', { exact: true }).fill('৯৯৯');
+    await box.getByRole('button', { name: 'Preview' }).click();
+    await expect(box.getByText('৫৪.০১.০০০০.৯৯৯.৫৩.০০৩.২৩.১')).toBeVisible();
+    await shot(admin, 'memo-preview');
+    await box.getByRole('button', { name: 'Save' }).click();
+    await expect(memo.getByText('54.01.0000.999.53.003.23')).toBeVisible();
+    await admin.goto('/br/org');
+    await admin.getByRole('button', { name: /\(TST\)/ }).dispatchEvent('click');
+    await expect(going.getByText('Ready', { exact: true })).toHaveCount(3);
     await shot(admin, 'rows-go-live');
     await going.getByRole('button', { name: 'Turn the store live' }).click();
     await admin.getByRole('tooltip').getByRole('button', { name: 'Turn the store live' }).click();

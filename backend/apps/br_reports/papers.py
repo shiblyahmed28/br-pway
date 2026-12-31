@@ -24,8 +24,8 @@ from . import challan
 VIEW = "br.reports.view"
 
 
-def verify_url(base: str, number: str) -> str:
-    return f"{base.rstrip('/')}/api/v1/br/verify/challan/{challan.verification_code(number)}/"
+def verify_url(base: str, number: str, year: int = 0) -> str:
+    return f"{base.rstrip('/')}/api/v1/br/verify/challan/{challan.verification_code(number, year)}/"
 
 
 def issue_data(user: User, organization: Organization, pk: uuid.UUID) -> dict[str, Any]:
@@ -88,7 +88,8 @@ def printed(data: dict[str, Any], base_url: str) -> printing.PrintedDocument:
     if not data["number"]:
         raise NotFoundError("This document has no number yet.")  # nothing is printed before the challan number is given
     name = f'{data["kind"]}-{data["number"].replace("/", "-")}.pdf'
-    return printing.PrintedDocument(challan.pdf(data, verify_url(base_url, data["number"])), "application/pdf", name)
+    url = verify_url(base_url, data["number"], data.get("year", 0))
+    return printing.PrintedDocument(challan.pdf(data, url), "application/pdf", name)
 
 
 def _uuid(raw: str) -> uuid.UUID:
