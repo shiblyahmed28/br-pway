@@ -19,6 +19,7 @@ import type { Codes, DirectOutDoc, OtpAsk, StockItem, WorkTypeRef } from '@/api/
 import { useLimitCheck } from '@/api/brLimits';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
+import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { DoneModal } from './direct-out/DoneModal';
 import { LimitBanner } from './direct-out/LimitBanner';
@@ -257,7 +258,7 @@ function Wizard({ office }: { office: string }) {
             key={s}
             className={`br-step${i < (current < 0 ? 3 : current) ? ' done' : ''}${i === (current < 0 ? 3 : current) ? ' cur' : ''}`}
           >
-            <span className="n">{i + 1}</span>
+            <span className="n">{localizeDigits(i + 1, i18n.language)}</span>
             <span>{t(`out.step.${s}`)}</span>
           </li>
         ))}
@@ -319,10 +320,11 @@ function Wizard({ office }: { office: string }) {
 }
 
 function Card({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  const { i18n } = useTranslation();
   return (
     <section className="br-out-card" aria-label={title}>
       <h2>
-        <span className="br-out-n">{n}</span> {title}
+        <span className="br-out-n">{localizeDigits(n, i18n.language)}</span> {title}
       </h2>
       {children}
     </section>

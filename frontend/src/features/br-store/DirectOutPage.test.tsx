@@ -162,6 +162,13 @@ describe('DirectOutPage', () => {
     expect(screen.getByTestId('avail-0')).toHaveTextContent('1850 NOS');
   });
 
+  it('numbers its steps in Bangla digits on the Bangla page (BUG-220)', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    setup();
+    expect(await screen.findAllByText('৪')).toHaveLength(2); // the bar and the card
+    expect(screen.queryByText('4')).not.toBeInTheDocument();
+  });
+
   it('hands over an approved issue from the list, with the code', async () => {
     const user = userEvent.setup();
     const row = (id: string, stage: string) => ({

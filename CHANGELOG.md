@@ -12,7 +12,7 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - An Excel import of opening stock no longer goes around the approvals of a store (BUG-218).
 - "Items ready" also takes stock that came in after the approval; before, the keeper had to wait for a job (BUG-222).
 - Quantities typed in Bangla digits count on the arrival of a transfer, the physical count and stock in; before, a short arrival could not be entered that way (BUG-221).
-- The approvals name the sender in Bangla on the Bangla page, and the physical count shows Bangla digits (BUG-219, BUG-220).
+- The approvals name the sender in Bangla on the Bangla page, and the physical count, the filled-in quantities and the step numbers show Bangla digits (BUG-219, BUG-220).
 - The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
 - Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and five new gaps (CO-255 to CO-259).
 
