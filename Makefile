@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 COMPOSE ?= docker compose --profile dev
 s ?=
-# Use every core: pytest workers (one database each), vitest threads and the independent checks side by side.
+# Use every core: pytest workers (one database each); the frontend tests run before them, not beside them.
 JOBS ?= $(shell nproc)
 # One file stays on one worker: most files share one seeded organogram, which would else be made again on every worker.
 PYTEST_ARGS ?= -n $(JOBS) --dist loadfile
@@ -50,8 +50,10 @@ shell: ## Django shell
 dbshell: ## psql into the app database
 	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-check: ## ruff, black, mypy, import-linter, pytest (in Docker), frontend checks, compose validation (all in parallel)
-	@$(MAKE) -j3 -O check-lint check-backend check-frontend
+# The frontend tests and pytest each use every core, so they take turns: side by side, long form tests ran out of time.
+check: ## ruff, black, mypy, import-linter, frontend checks, pytest (in Docker), compose validation
+	@$(MAKE) -j2 -O check-lint check-frontend
+	@$(MAKE) check-backend
 	@echo "== compose =="
 	@docker compose config -q && echo "docker-compose.yml valid"
 	@echo "check: OK"
