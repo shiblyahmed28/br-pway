@@ -16,7 +16,7 @@ from apps.masterdata import models as m
 
 from .conftest import item_row
 
-pytestmark = [pytest.mark.django_db, pytest.mark.slow]
+pytestmark = [pytest.mark.django_db, pytest.mark.slow, pytest.mark.timing]  # timing: runs alone in `make check`
 
 ROWS = int(os.environ.get("IMPORT_VOLUME_ROWS", "1000"))
 # Measured 30-44 ms an item at 1,000 rows (more on a busy machine), 58 ms at 10,000 (D-048). The budget is a guard

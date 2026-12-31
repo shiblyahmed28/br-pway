@@ -650,7 +650,9 @@ before = n(); services.import_demo_map(); print("E2E " + json.dumps([before, n()
   await admin.waitForLoadState('networkidle');
   await admin.waitForTimeout(2500);
   await admin.getByRole('button', { name: 'Add place' }).click();
-  const box = (await admin.locator('canvas.maplibregl-canvas').boundingBox())!;
+  const canvas = admin.locator('canvas.maplibregl-canvas');
+  await expect(canvas).toHaveCSS('cursor', 'crosshair'); // now the map waits for the click
+  const box = (await canvas.boundingBox())!;
   await admin.mouse.click(box.x + box.width / 2, box.y + box.height * 0.73); // the delta: no pin there
   const name = `E2E gate ${Date.now().toString().slice(-6)}`;
   await drawer.getByLabel('Name (Bangla)').fill('পরীক্ষা গেট');
