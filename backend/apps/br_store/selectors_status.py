@@ -22,7 +22,7 @@ DECISIONS = {"approved": DONE, "passed_on": DONE, "sent_back": STOPPED, "rejecte
 OPEN = (RequisitionState.APPROVED, RequisitionState.PARTIALLY_ISSUED)
 
 
-def _names(ids: set[uuid.UUID]) -> dict[uuid.UUID, dict[str, str]]:
+def names(ids: set[uuid.UUID]) -> dict[uuid.UUID, dict[str, str]]:
     found = {
         user.pk: {"by_bn": user.display_name, "by_en": user.display_name} for user in User.objects.filter(pk__in=ids)
     }
@@ -86,7 +86,7 @@ def status_line(info: BrReqInfo, trail: list[AuditLog], issues: list[BrReqIssue]
             "issued", state, last.created_at if last else None,
             (last.confirmed_by_id or last.created_by_id) if last else None, challan_no=last.challan_no if last else "",
         )  # fmt: skip
-    names = _names({x["by"] for x in out if x["by"]})
+    people = names({x["by"] for x in out if x["by"]})
     return [
-        {**{k: v for k, v in x.items() if k != "by"}, **names.get(x["by"], {"by_bn": "", "by_en": ""})} for x in out
+        {**{k: v for k, v in x.items() if k != "by"}, **people.get(x["by"], {"by_bn": "", "by_en": ""})} for x in out
     ]

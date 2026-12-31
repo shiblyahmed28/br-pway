@@ -15,7 +15,7 @@ import {
 import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { ErrorState, LoadingState } from '@/components/states';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { FoundStock } from './FoundStock';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { StorePicker } from './StorePicker';
@@ -106,7 +106,7 @@ export default function AuditPage() {
           <tbody>
             {list.data?.results.map((a) => (
               <tr key={a.id}>
-                <td>{a.ref_no}</td>
+                <td>{localizeDigits(a.ref_no, i18n.language)}</td>
                 {many && <td>{storeName(a.office)}</td>}
                 <td>{a.pool ? t(`pool.${a.pool}`) : t('audit.start.all')}</td>
                 <td>{t(`audit.stage.${a.stage}`)}</td>
@@ -145,11 +145,13 @@ function Sheet({ id }: { id: string }) {
   const bn = i18n.language === 'bn';
   const open = doc.stage === 'COUNTING' || doc.stage === 'SENT_BACK';
   const shown = (row: AuditLineRow): Edit => ({
-    counted: edits[row.id]?.counted ?? row.counted ?? '',
+    counted:
+      edits[row.id]?.counted ??
+      (row.counted === null ? '' : localizeDigits(Number(row.counted), i18n.language)),
     reason: edits[row.id]?.reason ?? row.reason,
   });
   const gap = (row: AuditLineRow): number | null => {
-    const raw = shown(row).counted;
+    const raw = latinDigits(shown(row).counted);
     return raw === '' || Number.isNaN(Number(raw)) ? null : Number(raw) - Number(row.system);
   };
   const rows = () =>
@@ -171,7 +173,7 @@ function Sheet({ id }: { id: string }) {
     setEdits((all) => ({ ...all, [row.id]: { ...shown(row), ...part } }));
   return (
     <section className="br-out-card">
-      <h2>{doc.ref_no}</h2>
+      <h2>{localizeDigits(doc.ref_no, i18n.language)}</h2>
       <p className="br-out-hint">
         {t(`audit.stage.${doc.stage}`)} · {t('audit.chain')}
       </p>

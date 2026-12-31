@@ -45,7 +45,7 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
             <dt>{t('approvals.col.office')}</dt>
             <dd>{bn ? d.office_name_bn : d.office_name_en}</dd>
             <dt>{t('approvals.fact.asked_by')}</dt>
-            <dd>{d.requester}</dd>
+            <dd>{bn ? d.requester_bn : d.requester_en}</dd>
             {d.facts.map((f, i) => (
               <div key={`${f.key}-${i}`} style={{ display: 'contents' }}>
                 <dt>{t(`approvals.fact.${f.key}`)}</dt>

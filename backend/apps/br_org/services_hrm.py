@@ -19,6 +19,7 @@ from django.db import transaction
 from core.accounts import services as accounts_services
 from core.accounts.models import User
 from core.audit import services as audit
+from core.common.digits import bangla_digits
 from core.common.exceptions import ConflictError, ValidationFailed
 from core.organizations import services as org_services
 from core.organizations.models import OrganizationMembership
@@ -223,7 +224,12 @@ def create_gang(
     start, end = _km("km_from", km_from), _km("km_to", km_to)
     _km_range(start, end)
     if Gang.objects.filter(office=section.office, number=number).exists():
-        raise _invalid("number", f"Gang {number} already exists in this office.", f"গ্যাং {number} আছে।", "duplicate")
+        raise _invalid(
+            "number",
+            f"Gang {number} already exists in this office.",
+            f"গ্যাং {bangla_digits(number)} আছে।",
+            "duplicate",
+        )
     gang = Gang.objects.create(
         organization=section.organization, section=section, office=section.office, number=number,
         km_from=start, km_to=end, mate_count=_count("mate_count", mate_count),

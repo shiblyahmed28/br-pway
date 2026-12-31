@@ -123,7 +123,8 @@ def test_an_uncounted_line_is_left_alone_and_nothing_counted_cannot_be_sent(org,
 def test_a_difference_needs_a_reason(org, w):
     pk = start(w).json()["id"]
     count(w, pk, "990", reason="")
-    assert send(w.sk, "post", f"{AUD}{pk}/submit/").status_code == 400
+    res = send(w.sk, "post", f"{AUD}{pk}/submit/")
+    assert res.status_code == 400 and "১টি পার্থক্যের কারণ নেই" in res.content.decode()  # BUG-220: Bangla digits
 
 
 def test_the_snapshot_is_not_changed_by_later_postings_and_the_sheet_warns(org, w):

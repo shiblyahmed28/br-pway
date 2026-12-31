@@ -22,6 +22,7 @@ from core.audit.models import AuditLog
 from core.organizations.models import Organization
 
 from .models import AuditSheet, BrDamage, BrIssueInfo, BrReceiptInfo, BrReqInfo, BrReturn, PoolTransfer, ReversalRequest
+from .selectors_status import names
 
 Text = tuple[str, str]  # Bangla, English
 
@@ -247,11 +248,13 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
     }
     now = timezone.now()
     details = _details(organization, instances)
+    senders = names({i.requester_id for i in instances if i.requester_id})
     out = []
     for i in instances:
         kind = registry.get(i.document_type)
         office = offices.get(i.warehouse_id)
         since = engine.waiting_since(i)
+        sender = senders.get(i.requester_id, {}) if i.requester_id else {}
         about_bn, about_en = details.get(i.document_id, (i.document_number, i.document_number))
         out.append(
             {
@@ -259,7 +262,7 @@ def rows(instances: list[ApprovalInstance], organization: Organization) -> list[
                 "type_name_bn": kind.name_bn if kind else i.document_type, "number": "" if i.document_type in NO_NUMBER else i.document_number,
                 "document_id": str(i.document_id), "office": office.key if office else "", "office_name_bn": office.name_bn if office else "",
                 "office_name_en": office.name_en if office else "", "detail_bn": about_bn, "detail_en": about_en,
-                "requester": i.requester.display_name if i.requester else "", "why": _why(i),
+                "requester_bn": sender.get("by_bn", ""), "requester_en": sender.get("by_en", ""), "why": _why(i),
                 "waiting_minutes": int((now - since).total_seconds() // 60), "created_at": i.created_at,
                 "link": kind.link(i.document_id) if kind else "",
             }

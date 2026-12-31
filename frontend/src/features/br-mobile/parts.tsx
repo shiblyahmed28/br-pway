@@ -1,3 +1,4 @@
+import { latinDigits } from '@/i18n/digits';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { errorText } from '@/api/errors';
@@ -132,8 +133,7 @@ export function Stepper({
 }
 
 /** Bangla digits typed on a Bangla keyboard count as numbers; anything else that is no number is dropped. */
-export const latin = (text: string): string =>
-  text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^\d.]/g, '');
+export const latin = (text: string): string => latinDigits(text).replace(/[^\d.]/g, '');
 
 export function Note({ children }: { children: ReactNode }) {
   return <div className="br-m-card br-m-note">{children}</div>;

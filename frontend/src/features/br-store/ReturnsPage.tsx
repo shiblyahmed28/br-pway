@@ -137,7 +137,7 @@ function UnusedTab() {
               }}
               options={list.data?.results.map((r) => ({
                 value: r.id,
-                label: `${r.number} · ${bn ? r.requester_bn : r.requester_en}`,
+                label: `${localizeDigits(r.number, i18n.language)} · ${bn ? r.requester_bn : r.requester_en}`,
               }))}
             />
           </label>

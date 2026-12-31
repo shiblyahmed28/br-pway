@@ -9,7 +9,7 @@ import { useInLookup, useReceipt, useReceivableItems, useSendReceipt } from '@/a
 import type { ReceivableItem, ReceiptDoc, ReceiptFull, ReceiptKind } from '@/api/brStockIn';
 import { LoadingState } from '@/components/states';
 import { formatNumber } from '@/features/br-common/format';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { todayInDhaka } from '@/features/br-common/date';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import { isLate, RealDate } from './RealDate';
@@ -73,8 +73,8 @@ const withOwn = <T extends { id: string }>(all: T[], own: T | null | undefined):
   own && !all.some((x) => x.id === own.id) ? [own, ...all] : all;
 
 const value = (l: Line) => {
-  const qty = Number(l.qty);
-  const rate = Number(l.rate);
+  const qty = Number(latinDigits(l.qty));
+  const rate = Number(latinDigits(l.rate));
   return Number.isFinite(qty) && Number.isFinite(rate) && l.qty && l.rate ? qty * rate : null;
 };
 

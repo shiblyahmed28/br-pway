@@ -163,4 +163,34 @@ describe('AuditPage', () => {
       ],
     });
   });
+
+  it('works out the difference from Bangla digits and shows every number in Bangla (BUG-220, BUG-221)', async () => {
+    await act(() => i18n.changeLanguage('bn'));
+    const user = userEvent.setup();
+    const closed = {
+      ...sheet,
+      id: 'a2',
+      ref_no: 'PV-2',
+      stage: 'WAITING',
+      lines: [
+        { ...sheet.lines[0], id: 'l2', counted: '10.000', difference: '-990.000', reason: 'কম' },
+      ],
+    };
+    server.use(
+      http.get('*/api/v1/br/direct-out/stores/', () => HttpResponse.json([])),
+      http.get('*/api/v1/br/audits/', () =>
+        HttpResponse.json({ count: 2, next: null, previous: null, results: [head, closed] }),
+      ),
+      http.get('*/api/v1/br/audits/a1/', () => HttpResponse.json(sheet)),
+      http.get('*/api/v1/br/audits/a2/', () => HttpResponse.json(closed)),
+    );
+    renderApp(<AuditPage />);
+    const [first, second] = await screen.findAllByRole('button', { name: 'খুলুন' });
+    await user.click(first!);
+    await user.type(await screen.findByLabelText('গুনে পাওয়া PW-1 NEW'), '৯৯০');
+    expect(screen.getByText('-১০')).toBeInTheDocument();
+    await user.click(second!);
+    expect(await screen.findByRole('heading', { name: 'PV-২' })).toBeInTheDocument();
+    expect(screen.getByLabelText('গুনে পাওয়া PW-1 NEW')).toHaveValue('১০');
+  });
 });

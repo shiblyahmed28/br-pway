@@ -36,6 +36,7 @@ from apps.workflow import registry as workflow_registry
 from apps.workflow.services import engine
 from core.accounts.models import User
 from core.audit import services as audit
+from core.common.digits import bangla_digits
 from core.common.exceptions import InvalidState, NotFoundError
 from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
@@ -265,7 +266,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
         raise _invalid(
             "lines",
             f"{len(missing)} differences have no reason.",
-            f"{len(missing)}টি পার্থক্যের কারণ নেই।",
+            f"{bangla_digits(str(len(missing)))}টি পার্থক্যের কারণ নেই।",
             "reason_required",
         )
     changed = moved(organization, sheet)
@@ -273,7 +274,7 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> AuditSheet
     if stale:
         raise _invalid(
             "lines", f"Stock moved on {len(stale)} counted lines since the count started: recount them.",
-            f"গণনা শুরুর পর {len(stale)}টি লাইনে মজুদ বদলেছে: আবার গুনুন।", "stock_moved",
+            f"গণনা শুরুর পর {bangla_digits(str(len(stale)))}টি লাইনে মজুদ বদলেছে: আবার গুনুন।", "stock_moved",
         )  # fmt: skip
     sheet.submitted_at, sheet.updated_by = timezone.now(), actor
     if not diff:  # everything matches: nothing to adjust, nothing to approve

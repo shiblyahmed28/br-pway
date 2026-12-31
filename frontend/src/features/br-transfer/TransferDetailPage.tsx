@@ -25,7 +25,7 @@ import { ErrorState, LoadingState } from '@/components/states';
 import { useUploadAttachment } from '@/api/files';
 import { PaperList } from '@/features/br-common/PaperList';
 import { useMe } from '@/api/me';
-import { localizeDigits } from '@/i18n/digits';
+import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { formatDay } from '@/features/br-common/date';
 import { OtpModal } from '@/features/br-store/direct-out/OtpModal';
 import { registerBrStoreStrings } from '@/features/br-store/i18n';
@@ -401,10 +401,10 @@ function CountBox({ order: o }: { order: TransferOrder }) {
   const rows = o.lines.map((l) => {
     const cap = l.accepted_qty ?? l.qty; // what an inspection refused goes back
     const own = typed[l.id] ?? {};
-    const good = own.good ?? String(cap);
-    const damaged = own.damaged ?? '0';
+    const good = latinDigits(own.good ?? String(cap));
+    const damaged = latinDigits(own.damaged ?? '0');
     const missing = Number((cap - Number(good) - Number(damaged)).toFixed(3));
-    return { line: l, cap, good, damaged, missing, reason: own.reason ?? '' };
+    return { line: l, cap, own, good, damaged, missing, reason: own.reason ?? '' };
   });
   const set = (l: OrderLine, part: { good?: string; damaged?: string; reason?: string }) =>
     setTyped({ ...typed, [l.id]: { ...typed[l.id], ...part } });
@@ -452,7 +452,7 @@ function CountBox({ order: o }: { order: TransferOrder }) {
                     aria-label={t('detail.goodOf', { item })}
                     style={{ width: 100 }}
                     disabled={waiting}
-                    value={r.good}
+                    value={r.own.good ?? r.good}
                     onChange={(e) => set(r.line, { good: e.target.value })}
                   />
                 </td>
@@ -461,7 +461,7 @@ function CountBox({ order: o }: { order: TransferOrder }) {
                     aria-label={t('detail.damagedOf', { item })}
                     style={{ width: 100 }}
                     disabled={waiting}
-                    value={r.damaged}
+                    value={r.own.damaged ?? r.damaged}
                     onChange={(e) => set(r.line, { damaged: e.target.value })}
                   />
                 </td>

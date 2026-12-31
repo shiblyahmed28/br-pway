@@ -383,6 +383,28 @@ describe('Transfer pages', () => {
     });
   });
 
+  it('asks why for a short item when the quantity is typed in Bangla digits (BUG-221)', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    const lines = [line('b', 'Bolt', 50)];
+    detail(['receive'], { ...order, stage: 'IN_TRANSIT', lines, challan_no: 'CH-1' }, [
+      http.post('*/api/v1/br/transfer-orders/o1/receive/', async ({ request: r }) => {
+        seen.push(await r.json());
+        return HttpResponse.json({ ...order, stage: 'SHORTAGE' });
+      }),
+    ]);
+    const good = await screen.findByLabelText('Bolt: received good');
+    await user.clear(good);
+    await user.type(good, '৪৫');
+    expect(within(good.closest('tr')!).getByText('5')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Bolt: reason'), 'lost');
+    await user.click(screen.getByRole('button', { name: 'Received' }));
+    await screen.findByText('Received.');
+    expect(seen[0]).toEqual({
+      lines: [{ line: 'b', qty_good: '45', qty_damaged: '0', reason: 'lost' }],
+    });
+  });
+
   it('receives what was found after the officer sent the difference back', async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

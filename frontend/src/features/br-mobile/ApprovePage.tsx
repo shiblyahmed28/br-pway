@@ -133,7 +133,7 @@ function Paper({ d }: { d: Waiting }) {
       <div className="br-m-body">
         <dl className="br-m-card br-m-facts">
           <dt>{t(`${BR_STORE_NS}:approvals.fact.asked_by`)}</dt>
-          <dd>{d.requester}</dd>
+          <dd>{pick(d.requester_bn, d.requester_en)}</dd>
           {d.facts.map((f) => (
             <div key={f.key}>
               <dt>{t(`${BR_STORE_NS}:approvals.fact.${f.key}`)}</dt>

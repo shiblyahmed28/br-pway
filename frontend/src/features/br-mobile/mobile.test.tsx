@@ -501,7 +501,8 @@ test('a paper shows from which stock to which', async () => {
         type_name_en: 'Change of category',
         number: 'M-1',
         document_id: 'd2',
-        requester: 'Keeper',
+        requester_bn: 'কিপার',
+        requester_en: 'Keeper',
         facts: [],
         papers: [],
         lines: [

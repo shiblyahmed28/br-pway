@@ -95,6 +95,16 @@ describe('StockInPage', () => {
     expect(screen.getByTestId('in-total')).toHaveTextContent('2,52,000.00');
   });
 
+  it('works out the value from Bangla digits too (BUG-221)', async () => {
+    const user = userEvent.setup();
+    setup();
+    await screen.findByRole('radio', { name: /Direct stock in/ });
+    await pickItem(user);
+    await user.type(screen.getByLabelText('Qty'), '১২০');
+    await user.type(screen.getByLabelText(/Unit rate/), '২১০০');
+    expect(screen.getByTestId('in-value-0')).toHaveTextContent('2,52,000.00');
+  });
+
   it('corrects a receipt that was sent back and sends the same one again (BUG-210)', async () => {
     const user = userEvent.setup();
     const changed: unknown[] = [];

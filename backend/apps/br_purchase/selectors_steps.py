@@ -14,7 +14,7 @@ from typing import Any
 from django.utils import timezone
 
 from apps.br_org.models import Office
-from apps.br_store.selectors_status import DONE, NEXT, NOW, PART, STOPPED, _names
+from apps.br_store.selectors_status import DONE, NEXT, NOW, PART, STOPPED, names
 from apps.workflow.models import ActionKind, ApprovalInstance, InstanceStatus
 from core.organizations.models import Organization
 
@@ -96,9 +96,9 @@ def _steps(pr: PurchaseRequisition, asked: ApprovalInstance | None) -> list[dict
 def steps_of(organization: Organization, pr: PurchaseRequisition) -> list[dict[str, Any]]:
     """The steps of one requisition with the names of who answered."""
     found = _steps(pr, _rounds(organization, [pr.pk]).get(pr.pk))
-    names = _names({x["by"] for x in found if x["by"]})
+    people = names({x["by"] for x in found if x["by"]})
     return [
-        {**{k: v for k, v in x.items() if k != "by"}, **names.get(x["by"], {"by_bn": "", "by_en": ""})} for x in found
+        {**{k: v for k, v in x.items() if k != "by"}, **people.get(x["by"], {"by_bn": "", "by_en": ""})} for x in found
     ]
 
 
