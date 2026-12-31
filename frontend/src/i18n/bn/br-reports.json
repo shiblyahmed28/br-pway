@@ -45,6 +45,7 @@
   "preview": "কাগজের প্রিভিউ",
   "figuresLoading": "মাসের হিসাব পড়া হচ্ছে…",
   "figuresFailed": "হিসাব আনা যায়নি।",
+  "previewLoading": "কাগজ তৈরি হচ্ছে…",
   "previewFailed": "প্রিভিউ আনা যায়নি।",
   "pool": "{{name}} ({{n}} সারি)",
   "noPools": "এই মাসে কোনো মজুদ বা লেনদেন নেই।",

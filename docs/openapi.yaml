@@ -3158,7 +3158,8 @@ paths:
   /api/v1/br/monthly-returns/{id}/file/:
     get:
       operationId: v1_br_monthly_returns_file_retrieve
-      description: 'The return''s paper: `?fmt=pdf|xlsx`.'
+      description: 'The return''s paper: `?fmt=pdf|xlsx`, and `?pool=<code>` for the
+        PDF of one category.'
       parameters:
       - in: path
         name: id
@@ -4608,29 +4609,6 @@ paths:
         schema:
           type: string
         required: true
-      tags:
-      - v1
-      security:
-      - webSession: []
-        appToken: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-            application/pdf:
-              schema:
-                type: string
-                format: binary
-          description: ''
-  /api/v1/br/reports/bre1730/:
-    get:
-      operationId: v1_br_reports_bre1730_retrieve
-      description: |-
-        The B.R.E/1730 of one store for one month: `?office=<key>&month=YYYY-MM&fmt=json|pdf|xlsx`. A store outside the
-        caller's reach is 404.
       tags:
       - v1
       security:

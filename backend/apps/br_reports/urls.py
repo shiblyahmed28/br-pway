@@ -9,7 +9,6 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("report-schedules/people/", views_schedule.SchedulePeopleView.as_view(), name="br-schedule-people"),
     path("report-schedules/<uuid:pk>/", views_schedule.ScheduleDetailView.as_view(), name="br-schedule"),
     path("report-schedules/<uuid:pk>/send/", views_schedule.ScheduleSendView.as_view(), name="br-schedule-send"),
-    path("reports/bre1730/", views.Bre1730View.as_view(), name="br-bre1730"),
     path("reports/catalogue/", views.ReportCatalogueView.as_view(), name="br-report-catalogue"),
     path("reports/<str:code>/", views.ReportRunView.as_view(), name="br-report-run"),
     path("monthly-returns/", views_return.ReturnListView.as_view(), name="br-returns"),

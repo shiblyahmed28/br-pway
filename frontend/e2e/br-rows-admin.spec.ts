@@ -146,9 +146,9 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
     .getByRole('button', { name: 'Edit' })
     .click();
   await choose(drawer, 'Gauge', /MG|Metre/);
-  await drawer.getByLabel('Sanction scale (max holding)', { exact: true }).fill('300');
+  await drawer.getByLabel('Sanction scale', { exact: true }).fill('300');
   await choose(drawer, 'Add a store', /Kushtia/, 'Kushtia');
-  await drawer.getByLabel(/^Sanction scale \(max holding\) SSAE/).fill('40');
+  await drawer.getByLabel(/^Sanction scale SSAE/).fill('40');
   await drawer.getByLabel('Default IMP').fill('25');
   await drawer.getByRole('button', { name: 'Save' }).click();
   await expect(admin.getByText('Item saved.')).toBeVisible();
@@ -159,10 +159,8 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
     .getByRole('row', { name: new RegExp(mine.code) })
     .getByRole('button', { name: 'Edit' })
     .click();
-  await expect(drawer.getByLabel('Sanction scale (max holding)', { exact: true })).toHaveValue(
-    /^300/,
-  );
-  await expect(drawer.getByLabel(/^Sanction scale \(max holding\) SSAE/)).toHaveValue(/^40/);
+  await expect(drawer.getByLabel('Sanction scale', { exact: true })).toHaveValue(/^300/);
+  await expect(drawer.getByLabel(/^Sanction scale SSAE/)).toHaveValue(/^40/);
   await expect(drawer.getByLabel('Default IMP')).toHaveValue(/^25/);
   await shot(admin, 'rows-item-edit');
 

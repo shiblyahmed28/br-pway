@@ -13,6 +13,7 @@ from apps.br_comms.notify import recipients as notify_recipients
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Office
 from apps.br_store.selectors_status import names
+from apps.inventory.models import StockPool
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
@@ -91,9 +92,13 @@ def _row(ret: MonthlyReturn, known: Names) -> dict[str, Any]:
 def detail(ret: MonthlyReturn, actor: User) -> dict[str, Any]:
     """The row plus what the screen shows: pool tabs with their row counts, and who will receive it."""
     data = bre1730.build_return(ret.office, ret.year, ret.month)
+    english = dict(StockPool.objects.filter(organization=ret.organization_id).values_list("code", "name_en"))
     return {
         **rows([ret])[0],
-        "pools": [{"code": s.pool_code, "name_bn": s.pool_name_bn, "rows": len(s.rows)} for s in data.sections],
+        "pools": [
+            {"code": s.pool_code, "name_bn": s.pool_name_bn, "name_en": english[s.pool_code], "rows": len(s.rows)}
+            for s in data.form
+        ],
         "will_send_to": will_send_to(ret),
         "may_check": services.keeper_work(actor, ret.office),
     }

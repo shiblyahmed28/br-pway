@@ -57,7 +57,6 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.chain.opening",
     "br.opening.location",
     "br.opening.rate_required",
-    "br.stock.over_sanction_warn",
     # br_store
     *(f"br.enforce.incharge_{txn}" for txn in TXN_TYPES),
     "br.enforce.inspection_transfer",

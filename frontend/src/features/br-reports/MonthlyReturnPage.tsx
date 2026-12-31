@@ -57,14 +57,14 @@ const daysLeft = (due: string) =>
   Math.round((new Date(`${due}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 
 /** The preview frame: the paper comes through the API with the user's sign-in, so it is fetched as a blob. */
-function Paper({ id }: { id: string }) {
+function Paper({ id, pool }: { id: string; pool: string }) {
   const { t } = useTranslation(BR_REPORTS_NS);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let made = '';
     let live = true;
-    returnPdf(id)
+    returnPdf(id, pool)
       .then((blob) => {
         if (!live || !blob) return;
         made = URL.createObjectURL(blob);
@@ -75,11 +75,13 @@ function Paper({ id }: { id: string }) {
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [id]);
+  }, [id, pool]);
   if (failed) return <p role="alert">{t('previewFailed')}</p>;
   return url ? (
     <iframe title={t('preview')} src={url} style={{ width: '100%', height: 560, border: 0 }} />
-  ) : null;
+  ) : (
+    <p role="status">{t('previewLoading')}</p>
+  );
 }
 
 function Detail({ row }: { row: ReturnRow }) {
@@ -96,6 +98,7 @@ function Detail({ row }: { row: ReturnRow }) {
   const [why, setWhy] = useState('');
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
+  const [tab, setTab] = useState('');
   const num = (v: number) => localizeDigits(v, i18n.language);
   const d = detail.data ?? { ...row, pools: [], will_send_to: [], may_check: false };
   const bn = i18n.language === 'bn';
@@ -114,6 +117,7 @@ function Detail({ row }: { row: ReturnRow }) {
     }
   };
   const name = `BRE1730-${d.office_code}-${d.year}-${String(d.month).padStart(2, '0')}`;
+  const pool = tab || d.pools[0]?.code || ''; // the category on the screen
   const people = closed ? d.sent_to : d.will_send_to;
   return (
     <section aria-label={`${d.office_code} ${d.year}-${d.month}`}>
@@ -197,17 +201,22 @@ function Detail({ row }: { row: ReturnRow }) {
       </div>
       {!detail.data ? (
         <p role="status">{t(detail.isError ? 'figuresFailed' : 'figuresLoading')}</p>
-      ) : d.pools.length === 0 ? (
+      ) : d.pools.every((p) => p.rows === 0) ? (
         <p>{t('noPools')}</p>
       ) : (
         <Tabs
+          activeKey={pool}
+          onChange={setTab}
           items={d.pools.map((p) => ({
             key: p.code,
-            label: t('pool', { name: p.name_bn, n: num(p.rows) }),
+            label: t('pool', { name: bn ? p.name_bn : p.name_en, n: num(p.rows) }),
           }))}
         />
       )}
-      <Paper key={d.id} id={d.id} />
+      {/* one category at a time, drawn again when a step puts a name on it */}
+      {(detail.data ?? detail.isError) && (
+        <Paper key={`${pool}-${d.status}`} id={d.id} pool={pool} />
+      )}
       <Modal
         open={refusing}
         title={t('reopen.refuseTitle')}

@@ -317,6 +317,11 @@ flowchart TD
   G[After the due date] --> H[Nightly job marks not submitted]
 ```
 
+- The tabs show the paper of one stock category. **PDF** and **Excel** give the whole return: five categories, each with its own pages or sheet.
+- Each paper of an item has its own line. A late entry says so under "মন্তব্য".
+- The sanction scale is filled in by condition: new 65, S/H 60, U/S 50. The Admin changes it under Master settings, or for one item or store in the Item master. It is only printed; nothing warns or stops.
+- Keeper, SSAE and AEN/SAEN sign on the last page.
+
 ### 5.8 Opening stock
 
 ```mermaid

@@ -45,6 +45,7 @@
   "preview": "Paper preview",
   "figuresLoading": "Reading the figures of the month…",
   "figuresFailed": "The figures could not be loaded.",
+  "previewLoading": "Making the paper…",
   "previewFailed": "The preview could not be loaded.",
   "pool": "{{name}} ({{n}} rows)",
   "noPools": "No stock or movement this month.",

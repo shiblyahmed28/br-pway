@@ -248,3 +248,14 @@ Context: step 14.2 asks for the layout of the mockup, a random key in the QR cod
 - The gate pass has the number of its challan. A number of its own only when the Admin set one for the kind "gate pass" (D-BR-139 gave it a new number every time).
 - The key is 128 random bits in `br_reports_paperprint`. Codes printed before still open, because printed papers cannot be changed.
 - A wrong key gives a "not found" page (404) to everybody. The route is therefore in the list of public routes of the permission tests; the key is its guard.
+
+### D-BR-141: Details of the B.R.E/1730 print  (2026-12-31) · Status: accepted
+Context: step 14.3 rebuilds the form from the mockup. These details were open.
+- All five categories are printed, also one with nothing in it, so nobody asks whether a page is missing.
+- The scale is the figure itself (65, 60, 50), not a percentage. A scale of the item or store wins over the one by condition. The made-up scales of the demo items are no longer seeded.
+- Differences from the mockup: the district and the memo number stand under "B.R.E/1730" (BR's form has the district, 14.1 added the memo number), signers are printed by name, and a check code is at the end. New items say "নতুন" where the mockup has "New", because BR papers are in Bangla. The closing balance is not bold. Mockup and print side by side: `docs/audits/phase-14-bre1730.png`.
+- Our internal issue and receipt numbers are printed only when there is no challan or voucher.
+- `/br/reports/bre1730/` and the setting `br.stock.over_sanction_warn` are removed (CO-261, CO-257).
+- A request may take 120 s instead of 30 s, for a very busy month.
+- The backend image holds its libraries compiled (`UV_COMPILE_BYTECODE=1`). It is 0.1 GB larger, and a new process no longer spends seconds of its first requests on compiling (BUG-226).
+- Every PDF is written by `core/common/pdf.py::write_pdf`. It moves a position step that WeasyPrint puts at the end of a text instruction to the next one, because the PDF engine of Chrome drops it (BUG-227). A test refuses another way of writing a PDF.

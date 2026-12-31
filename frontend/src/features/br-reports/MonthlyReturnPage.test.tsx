@@ -32,7 +32,7 @@ const row = {
 };
 const detail = {
   ...row,
-  pools: [{ code: 'IMP', name_bn: 'ইমপ্রেস্ট', rows: 3 }],
+  pools: [{ code: 'IMP', name_bn: 'ইমপ্রেস্ট', name_en: 'Imprest Stock', rows: 3 }],
   will_send_to: [{ user: 'u1', name_bn: 'এইএন কুমিল্লা', name_en: 'AEN Cumilla' }],
   may_check: true,
 };
@@ -52,9 +52,32 @@ describe('MonthlyReturnPage', () => {
     renderApp(<MonthlyReturnPage />);
     expect(await screen.findByText('AEN Cumilla')).toBeInTheDocument();
     expect(screen.getAllByText('Draft').length).toBeGreaterThan(0);
-    expect(screen.getByText(/ইমপ্রেস্ট \(3 rows\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Imprest Stock \(3 rows\)/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark as checked' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remind' })).toBeInTheDocument();
+  });
+
+  it('shows the paper of one category, and of another when its tab is pressed', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', () =>
+        HttpResponse.json({
+          ...detail,
+          pools: [
+            ...detail.pools,
+            { code: 'PET', name_bn: 'পেটি', name_en: 'Petty Stock', rows: 0 },
+          ],
+        }),
+      ),
+      http.get('*/api/v1/br/monthly-returns/r1/file/', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('pool') ?? '');
+        return new HttpResponse(new Blob(['%PDF']));
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Petty Stock \(0 rows\)/ }));
+    await waitFor(() => expect(asked).toEqual(['IMP', 'PET']));
   });
 
   it('numbers its steps in Bangla digits on the Bangla page (BUG-220)', async () => {
@@ -63,6 +86,7 @@ describe('MonthlyReturnPage', () => {
     renderApp(<MonthlyReturnPage />);
     const bar = await screen.findByRole('list', { name: 'রিটার্নের ধাপ' });
     expect(within(bar).getByText('৪')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /ইমপ্রেস্ট/ })).toBeInTheDocument();
   });
 
   it('names who checked and who sent the return, in the language of the page', async () => {
@@ -120,7 +144,7 @@ describe('MonthlyReturnPage', () => {
     await screen.findByRole('button', { name: 'Remind' });
     expect(screen.queryByText('No stock or movement this month.')).not.toBeInTheDocument();
     answer();
-    expect(await screen.findByText(/ইমপ্রেস্ট \(3 rows\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Imprest Stock \(3 rows\)/)).toBeInTheDocument();
   });
 
   it('asks the server for one month when the month filter is set', async () => {

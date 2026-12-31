@@ -62,7 +62,6 @@ def seed_history(ctx: SeedContext) -> None:
     if not _story.items:
         return  # the item list is not seeded (the tests seed the organogram only)
     ensure_defaults(organization)  # the stock statuses, when core's own seed has not run
-    demo_story.sanction(_story)
     every = range(len(demo_story.stores(organization)))
     ctx.result.created += _each(_tell, every)
     _story.scenes()

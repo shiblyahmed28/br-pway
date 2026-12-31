@@ -4,6 +4,17 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.3 B.R.E/1730 as BR prints it
+- The monthly return follows the form: emblem, period and store, five stock categories in one PDF, each with its own page and serial numbers, quantities in columns of their own, one line for each paper of an item, late entries under remarks, signatures on the last page (CO-202). The Excel has the same columns, one sheet per category.
+- The sanction scale is printed by condition: new 65, S/H 60, U/S 50, unless the Admin set another one for the item or store (CO-233). Nothing warns about it any more; the setting is gone (CO-257).
+- The category tabs of the page now show the paper of that category; before, they did nothing.
+- `make return-check` proves that every return adds up with the ledger and with the next month.
+- Fixed: in the PDF viewer of Chrome the letters of "ট্রেন", "ট্রলি" and the like lay on top of each other, on every paper (BUG-227).
+- Fixed: the category tabs of the monthly return follow the language of the page (BUG-228).
+- Fixed: the first clicks after a start were slow, because each server process compiled the Python libraries again. The image now holds them compiled (BUG-226).
+- Removed: the address `/br/reports/bre1730/`, which no screen used (CO-261).
+- After the update: a host Nginx needs `proxy_read_timeout 130s;` (`docs/DEPLOY.md`).
+
 ### 14.2 Challan, gate pass and the check of a paper
 - The challan and gate pass follow the form in the mockup: receiver, representative and supplier sign, the remarks are one joined cell, long papers repeat the heading.
 - The gate pass carries the number of its challan, unless the store has a separate number for gate passes.

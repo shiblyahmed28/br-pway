@@ -119,7 +119,7 @@ register_master(
         "New 65, S/H 60, U/S 50", "নতুন ৬৫, এস/এইচ ৬০, ইউ/এস ৫০", True,
         "Printed in the monthly return by condition. It does not block or warn.",
         "মাসিক রিটার্নে মালের অবস্থা অনুযায়ী ছাপা হবে। এটি কিছু আটকায় না, সতর্কও করে না।",
-        ("br.sanction.new", "br.sanction.sh", "br.sanction.us"), built_in="14.3",
+        ("br.sanction.new", "br.sanction.sh", "br.sanction.us"),
     ),
     # ------------------------------------------------------------ OTP and login
     MasterRow(

@@ -32,7 +32,7 @@ stateDiagram-v2
 ```
 
 ## Business rules
-1. B.R.E/1730 layout follows `docs/mockup/theme.html#monthly` and the original Excel. Header: District (division code of the office), "RETURN FOR dd/mm/yyyy TO dd/mm/yyyy", B.R.E/1730, SECTION- SSAE/WAY/<code>. There is one section per pool, each with its own page numbering. Rows are item × grade with the columns SL, Details of Stores, Categories (grade), Sanction scale, Opening, Receipts (reference / from whom / for what work / voucher + qty, several lines), Total, Issues (reference / to whom / to what work / voucher + qty, several lines), Closing, Remarks.
+1. B.R.E/1730 layout follows `docs/mockup/theme.html` (monthly return), see "The form" below: five categories in one PDF, each on a new page with its own page and serial numbers.
 2. Closing = opening + receipts − issues for every row. A test checks this against the core ledger for the month.
 3. Locked months reject back-dated postings for that office (core period lock hook or BR validator).
 4. Recipients = every user whose role scope contains the office and whose role type is Monitoring, plus the office's SSAE and SK.
@@ -79,7 +79,18 @@ stateDiagram-v2
 - `tests/data/challan-page.png` is the picture a print is compared with. After a wanted change of layout look at the new page, then store it.
 
 ## Built in 6.2 (B.R.E/1730)
-`bre1730.py::build_return(office, year, month)` reads only the core ledger (`inventory.selectors.store_ledger`), by the day each movement counts on (`counts_on`, 13.5). Opening = `balances_on` the last day before the month; entries = the month's movements grouped by document, an increase is a receipt and a decrease an issue. Stock in transit and plain status changes are left out, so a transfer is an issue at the sender when it is dispatched and a receipt at the receiver when it arrives. Receipt reference, whom and work come from `BrReceiptInfo`, `BrIssueInfo`, the requisition issue, `TransferOrderInfo` and `PoolTransfer`; voucher is the challan number. Closing = opening + receipts - issues and equals the ledger. `bre_render.py` makes the A4 landscape PDF (sections per pool, repeating header, signature block, verification code) and the Excel (one sheet per pool, merged item columns). Samples: the first build's screenshots.
+`bre1730.py::build_return(office, year, month)` reads only the core ledger (`inventory.selectors.store_ledger`), by the day each movement counts on (`counts_on`, 13.5). Opening = `balances_on` the last day before the month; entries = the month's movements grouped by document, an increase is a receipt and a decrease an issue. Stock in transit and plain status changes are left out, so a transfer is an issue at the sender when it is dispatched and a receipt at the receiver when it arrives. Receipt reference, whom and work come from `BrReceiptInfo`, `BrIssueInfo`, the requisition issue, `TransferOrderInfo` and `PoolTransfer`; voucher is the challan number. Closing = opening + receipts - issues and equals the ledger. The drawing was rebuilt in 14.3.
+
+## The form (rebuilt in 14.3)
+- `bre_render.py`: `lines(row, number)` gives the 13 printed cells of each line. The PDF and the Excel both print these, so they cannot differ.
+- **PDF:** A4 landscape with emblem (`assets/br-logo.png`, a copy of `frontend/public/br/br-logo.png`), period, category, B.R.E/1730, district, section and memo number. Each category is drawn as a document of its own and the pages are joined, so "পৃষ্ঠা ১/৭" counts within the category. A category with nothing in it says so. The signatures (keeper, SSAE, AEN/SAEN) are on the last page only.
+- **Columns:** serial, item, condition, sanction scale, opening, receipts (voucher and source, quantity), total, issues (challan and receiver, work, quantity), closing, remarks. One line for each paper of an item. A late entry has its remark in the last column.
+- **Sanction scale:** the store's own value of the item, else the item's, else `br.sanction.new`, `.sh` or `.us` by condition. Printed only.
+- **Excel:** the same columns, one sheet per category.
+- **Page:** the tabs of `/br/monthly` show the paper of one category (`?pool=`); the buttons PDF and Excel give the whole return.
+- **Proof:** `services_balance.problems(office)` compares each closing with the ledger and with the next opening. `make return-check` runs it for every store and month.
+- **Time:** all 526 item lines with the movement of the mockup in 15 to 20 s; a month in which every item moves several times about 45 s. `core/common/fonts.py::pdf_font_faces` keeps the fonts unpacked.
+- `tests/data/bre-page.png` is the picture a print is compared with. After a wanted change of layout look at the new page, then store it.
 
 ## Built in 6.3 (monthly return workflow)
 `models.MonthlyReturn` (one per store and month), `services.py` (`draft_all`, `remind_all`, `sweep_due`, `check`, `submit`, `remind`, `request_reopen`, `answer`), `lock.py` (the month lock), `tasks.py` (beat `br_reports.monthly_return_daily`, 06:00 Dhaka), `views_return.py`, UI `features/br-reports/MonthlyReturnPage.tsx` at `/br/monthly`.

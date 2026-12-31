@@ -35,18 +35,25 @@ test('a new user chooses a password at the first login, forgets it and chooses a
   await form.getByLabel('E-mail').fill(`${user}@pway.example`);
   await choose(form, 'Office', /\(KST\)/, 'KST');
   await form.getByRole('combobox', { name: /Role$/ }).click(); // a multiple select stays open
-  await admin
-    .locator('.ant-select-dropdown:visible .ant-select-item-option', { hasText: /^SK-KST/ })
-    .click();
+  const role = admin.locator('.ant-select-dropdown:visible .ant-select-item-option', {
+    hasText: /^SK-KST/,
+  });
+  // as in `choose`: a list that is drawn again can lose the click, and a second click would take the role away again
+  await expect(async () => {
+    if (!/option-selected/.test((await role.getAttribute('class')) ?? '')) await role.click();
+    await expect(role).toHaveClass(/option-selected/, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await admin.keyboard.press('Escape');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(admin.getByText('User created and login message sent')).toBeVisible();
-  await admin
+  // the closing panel gives the focus back to "New user": Enter pressed before that opens a second, empty form
+  await expect(form).toBeHidden();
+  const search = admin
     .getByLabel('Search by name, mobile or ID')
     .or(admin.getByRole('searchbox'))
-    .first()
-    .fill(run);
-  await admin.keyboard.press('Enter'); // the list is searched on Enter; the newest person may be on page 2
+    .first();
+  await search.fill(run);
+  await search.press('Enter'); // the list is searched on Enter; the newest person may be on page 2
   await expect(admin.getByRole('row', { name: new RegExp(run) }).first()).toBeVisible();
   await shot(admin, 'admin-new-user');
 

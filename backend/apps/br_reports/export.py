@@ -16,6 +16,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
 from core.common.fonts import font_faces
+from core.common.pdf import write_pdf
 
 from .catalogue import Column, Table
 from .numwords import bn_digits, money, quantity_text
@@ -180,7 +181,7 @@ def html(table: Table, header: str) -> str:
 def pdf(table: Table, header: str) -> bytes:
     from weasyprint import HTML
 
-    return bytes(HTML(string=html(table, header)).write_pdf())
+    return write_pdf(HTML(string=html(table, header)))
 
 
 # ---------------------------------------------------------------- Word

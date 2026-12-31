@@ -41,6 +41,7 @@ def test_the_small_story_of_the_browser_tests(settings, monkeypatch):
     stocked = set(InventoryBalance.objects.values_list("warehouse__code", flat=True))
     assert stocked == {"SSAEWAY-RB", "SSAEWAY-KST", "SSAEWAY-JS"}
     assert found(Office.objects.filter(key="SSAE/WAY-KSNI").first()).status == OfficeStatus.PROPOSED  # opens empty
+    call_command("br_return_check", stdout=StringIO())  # raises when a monthly return does not add up
     assert on_hand(who.main_key, PLATE) == 12 and on_hand(who.helper_key, PLATE) == 184
     assert set(TransferOrderInfo.objects.values_list("stage", flat=True)) == {
         TransferStage.RECEIVED,

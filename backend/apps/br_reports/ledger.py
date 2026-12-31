@@ -126,7 +126,8 @@ def _party(papers: _Papers, txn: Any, qty: Decimal) -> tuple[str, str, Any, str,
         party_id = info.requester_employee_id if info is not None else None
     elif txn.source_doc_id in papers.issue:
         party_id = papers.issue[txn.source_doc_id].employee_id
-    return entry.ref, entry.party, party_id, entry.work, entry.voucher
+    work = " · ".join(x for x in (entry.work, entry.remark) if x)
+    return entry.ref, entry.party, party_id, work, entry.voucher
 
 
 def lines(

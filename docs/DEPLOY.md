@@ -248,6 +248,7 @@ server {
     client_max_body_size 25m;
     location / {
         proxy_pass http://127.0.0.1:8088;
+        proxy_read_timeout 130s;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -259,6 +260,15 @@ server {
 ### Checking the ledger
 `make ledger-verify` (or `python manage.py ledger_verify`) compares every balance, valuation pool and FIFO layer with the movements and exits
 with code 1 and one line per difference. It only reads. Run it after a restore and after an upgrade.
+
+### Checking the monthly returns
+`make return-check` (or `python manage.py br_return_check [--office SSAE/WAY-CML] [--month 2026-11]`) proves for every store and month
+that opening + receipts - issues of each B.R.E/1730 row is the stock in the ledger, and that each closing is the next opening. It only
+reads; exit code 1 and one line per figure that differs.
+
+### Time limit of a request
+A request may take 120 s (gunicorn, `backend/Dockerfile`) and the proxies wait 130 s. A B.R.E/1730 with all 526 item lines takes 15 to 20 s,
+one in which every item moves several times about 45 s. An older host Nginx needs the line `proxy_read_timeout 130s;` as above.
 
 ### Database roles and the ledger
 Triggers refuse UPDATE and DELETE on the ledger and the audit log, but not `TRUNCATE` (Django's own test flush needs it),

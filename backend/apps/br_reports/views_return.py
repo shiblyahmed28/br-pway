@@ -58,7 +58,7 @@ class ReturnDetailView(APIView):
 
 
 class ReturnFileView(APIView):
-    """The return's paper: `?fmt=pdf|xlsx`."""
+    """The return's paper: `?fmt=pdf|xlsx`, and `?pool=<code>` for the PDF of one category."""
 
     permission_classes = [RequiresPermission]
     required_permission = {"get": VIEW}
@@ -68,7 +68,7 @@ class ReturnFileView(APIView):
         ret = selectors.one(request.user, current_organization(request), VIEW, pk)  # type: ignore[arg-type]
         data = bre1730.build_return(ret.office, ret.year, ret.month)
         fmt = "xlsx" if request.query_params.get("fmt") == "xlsx" else "pdf"
-        body = bre_render.xlsx(data) if fmt == "xlsx" else bre_render.pdf(data)
+        body = bre_render.xlsx(data) if fmt == "xlsx" else bre_render.pdf(data, request.query_params.get("pool", ""))
         kind = (
             "application/pdf" if fmt == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )

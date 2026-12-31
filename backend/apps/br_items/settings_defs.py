@@ -31,11 +31,4 @@ register(
         help_en="Full code of a location in the store. Empty or not found: the store's oldest active location.",
         help_bn="স্টোরের একটি স্থানের পূর্ণ কোড। ফাঁকা (বা স্টোরে না পেলে): সবচেয়ে পুরনো সক্রিয় স্থান।",
     ),
-    SettingDef(
-        "br.stock.over_sanction_warn",
-        SettingType.BOOL,
-        True,
-        "Warn above the sanction scale",
-        "অনুমোদিত স্কেলের বেশি হলে সতর্কতা",
-    ),
 )

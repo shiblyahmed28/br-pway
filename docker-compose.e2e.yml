@@ -25,7 +25,7 @@ services:
 
   backend:
     <<: *app
-    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4"]
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "120"]
     volumes: [files:/app/var]
     healthcheck: {interval: 60s, start_period: 300s, start_interval: 1s}
 

@@ -68,9 +68,9 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 | `br.approval.large_excess_times` | 3 | above how many times the limit that is (used since 13.2) |
 | `br.approval.reminder_days` | 1 | days before the approver is reminded |
 | `br.approval.den_after_days` | 3 | days before the DEN is told |
-| `br.sanction.new` | 65 | percent of the sanctioned scale by condition (used from 14.3) |
-| `br.sanction.sh` | 60 | percent of the sanctioned scale by condition (used from 14.3) |
-| `br.sanction.us` | 50 | percent of the sanctioned scale by condition (used from 14.3) |
+| `br.sanction.new` | 65 | the sanction scale printed on the B.R.E/1730 for new items, for all stores or one (used since 14.3) |
+| `br.sanction.sh` | 60 | the sanction scale printed on the B.R.E/1730 for S/H items, for all stores or one (used since 14.3) |
+| `br.sanction.us` | 50 | the sanction scale printed on the B.R.E/1730 for U/S items, for all stores or one (used since 14.3) |
 | `br.login.phone_days` | 30 | days a known phone needs no new code |
 | `br.login.web_otp` | `every_login` | when the website asks for the code; the Admin always needs it |
 | `br.login.browser_days` | 30 | days a known browser needs no new code |

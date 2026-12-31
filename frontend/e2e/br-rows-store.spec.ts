@@ -1072,7 +1072,7 @@ test('TC-MEMO-4 and 5: the register lists every number of the own stores and goe
 }) => {
   const keeper = await people.keeper(browser);
   await keeper.goto('/br/memo-register');
-  type Row = { number: string; office: string; kind: string; state: string };
+  type Row = { number: string; year: number; office: string; kind: string; state: string };
   const list = async (page: Page, q = '') =>
     ok(
       await call<{ count: number; results: Row[] }>(
@@ -1084,8 +1084,10 @@ test('TC-MEMO-4 and 5: the register lists every number of the own stores and goe
   const all = await list(keeper);
   expect(all.count).toBeGreaterThan(0);
   expect(new Set(all.results.map((r) => r.office))).toEqual(new Set(['SSAE/WAY-RB']));
-  expect(new Set(all.results.map((r) => r.number)).size).toBe(all.results.length);
+  // the numbers start at 1 again each year, so a number is one paper only together with its year
+  expect(new Set(all.results.map((r) => `${r.year} ${r.number}`)).size).toBe(all.results.length);
   const one = all.results.find((r) => r.kind === 'CHALLAN' && r.state === 'GIVEN')!;
+  await choose(keeper, 'Year', new RegExp(`^(${one.year}|${one.year.toLocaleString('en')})$`));
   await keeper.getByLabel('Find a number or receiver').fill(one.number);
   await keeper.keyboard.press('Enter');
   const row = keeper
@@ -1125,7 +1127,7 @@ import json
 from apps.br_reports.models import PaperPrint
 from apps.br_reports import services_papers
 from apps.br_store.models import MemoEntry
-memo = MemoEntry.objects.get(number="${number}")
+memo = MemoEntry.objects.filter(number="${number}").latest("year")  # the register shows the newest first
 row = PaperPrint.objects.get(paper_id=memo.paper_id, kind="challan")
 paper = services_papers._paper(row)
 names = [paper["to"], *[p["name"] for _, p in paper["signers"]], *[x["name"] for x in paper["lines"]], *[x["words"] for x in paper["lines"]]]
@@ -1154,6 +1156,30 @@ print("E2E " + json.dumps({"key": row.key, "copies": row.copies, "original": boo
   expect(guessed!.status()).toBe(404);
   await expect(anybody.getByRole('heading', { name: 'কাগজটি পাওয়া যায়নি' })).toBeVisible();
   await anybody.context().close();
+});
+
+test('TC-BRE-1 and 2: each category of the monthly return has its own paper, and the Excel five sheets', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const paper = (pool: string) =>
+    keeper.waitForResponse((r) => r.url().includes('/file/?fmt=pdf') && r.url().includes(pool), {
+      timeout: 60_000,
+    });
+  const first = paper('pool=IMP');
+  await keeper.goto('/br/monthly');
+  expect((await first).headers()['content-type']).toBe('application/pdf');
+  await expect(keeper.getByRole('tab')).toHaveCount(5); // also a category with nothing in it
+  const petty = paper('pool=PET');
+  await keeper.getByRole('tab', { name: /Petty Stock/ }).click();
+  expect((await petty).status()).toBe(200);
+  await expect(keeper.getByTitle('Paper preview')).toBeVisible();
+  await shot(keeper, 'return-category');
+  const [file] = await Promise.all([
+    keeper.waitForEvent('download', { timeout: 60_000 }),
+    keeper.getByRole('button', { name: 'Excel' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^BRE1730-.*\.xlsx$/);
 });
 
 test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({

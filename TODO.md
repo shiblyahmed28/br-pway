@@ -87,7 +87,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | ID | Type | Found in | Target | What is missing | Done when | Status |
 |----|------|----------|--------|-----------------|-----------|--------|
 | CO-201 | gap | review | 13.6 | A transfer order holds one item only | an order with three items prints one challan with three lines | done |
-| CO-202 | gap | review | 14.3 | The B.R.E/1730 print does not match BR's form | page image next to the mockup, differences listed and accepted | open |
+| CO-202 | gap | review | 14.3 | The B.R.E/1730 print does not match BR's form | page image next to the mockup, differences listed and accepted | done |
 | CO-203 | gap | review | 13.1 | The Store In-Charge's own entries skip approval | table test shows AEN/SAEN is always asked | done |
 | CO-204 | gap | first build | 15.4 | Forms start with the category Imprest even when the item cannot be held there | the category follows the chosen item | open |
 | CO-205 | gap | first build | 15.9 | "Something went wrong" was seen once on the office page right after sign-in | cause fixed, or a test shows it cannot happen | open |
@@ -118,7 +118,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | done |
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | done |
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | done |
-| CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
+| CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | done |
 | CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
 | CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
 | CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | done |
@@ -142,11 +142,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | done |
 | CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | done |
 | CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | open |
-| CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | open |
+| CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | done |
 | CO-258 | gap | 13.99 | 19.3 | After an update the roles get new rights only when somebody runs `br_sync_roles` by hand. When it is forgotten people silently miss rights: on the demo here the CE could not order transfers from 13.6 on | the update command does it itself, or the health check reports missing rights, with a test | open |
 | CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
 | CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | done |
-| CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | open |
+| CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | done |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -176,7 +176,9 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-225 | The challan of a stock out for office use prints no receiver | as the SSAE stock out for "Office use", open the challan / "প্রাপক" says office use, as the memo register does / the line is empty (older than 14.1) | 14.2 | done |
 | BUG-224 | The gates failed on a busy machine without a fault in the product | run `make ci` and `make e2e` beside other work / same result as alone / the frontend tests ran beside pytest and out of time, the import speed was measured beside eight workers, the browser tests clicked a list that was closing | 13.99 | done |
 | BUG-221 | Quantities typed in Bangla digits are not counted with on three pages | in Bangla receive a transfer and type ৪৫ of 50 / 5 short and a box for the reason / no shortage, no reason, the server refuses; the count shows no difference and stock in no value | 13.99 | done |
-| BUG-226 | Two browser tests of the Admin time out when other projects load the machine | run `make e2e` while other stacks run their browser tests / 66 pass / "User created" and "Mock (demo)" came just after the 5 seconds a check waits (office tree 3.1 s instead of 0.2 s); the next full run passed 66 of 66 | 14.99 | open |
+| BUG-226 | Two browser tests of the Admin time out when other projects load the machine | run `make e2e` while other stacks run their browser tests / 66 pass / "User created" and "Mock (demo)" came just after the 5 seconds a check waits (office tree 3.1 s instead of 0.2 s); the next full run passed 66 of 66; it failed again in 14.3: the image held no compiled libraries, so each server process compiled them during its first requests (fixed; a real delay, but not proven to be the cause of the failed test). Then found with traces: the test's click on the role was lost while the list was drawn again, and its Enter for the search opened a second empty form when the closing panel gave the focus back. Both corrected in `br-admin.spec.ts`: 22 of 22 repeats pass, 4 of 6 before | 14.99 | done |
+| BUG-227 | Letters with "ট্র" overlap in the PDF viewer of Chrome | open any BR paper with "ট্রেন" or "ট্রলি" in Chrome, e.g. the Relief Train stock of the monthly return / the word is readable, as in other viewers / "ন" stood on top of "ট্র", on every PDF since the first build | 14.3 | done |
+| BUG-228 | The category tabs of the monthly return have Bangla names on the English page | open the monthly return in English / "Relief Train Stock (4 rows)" / "রিলিফ ট্রেন স্টক (4 rows)" | 14.3 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -311,6 +313,8 @@ Work goes on with the value in the third column.
 - 14.2 (D-BR-140): the gate pass has the same number as its challan. It gets another one only when the Admin sets a separate number for gate passes.
 - 14.2 (D-BR-140): the challan is signed by receiver, representative and supplier, as on the real one. The supplier is the SSAE; the name of the Store Keeper, the item code, the stock category and the emblem are no longer printed on it.
 - 14.2 (D-BR-140): the unit "টা (nos)" is now "টি" everywhere.
+- 14.3 (D-BR-141): the monthly return prints all five categories, also an empty one, and keeps the district and memo number, which the mockup does not show.
+- 14.3 (D-BR-141): the scale 65, 60, 50 is printed as it is, not as a percentage. A scale set for an item or store wins.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

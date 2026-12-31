@@ -20,7 +20,6 @@ from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
 from . import (
-    bre1730,
     bre_render,
     catalogue,
     challan,
@@ -88,39 +87,6 @@ class VerifyChallanView(APIView):
             page, status = public_page.unknown(lang), 404
         response = HttpResponse(page, content_type="text/html; charset=utf-8", status=status)
         response["Cache-Control"] = "no-store"
-        return response
-
-
-class Bre1730View(APIView):
-    """The B.R.E/1730 of one store for one month: `?office=<key>&month=YYYY-MM&fmt=json|pdf|xlsx`. A store outside the
-    caller's reach is 404."""
-
-    permission_classes = [RequiresPermission]
-    required_permission = {"get": VIEW}
-
-    @extend_schema(responses={200: OpenApiTypes.OBJECT, (200, "application/pdf"): OpenApiTypes.BINARY})
-    def get(self, request: Request) -> Any:
-        organization = current_organization(request)
-        offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
-        office = offices.filter(key=request.query_params.get("office", ""), warehouse__isnull=False).first()
-        if office is None:
-            raise NotFoundError("Store not found.")
-        try:
-            year, month = (int(x) for x in request.query_params.get("month", "").split("-"))
-            if not 2000 <= year <= 2100:
-                raise ValueError(year)
-            ret = bre1730.build_return(office, year, month)
-        except (ValueError, OverflowError):
-            raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
-        fmt = request.query_params.get("fmt", "json")
-        if fmt == "pdf":
-            kind, data = "application/pdf", bre_render.pdf(ret)
-        elif fmt == "xlsx":
-            kind, data = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bre_render.xlsx(ret)
-        else:
-            return Response(bre1730.as_dict(ret))
-        response = HttpResponse(data, content_type=kind)
-        response["Content-Disposition"] = f'attachment; filename="{bre_render.file_name(ret, fmt)}"'
         return response
 
 

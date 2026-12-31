@@ -37,7 +37,7 @@ export interface ReturnRow {
   memo_no: string;
 }
 export interface ReturnDetail extends ReturnRow {
-  pools: { code: string; name_bn: string; rows: number }[];
+  pools: { code: string; name_bn: string; name_en: string; rows: number }[];
   will_send_to: Recipient[];
   /** The keeper checks; the In-Charge only in a store without a keeper. */
   may_check: boolean;
@@ -100,6 +100,8 @@ export const useReopenReturn = () => useStep('reopen');
 export const useAnswerReturn = () => useStep('answer');
 
 /** The paper, as a blob for the preview frame. */
-export const returnPdf = (id: string) => apiBlob(`${BASE}/${id}/file/?fmt=pdf`);
+/** The paper as PDF: the whole return, or with `pool` one category of it. */
+export const returnPdf = (id: string, pool = '') =>
+  apiBlob(`${BASE}/${id}/file/?fmt=pdf${pool ? `&pool=${encodeURIComponent(pool)}` : ''}`);
 export const downloadReturn = (id: string, fmt: 'pdf' | 'xlsx', name: string) =>
   downloadFile(`${BASE}/${id}/file/?fmt=${fmt}`, `${name}.${fmt}`);

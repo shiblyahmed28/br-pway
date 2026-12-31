@@ -31,6 +31,7 @@ from apps.inventory.models import InventoryTransaction
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
 from core.common.fonts import font_faces
+from core.common.pdf import write_pdf
 from core.files.selectors import open_file
 
 from .numwords import bn_digits, quantity_text, quantity_words
@@ -435,7 +436,7 @@ def html(data: dict[str, Any], verify_url: str = "", copy_at: datetime | None = 
 def pdf(data: dict[str, Any], verify_url: str = "", copy_at: datetime | None = None) -> bytes:
     from weasyprint import HTML  # loads Pango: only when a PDF is asked for
 
-    return bytes(HTML(string=html(data, verify_url, copy_at)).write_pdf())
+    return write_pdf(HTML(string=html(data, verify_url, copy_at)))
 
 
 def lookup(number: str) -> dict[str, Any]:

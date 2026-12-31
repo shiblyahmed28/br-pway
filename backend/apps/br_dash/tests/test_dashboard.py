@@ -298,12 +298,12 @@ def test_a_reversed_issue_is_netted_out_of_the_snapshot_and_of_most_used(org, la
 
 def test_a_backfilled_day_without_state_is_marked_so(org, lab):  # noqa: F811
     stocked(lab)
-    services.backfill(1)
+    services.backfill(2)  # with last month: on the 1st this month has no past day yet
     assert (
         DailySnapshot.objects.filter(has_state=False).exists() and DailySnapshot.objects.filter(has_state=True).exists()
     )
     full = DailySnapshot.objects.filter(has_state=True).count()
-    assert services.backfill(1, force=True) > 0 and DailySnapshot.objects.filter(has_state=True).count() == full
+    assert services.backfill(2, force=True) > 0 and DailySnapshot.objects.filter(has_state=True).count() == full
 
 
 def test_every_store_with_a_warehouse_gets_a_snapshot_whatever_its_status(org, lab):  # noqa: F811
