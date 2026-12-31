@@ -8,6 +8,7 @@ are left out (a transfer is an issue at the sender when it leaves and a receipt 
 from __future__ import annotations
 
 import calendar
+import uuid
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -18,6 +19,7 @@ from zoneinfo import ZoneInfo
 from apps.br_items import selectors as item_selectors
 from apps.br_org.models import Office
 from apps.br_store.models import BrDamage, BrIssueInfo, BrReceiptInfo, BrReqIssue, PoolTransfer
+from apps.br_store.selectors_status import names as people_names
 from apps.br_store.services_dates import late_remark
 from apps.br_transfer.models import TransferOrderInfo
 from apps.inventory import selectors as inventory
@@ -26,7 +28,7 @@ from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata.models import Item
 
 from .labels import bn as bn_label
-from .models import MonthlyReturn
+from .models import EDITABLE, SENT, MonthlyReturn
 
 DHAKA = ZoneInfo("Asia/Dhaka")
 ZERO = Decimal("0")
@@ -90,6 +92,8 @@ class Return:
     end: date
     sections: list[Section]
     memo_no: str = ""  # the memo number, once the month is submitted
+    checked_by: str = ""  # in Bangla; empty while that step is open
+    submitted_by: str = ""
 
 
 def month_bounds(year: int, month: int) -> tuple[datetime, datetime, date, date]:
@@ -175,6 +179,12 @@ class _Papers:
         return Entry(number, "", txn.remarks[:80] or TYPE_BN.get(txn.txn_type, txn.txn_type), "", qty)
 
 
+def signers(ret: MonthlyReturn) -> tuple[uuid.UUID | None, uuid.UUID | None]:
+    """Who checked and who sent the return as it stands now; None while that step is open (again)."""
+    checked = None if ret.status in EDITABLE else ret.checked_by_id
+    return checked, ret.submitted_by_id if ret.status in SENT else None
+
+
 def build_return(office: Office, year: int, month: int) -> Return:
     """The return of `office` for the month. Raises ValueError for a store with no warehouse."""
     if office.warehouse_id is None:
@@ -235,8 +245,14 @@ def build_return(office: Office, year: int, month: int) -> Return:
     ordered = sorted(sections.values(), key=lambda s: s.pool_code)
     for section in ordered:
         section.rows.sort(key=lambda r: (r.item_code, r.grade))
-    sent = MonthlyReturn.objects.filter(office=office, year=year, month=month).values_list("memo_no", flat=True).first()
-    return Return(office=office, start=first, end=last, sections=ordered, memo_no=sent or "")
+    ret = Return(office=office, start=first, end=last, sections=ordered)
+    stored = MonthlyReturn.objects.filter(office=office, year=year, month=month).first()
+    if stored is not None:
+        ret.memo_no = stored.memo_no
+        done = signers(stored)
+        people = people_names({pk for pk in done if pk})
+        ret.checked_by, ret.submitted_by = (people[pk]["by_bn"] if pk in people else "" for pk in done)
+    return ret
 
 
 def as_dict(ret: Return) -> dict[str, Any]:

@@ -147,5 +147,7 @@
     },
     "keeps": "The schedule will keep these filters: {{filters}}."
   },
-  "memoNo": "Memo no."
+  "memoNo": "Memo no.",
+  "checkedBy": "Checked by",
+  "submittedBy": "Submitted by"
 }

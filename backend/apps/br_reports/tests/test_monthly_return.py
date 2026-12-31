@@ -83,7 +83,7 @@ def test_the_keeper_checks_the_in_charge_submits_and_the_month_locks(org, w):  #
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"
     assert send(w.sk, "post", f"{BASE}{ret.pk}/submit/").status_code == 403  # the In-Charge submits
     done = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()
-    assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by"]
+    assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by_bn"]
     assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409
 
 

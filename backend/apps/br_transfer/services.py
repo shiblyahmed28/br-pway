@@ -392,7 +392,7 @@ def _order_text(organization: Organization, dest: Office, source: Office, lines:
     """One item is named with its quantity; several are listed on the challan, so the sentence says how many."""
     first = lines[0]
     item = first.item.name_bn or first.item.name_en
-    qty, uom = f"{first.qty.normalize():f}", first.item.base_uom.code
+    qty, uom = f"{first.qty.normalize():f}", item_selectors.unit_bn(first.item.base_uom)
     if len(lines) > 1:
         item, qty, uom = "তালিকার", str(len(lines)), "প্রকার মালামাল"
     values = {"item": item, "qty": qty, "uom": uom, "source": source.name_bn, "destination": dest.name_bn}

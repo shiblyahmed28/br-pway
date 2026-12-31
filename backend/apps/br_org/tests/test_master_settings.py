@@ -236,7 +236,6 @@ def test_a_paper_sent_before_a_change_finishes_under_the_old_rule(org):
 WAITING = {
     "br.sanction.*": "14.3",  # TODO(CO-233)
     "br.return.recipients": "14.4",  # TODO(CO-234)
-    "br.challan.qr": "14.2",  # TODO(CO-236)
     "br.app.oldest_version": "18.8",  # TODO(CO-237)
     "br.summary.*": "17.4",  # TODO(CO-238)
 }

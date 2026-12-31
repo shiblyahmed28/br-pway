@@ -404,6 +404,8 @@ def test_a_text_quantity_on_approval_is_a_400_not_a_500(org, w):
 
 def test_an_issue_against_a_requisition_prints_a_challan_and_the_code_verifies_it(org, w):
     from apps.br_reports import challan
+    from apps.br_reports.models import PaperPrint
+    from apps.br_reports.services_papers import public_facts
 
     pk = sent(w, "20")
     step(w.ic, pk, "approve", quantities={"1": "12"})
@@ -411,11 +413,12 @@ def test_an_issue_against_a_requisition_prints_a_challan_and_the_code_verifies_i
     made = BrReqIssue.objects.get()
     res = send(w.sk, "get", f"/docs/issue/{made.pk}/challan.pdf")
     assert res.status_code == 200 and res.content.startswith(b"%PDF")
-    data = challan.lookup(made.challan_no)  # what the QR opens
-    signed = dict(data["signers"])["স্টোর ইনচার্জ"]  # whose code let it go
+    data = challan.challan_for_req_issue(made)
+    signed = dict(data["signers"])["সরবরাহকারী"]  # whose code let it go
     assert made.confirmed_by is not None and signed["name"]
     assert data["number"] == made.challan_no and len(data["lines"]) == 1 and "একশত" not in data["lines"][0]["words"]
-    assert data["to_public"] == ""  # no person on the public page
+    key = PaperPrint.objects.get(paper_id=made.pk).key  # what the QR opens
+    assert public_facts(key)["number"] == made.challan_no
     outsider = client_for(holder(org, "SK-LKM"), org)
     assert send(outsider, "get", f"/docs/issue/{made.pk}/challan.pdf").status_code == 404
 

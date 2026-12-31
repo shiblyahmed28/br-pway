@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from apps.br_items.selectors import unit_bn
 from core.common.fonts import font_faces
 from core.common.lengths import format_ft_in
 
@@ -54,7 +55,7 @@ def html(sheet: AuditSheet) -> str:
                 bn(n),
                 x.item.code,
                 x.item.name_bn,
-                x.item.base_uom.code,
+                unit_bn(x.item.base_uom),
                 x.pool.name_bn,
                 x.grade.name_bn,
                 _qty(x, x.system_qty),

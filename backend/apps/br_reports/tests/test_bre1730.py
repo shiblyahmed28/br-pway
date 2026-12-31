@@ -190,7 +190,7 @@ def test_the_code_printed_on_the_return_opens_a_public_page_with_its_state(org, 
     assert page.status_code == 200 and "B.R.E/1730" in page.content.decode()
     assert w.store.office.name_bn in page.content.decode()
     wrong = code[:-1] + ("1" if code[-1] == "0" else "0")
-    assert anon.get(f"/api/v1/br/verify/challan/{wrong}/").status_code == 401  # a wrong hash stays closed
+    assert anon.get(f"/api/v1/br/verify/challan/{wrong}/").status_code == 404  # a wrong hash stays closed
 
 
 def test_the_sanction_comes_from_the_item_default_and_a_store_value_wins(org, w):  # noqa: F811

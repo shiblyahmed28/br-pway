@@ -1107,6 +1107,55 @@ test('TC-MEMO-4 and 5: the register lists every number of the own stores and goe
   await expect(row).toHaveCount(0);
 });
 
+test('TC-CHALLAN-1 to 3: a second print is a copy, and the QR code shows that the paper is genuine', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/memo-register');
+  await choose(keeper, 'Paper', 'Challan');
+  await choose(keeper, 'State', 'Given');
+  const open = keeper.getByRole('button', { name: /Open paper/ }).first();
+  await expect(open).toBeVisible();
+  const number = await open.evaluate(
+    (b) => /[\d.]*\.53\.003\.23\.\d+/.exec(b.closest('tr')!.textContent ?? '')![0],
+  );
+  const printed = () =>
+    facts<{ key: string; copies: number; original: boolean; hidden: string[] }>(`
+import json
+from apps.br_reports.models import PaperPrint
+from apps.br_reports import services_papers
+from apps.br_store.models import MemoEntry
+memo = MemoEntry.objects.get(number="${number}")
+row = PaperPrint.objects.get(paper_id=memo.paper_id, kind="challan")
+paper = services_papers._paper(row)
+names = [paper["to"], *[p["name"] for _, p in paper["signers"]], *[x["name"] for x in paper["lines"]], *[x["words"] for x in paper["lines"]]]
+print("E2E " + json.dumps({"key": row.key, "copies": row.copies, "original": bool(row.original_at), "hidden": [n for n in names if n]}))`);
+  const print = () => Promise.all([keeper.waitForEvent('download'), open.click()]);
+  await print();
+  const first = printed();
+  expect(first.original).toBe(true);
+  await print();
+  expect(printed()).toEqual({ ...first, copies: first.copies + 1 }); // the same key, one more copy
+
+  // anybody with a phone: no sign-in
+  const anybody = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage();
+  await anybody.goto(`/api/v1/br/verify/challan/${first.key}/`);
+  await expect(anybody.getByRole('heading', { name: 'আসল চালান' })).toBeVisible();
+  await expect(anybody.getByText('বহাল')).toBeVisible();
+  const said = await anybody.locator('main').innerText();
+  for (const name of first.hidden) expect(said).not.toContain(name);
+  await shot(anybody, 'challan-check');
+  await anybody.getByRole('link', { name: 'English' }).click();
+  await expect(anybody.getByRole('heading', { name: 'Genuine challan' })).toBeVisible();
+  await expect(anybody.getByText(number, { exact: true })).toBeVisible();
+  const guessed = await anybody.goto(`/api/v1/br/verify/challan/${first.key.slice(0, -1)}/`);
+  expect(guessed!.status()).toBe(404);
+  await expect(anybody.getByRole('heading', { name: 'কাগজটি পাওয়া যায়নি' })).toBeVisible();
+  await anybody.context().close();
+});
+
 test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({
   browser,
 }) => {

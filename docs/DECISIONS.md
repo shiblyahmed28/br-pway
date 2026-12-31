@@ -240,3 +240,11 @@ Not chosen: a new file number for every store each year, or no restart.
 - A move between stock categories is none of the four papers and keeps its own number series. Papers from before keep their number.
 - A live store without a memo number writes no numbered paper until the Admin has set one.
 - Demo numbers: Tongi has the number of its real challan, the office part of the others is made up.
+
+### D-BR-140: Original, copy, signatures and number of a challan and its gate pass  (2026-12-31) · Status: accepted
+Context: step 14.2 asks for the layout of the mockup, a random key in the QR code, "copy" on a reprint and a gate pass with the same number. Some details were open.
+- The original is the first print by the Store Keeper or SSAE of the store that wrote the paper. Anybody else gets a copy and does not use up the original.
+- The three places are those of the real Tongi challan: receiver, representative, supplier. The supplier is the SSAE whose code let the items go. This replaces D-BR-048 (11), which also printed the Store Keeper. The first build's emblem, item code and stock category are not on the mockup and are no longer printed.
+- The gate pass has the number of its challan. A number of its own only when the Admin set one for the kind "gate pass" (D-BR-139 gave it a new number every time).
+- The key is 128 random bits in `br_reports_paperprint`. Codes printed before still open, because printed papers cannot be changed.
+- A wrong key gives a "not found" page (404) to everybody. The route is therefore in the list of public routes of the permission tests; the key is its guard.

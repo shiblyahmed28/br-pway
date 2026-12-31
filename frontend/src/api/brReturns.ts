@@ -7,6 +7,11 @@ import type { Page } from './paged';
 export type ReturnStatus =
   'DRAFT' | 'CHECKED' | 'SUBMITTED' | 'LOCKED' | 'NOT_SUBMITTED' | 'REOPEN_REQUESTED' | 'REOPENED';
 
+export interface Recipient {
+  user: string;
+  name_bn: string;
+  name_en: string;
+}
 export interface ReturnRow {
   id: string;
   office: string;
@@ -18,20 +23,22 @@ export interface ReturnRow {
   status: ReturnStatus;
   due_on: string;
   was_late: boolean;
-  checked_by: string;
+  checked_by_bn: string;
+  checked_by_en: string;
   checked_at: string | null;
-  submitted_by: string;
+  submitted_by_bn: string;
+  submitted_by_en: string;
   submitted_at: string | null;
   locked_at: string | null;
   sent_at: string | null;
-  sent_to: { user: string; name: string; email: string }[];
+  sent_to: Recipient[];
   reopen_reason: string;
   reopen_count: number;
   memo_no: string;
 }
 export interface ReturnDetail extends ReturnRow {
   pools: { code: string; name_bn: string; rows: number }[];
-  will_send_to: { user: string; name: string }[];
+  will_send_to: Recipient[];
   /** The keeper checks; the In-Charge only in a store without a keeper. */
   may_check: boolean;
 }

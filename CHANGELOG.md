@@ -4,6 +4,16 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.2 Challan, gate pass and the check of a paper
+- The challan and gate pass follow the form in the mockup: receiver, representative and supplier sign, the remarks are one joined cell, long papers repeat the heading.
+- The gate pass carries the number of its challan, unless the store has a separate number for gate passes.
+- The first print by the store is the original; every later print says "অনুলিপি" with the time. A reversed paper prints "বাতিল".
+- The QR code holds a random key. Its public page, in Bangla and English, shows only whether the paper is genuine, its number, date, store, number of lines and state. The setting "Print the QR code" now works (CO-236).
+- Units are printed in Bangla on every BR paper; "টা (nos)" became "টি" (CO-255).
+- The monthly return names who checked and who sent it in the language of the page, and in Bangla on the paper (CO-260).
+- Fixed: the challan for office use names its receiver (BUG-225).
+- After the update: `migrate`. Codes on papers printed earlier still open.
+
 ### 14.1 Memo numbers
 - The Admin sets the official memo number of each store: 18 or 22 digits, every part in its own field, a preview in Bangla digits, a start date and a reason (CO-226). A kind of paper can have a number of its own.
 - Challans, gate passes, transfer orders and monthly returns carry the memo number and an issue number that starts at 1 every 1 January. Older papers keep their number.

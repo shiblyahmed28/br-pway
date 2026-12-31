@@ -92,7 +92,7 @@ def _section(ret: Return, section: Section, number: int, code: str) -> str:
             "<section class=sec><table class=head><tr><td>জেলা: {}</td><td>B.R.E/1730</td></tr>"
             "<tr><td>শাখা: {} ({})</td><td>রিটার্ন {} থেকে {} পর্যন্ত</td></tr></table>"
             "<h2>{} (বিভাগ {})</h2><table class=r><thead><tr>{}</tr></thead><tbody>{}</tbody></table>"
-            "<div class=signs><div>স্টোর কিপার</div><div>স্টোর ইনচার্জ</div><div>সহকারী প্রকৌশলী</div></div>"
+            "<div class=signs><div>স্টোর কিপার<br>{}</div><div>স্টোর ইনচার্জ<br>{}</div><div>সহকারী প্রকৌশলী</div></div>"
             "<div class=code>যাচাই কোড: {}</div></section>",
             division_code(ret.office),
             ret.office.name_bn,
@@ -103,6 +103,8 @@ def _section(ret: Return, section: Section, number: int, code: str) -> str:
             bn_digits(number),
             mark_safe("".join(f"<th>{h}</th>" for h in HEAD)),  # noqa: S308
             rows,
+            ret.checked_by,
+            ret.submitted_by,
             code,
         )
     )

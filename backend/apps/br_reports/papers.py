@@ -19,13 +19,9 @@ from core.common.exceptions import NotFoundError
 from core.files import printing
 from core.organizations.models import Organization
 
-from . import challan
+from . import challan, services_papers
 
 VIEW = "br.reports.view"
-
-
-def verify_url(base: str, number: str, year: int = 0) -> str:
-    return f"{base.rstrip('/')}/api/v1/br/verify/challan/{challan.verification_code(number, year)}/"
 
 
 def issue_data(user: User, organization: Organization, pk: uuid.UUID) -> dict[str, Any]:
@@ -84,14 +80,6 @@ def receipt_data(user: User, organization: Organization, pk: uuid.UUID) -> dict[
     return challan.challan_for_receipt(info)
 
 
-def printed(data: dict[str, Any], base_url: str) -> printing.PrintedDocument:
-    if not data["number"]:
-        raise NotFoundError("This document has no number yet.")  # nothing is printed before the challan number is given
-    name = f'{data["kind"]}-{data["number"].replace("/", "-")}.pdf'
-    url = verify_url(base_url, data["number"], data.get("year", 0))
-    return printing.PrintedDocument(challan.pdf(data, url), "application/pdf", name)
-
-
 def _uuid(raw: str) -> uuid.UUID:
     try:
         return uuid.UUID(raw)
@@ -100,16 +88,19 @@ def _uuid(raw: str) -> uuid.UUID:
 
 
 def _issue_template(user: User, organization: Organization, pk: str) -> printing.PrintedDocument:
-    return printed(issue_data(user, organization, _uuid(pk)), settings.BR_PUBLIC_URL)
+    data = issue_data(user, organization, _uuid(pk))
+    return services_papers.printed(user, organization, data, settings.BR_PUBLIC_URL)
 
 
 def _receipt_template(user: User, organization: Organization, pk: str) -> printing.PrintedDocument:
-    return printed(receipt_data(user, organization, _uuid(pk)), settings.BR_PUBLIC_URL)
+    data = receipt_data(user, organization, _uuid(pk))
+    return services_papers.printed(user, organization, data, settings.BR_PUBLIC_URL)
 
 
 def _transfer_template(kind: str) -> printing.Render:
     def render(user: User, organization: Organization, pk: str) -> printing.PrintedDocument:
-        return printed(transfer_data(user, organization, _uuid(pk), kind), settings.BR_PUBLIC_URL)
+        data = transfer_data(user, organization, _uuid(pk), kind)
+        return services_papers.printed(user, organization, data, settings.BR_PUBLIC_URL)
 
     return render
 

@@ -17,6 +17,7 @@ export interface RequestLine {
   item_name_bn: string;
   item_name_en: string;
   uom: string;
+  uom_bn: string;
   pool: string;
   grade: string;
   qty_needed: number;

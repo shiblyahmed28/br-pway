@@ -18,9 +18,11 @@ const row = {
   status: 'DRAFT',
   due_on: '2999-12-20',
   was_late: false,
-  checked_by: '',
+  checked_by_bn: '',
+  checked_by_en: '',
   checked_at: null,
-  submitted_by: '',
+  submitted_by_bn: '',
+  submitted_by_en: '',
   submitted_at: null,
   locked_at: null,
   sent_at: null,
@@ -31,7 +33,7 @@ const row = {
 const detail = {
   ...row,
   pools: [{ code: 'IMP', name_bn: 'ইমপ্রেস্ট', rows: 3 }],
-  will_send_to: [{ user: 'u1', name: 'AEN Cumilla' }],
+  will_send_to: [{ user: 'u1', name_bn: 'এইএন কুমিল্লা', name_en: 'AEN Cumilla' }],
   may_check: true,
 };
 
@@ -61,6 +63,27 @@ describe('MonthlyReturnPage', () => {
     renderApp(<MonthlyReturnPage />);
     const bar = await screen.findByRole('list', { name: 'রিটার্নের ধাপ' });
     expect(within(bar).getByText('৪')).toBeInTheDocument();
+  });
+
+  it('names who checked and who sent the return, in the language of the page', async () => {
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    const sent = {
+      ...detail,
+      status: 'LOCKED',
+      checked_by_bn: 'আব্দুল করিম',
+      checked_by_en: 'Abdul Karim',
+      checked_at: '2026-12-03T06:00:00Z',
+      submitted_by_bn: 'সেলিম রেজা',
+      submitted_by_en: 'Selim Reza',
+      submitted_at: '2026-12-04T06:00:00Z',
+    };
+    server.use(http.get('*/api/v1/br/monthly-returns/r1/', () => HttpResponse.json(sent)));
+    renderApp(<MonthlyReturnPage />);
+    expect(await screen.findByText(/Abdul Karim/)).toHaveTextContent('Checked by:');
+    expect(screen.getByText(/Selim Reza/)).toHaveTextContent('Submitted by:');
+    await act(() => i18n.changeLanguage('bn'));
+    expect(screen.getByText(/আব্দুল করিম/)).toHaveTextContent('যাচাই করেছেন:');
+    expect(screen.getByText(/সেলিম রেজা/)).toHaveTextContent('জমা দিয়েছেন:');
   });
 
   it('never says that a month is empty while its figures load or cannot be read', async () => {

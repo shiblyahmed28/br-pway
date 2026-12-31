@@ -6803,8 +6803,8 @@ paths:
     get:
       operationId: v1_br_verify_challan_retrieve
       description: |-
-        Public: what anyone with the QR code sees about a challan (number, date, offices, item count). The code is the
-        credential, like a signed download link: with a wrong hash an anonymous caller gets 401 (a signed-in one 404).
+        Public: what anyone with the QR code sees about a paper (genuine or not, number, date, store, number of lines,
+        state). The random key in the address is the credential; any other key is a "not found" page.
       parameters:
       - in: path
         name: code
@@ -6815,6 +6815,12 @@ paths:
       - v1
       responses:
         '200':
+          content:
+            text/html:
+              schema:
+                type: string
+          description: ''
+        '404':
           content:
             text/html:
               schema:

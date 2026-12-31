@@ -359,6 +359,9 @@ test("9. Rajbari's monthly return is checked, submitted and locked", async ({ br
       .poll(() => filesMailedTo(store, who), { timeout: 60_000 })
       .toEqual(['pdf', 'xlsx']);
   }
+  // who checked and who sent it, by name and in the language of the page (CO-260)
+  await expect(store.getByText(/^Checked by: [A-Z]/)).toBeVisible();
+  await expect(store.getByText(/^Submitted by: [A-Z]/)).toBeVisible();
   await shot(store, '9-locked');
 });
 

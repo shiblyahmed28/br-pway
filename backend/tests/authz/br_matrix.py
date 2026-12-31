@@ -508,5 +508,6 @@ PUBLIC = frozenset(
         "api/v1/auth/code/confirm/",
         "api/v1/auth/password/",
         "api/v1/auth/refresh/",
+        "api/v1/br/verify/challan/<path:code>/",  # 14.2: the random key in the QR code is the guard
     }
 )

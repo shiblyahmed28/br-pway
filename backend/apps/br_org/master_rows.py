@@ -212,7 +212,7 @@ register_master(
         "challan_qr", PAPERS, "Print the QR code", "কিউআর কোড ছাপানো", "On", "চালু", False,
         "When on, the challan carries a QR code that shows whether it is genuine.",
         "চালু থাকলে চালানে কিউআর কোড থাকবে, যা দিয়ে চালানটি আসল কি না দেখা যাবে।",
-        ("br.challan.qr",), built_in="14.2",
+        ("br.challan.qr",),
     ),
     # ------------------------------------------------------------ messages and app
     MasterRow(

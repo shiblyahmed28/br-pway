@@ -17,8 +17,9 @@ from apps.br_org import golive
 from apps.br_org.models import Office, OfficeStatus
 from apps.br_org.tests.test_api import error_code, get, send
 from apps.br_org.tests.test_scope import holder
-from apps.br_reports import challan
-from apps.br_store import selectors_memo, services_memo, services_reverse
+from apps.br_reports import challan, services_papers
+from apps.br_reports.models import PaperPrint
+from apps.br_store import services_memo, services_reverse
 from apps.br_store.models import BrIssueInfo, MemoAssignment, MemoEntry, MemoFile, MemoKind, MemoState
 from apps.br_store.tests.test_direct_out import w  # noqa: F401
 from core.audit.models import AuditLog
@@ -183,8 +184,8 @@ def test_the_new_year_begins_at_one_by_the_clock_of_dhaka(cml, monkeypatch):
     at(monkeypatch, 2027, 1, 1, 0, 0)  # still 31 December in UTC
     first = give(cml)
     assert (first.year, first.seq, first.given_on) == (2027, 1, date(2027, 1, 1))
-    assert selectors_memo.by_number(first.number, 2027) == first
-    assert selectors_memo.by_number(first.number, 2026) != first
+    assert MemoEntry.objects.get(number=first.number, year=2027) == first
+    assert MemoEntry.objects.get(number=first.number, year=2026) != first
 
 
 def test_a_number_goes_back_when_the_paper_is_not_written(cml):
@@ -236,18 +237,23 @@ def test_a_stock_out_is_in_the_register_and_its_reversal_cancels_the_number(org,
     assert MemoEntry.objects.filter(office=cml).latest("seq").seq == 3  # a cancelled number is not given again
 
 
-def test_the_public_page_tells_two_years_apart(org, w, cml, client):  # noqa: F811
+def test_two_papers_with_the_same_number_have_their_own_public_page(org, w, cml, client):  # noqa: F811
     w.stock(100)
     doc = w.create(10)
     w.go(doc["id"], "submit")
     w.finish(doc["id"])
-    data = challan.challan_for_issue(BrIssueInfo.objects.get(document_id=doc["id"]))
-    code = challan.verification_code(data["number"], data["year"])
-    assert challan.number_of(code) == f"{data['number']}~{data['year']}"
-    page = client.get(f"/api/v1/br/verify/challan/{code}/")
+    info = BrIssueInfo.objects.get(document_id=doc["id"])
+    data = challan.challan_for_issue(info)
+    services_papers.printed(w.keeper, org, data, "http://x")
+    key = PaperPrint.objects.get(paper_id=info.document_id).key
+    second = w.create(20)
+    w.go(second["id"], "submit")
+    w.finish(second["id"])  # next January: the number of the first one comes back
+    BrIssueInfo.objects.filter(document_id=second["id"]).update(challan_no=info.challan_no, challan_year=2099)
+    page = client.get(f"/api/v1/br/verify/challan/{key}/")
     assert page.status_code == 200 and challan.bn_digits(data["number"]) in page.content.decode()
-    other = challan.verification_code(data["number"], data["year"] + 1)
-    assert client.get(f"/api/v1/br/verify/challan/{other}/").status_code == 404
+    old = challan.verification_code(data["number"])  # by the number alone nobody can say which one it is
+    assert client.get(f"/api/v1/br/verify/challan/{old}/").status_code == 404
 
 
 # ---------------------------------------------------------------- the register

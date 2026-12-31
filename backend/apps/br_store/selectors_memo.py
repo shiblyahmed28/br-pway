@@ -161,15 +161,3 @@ def register_xlsx(rows: QuerySet[MemoEntry]) -> bytes:
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()
-
-
-# ---------------------------------------------------------------- for the papers
-def entry_of(paper_type: str, paper_id: uuid.UUID, kind: str) -> MemoEntry | None:
-    """The newest number of a paper."""
-    return MemoEntry.objects.filter(paper_type=paper_type, paper_id=paper_id, kind=kind).order_by("-created_at").first()
-
-
-def by_number(number: str, year: int) -> MemoEntry | None:
-    """For the public check. A number given in two organisations is not shown (it cannot be told apart)."""
-    rows = list(MemoEntry.objects.filter(number=number, year=year)[:2])
-    return rows[0] if len(rows) == 1 else None

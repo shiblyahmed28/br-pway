@@ -20,6 +20,7 @@ class ReturnStatus(models.TextChoices):
 
 
 EDITABLE = (ReturnStatus.DRAFT, ReturnStatus.NOT_SUBMITTED, ReturnStatus.REOPENED)
+SENT = (ReturnStatus.SUBMITTED, ReturnStatus.LOCKED, ReturnStatus.REOPEN_REQUESTED)
 CLOSED = (ReturnStatus.SUBMITTED, ReturnStatus.LOCKED)
 
 
@@ -77,3 +78,21 @@ class ReportSchedule(BaseModel, OrgOwnedModel):
     class Meta:
         ordering = ["report_code", "created_at"]
         indexes = [models.Index(fields=["organization", "active"], name="br_sched_active")]
+
+
+class PaperPrint(BaseModel, OrgOwnedModel):
+    """One printed challan, gate pass or receipt (14.2): the random key in its QR code, and when the original was
+    printed. Every print after that is a copy."""
+
+    paper_type = models.CharField(max_length=30)  # direct_out, requisition_issue, transfer, receipt
+    paper_id = models.UUIDField()
+    kind = models.CharField(max_length=12)  # challan, gate_pass, receipt
+    key = models.CharField(max_length=43, unique=True)
+    original_at = models.DateTimeField(null=True, blank=True)
+    original_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    copies = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "paper_type", "paper_id", "kind"], name="uniq_br_paper"),
+        ]

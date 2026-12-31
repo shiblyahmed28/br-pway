@@ -172,7 +172,11 @@ def test_laksam_to_cumilla_from_request_to_receipt(org, lab):
     sent = lab.get(order["id"]).json()
     assert sent["stage"] == "IN_TRANSIT" and [
         int(sent[k].split(".")[-1]) for k in ("order_no", "challan_no", "gate_pass_no")
-    ] == [1, 2, 3]
+    ] == [
+        1,
+        2,
+        2,
+    ]  # the gate pass goes with the challan, under the same number (14.2)
     assert (
         lab.on_hand(lab.lkm) == D(300)
         and StockTransfer.objects.get(pk=TransferOrderInfo.objects.get().transfer_id).reference_no == sent["challan_no"]
@@ -635,7 +639,8 @@ def test_a_carrier_from_another_store_is_refused(org, lab):
 def test_the_order_wording_is_in_bangla_digits(org, lab):
     order = lab.made(200)
     text = order["order_text_bn"]
-    assert "২০০" in text and not any(c in text for c in "0123456789")
+    assert "২০০ টি" in text and not any(c in text for c in "0123456789")
+    assert "nos" not in text.lower()  # the unit in Bangla too (CO-255)
 
 
 def test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage(org, lab):

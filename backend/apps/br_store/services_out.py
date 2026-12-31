@@ -73,6 +73,7 @@ SOURCE_TYPE = "br.direct_out"
 INCHARGE_TYPE = "br_direct_out_incharge"
 TIER_TYPE = "br_direct_out_tier"
 SERIES = "br.challan"
+OFFICE_USE_BN = "অফিসের কাজ"  # the receiver of a stock out for office use, on papers and in the memo register
 ISSUE = "br.store.issue"
 INCHARGE_APPROVE = "br.store.approve"
 TIER_APPROVE = "br.issue.approve"
@@ -750,7 +751,7 @@ def summary(info: BrIssueInfo) -> dict[str, str]:
     out: dict[str, str] = {}
     for lang in ("bn", "en"):
         person = info.employee
-        office_use = "অফিসের কাজ" if lang == "bn" else "office use"
+        office_use = OFFICE_USE_BN if lang == "bn" else "office use"
         out[f"who_{lang}"] = (
             ((person.name_bn if lang == "bn" else person.name_en) or person.name_bn) if person else office_use
         )

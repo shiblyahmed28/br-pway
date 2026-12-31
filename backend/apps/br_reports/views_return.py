@@ -44,7 +44,7 @@ class ReturnListView(APIView):
                 raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
         paginator = PagePagination()
         page = paginator.paginate_queryset(rows.order_by("-year", "-month", "office__key"), request)
-        return paginator.get_paginated_response([selectors.row(x) for x in page or []])
+        return paginator.get_paginated_response(selectors.rows(page or []))
 
 
 class ReturnDetailView(APIView):

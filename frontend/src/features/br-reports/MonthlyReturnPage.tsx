@@ -98,7 +98,12 @@ function Detail({ row }: { row: ReturnRow }) {
   const [reason, setReason] = useState('');
   const num = (v: number) => localizeDigits(v, i18n.language);
   const d = detail.data ?? { ...row, pools: [], will_send_to: [], may_check: false };
+  const bn = i18n.language === 'bn';
   const left = daysLeft(d.due_on);
+  const signers = [
+    ['checkedBy', bn ? d.checked_by_bn : d.checked_by_en, d.checked_at],
+    ['submittedBy', bn ? d.submitted_by_bn : d.submitted_by_en, d.submitted_at],
+  ] as const;
   const closed = d.status === 'SUBMITTED' || d.status === 'LOCKED';
   const run = async (work: Promise<unknown>) => {
     try {
@@ -139,9 +144,18 @@ function Detail({ row }: { row: ReturnRow }) {
           <strong>{t('memoNo')}:</strong> {localizeDigits(d.memo_no, i18n.language)}
         </p>
       ) : null}
+      {signers.map(([label, name, at]) =>
+        name ? (
+          <p key={label}>
+            <strong>{t(label)}:</strong> {name}, {formatDay(at, i18n.language)}
+          </p>
+        ) : null,
+      )}
       <p>
         <strong>{closed ? t('recipients.sent') : t('recipients.title')}:</strong>{' '}
-        {people.length ? people.map((p) => <Tag key={p.user}>{p.name}</Tag>) : t('recipients.none')}
+        {people.length
+          ? people.map((p) => <Tag key={p.user}>{bn ? p.name_bn : p.name_en}</Tag>)
+          : t('recipients.none')}
       </p>
       {d.status === 'REOPEN_REQUESTED' && (
         <p role="status">{t('reopen.pending', { reason: d.reopen_reason })}</p>

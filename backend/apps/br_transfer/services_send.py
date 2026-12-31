@@ -120,7 +120,10 @@ def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> Tr
     paper, receiver = ("transfer", info.pk), (info.destination.name_bn, info.destination.name_en)
     challan = services_memo.give(info.source, MemoKind.CHALLAN, paper, receiver, actor=actor).number
     if settings_selectors.get("br.gatepass.on_dispatch", org=organization):
-        info.gate_pass_no = services_memo.give(info.source, MemoKind.GATE_PASS, paper, receiver, actor=actor).number
+        # the number of the challan, unless the Admin gave the gate passes of this store a number of their own
+        info.gate_pass_no = challan
+        if not services_memo.same_number(info.source, MemoKind.CHALLAN, MemoKind.GATE_PASS):
+            info.gate_pass_no = services_memo.give(info.source, MemoKind.GATE_PASS, paper, receiver, actor=actor).number
     StockTransfer.objects.filter(pk=info.transfer_id).update(reference_no=challan)
     core.dispatch(org_services.system_actor(), organization, info.transfer_id, f"br-transfer-dispatch-{info.pk.hex}")
     info.challan_no, info.stage, info.updated_by = challan, TransferStage.IN_TRANSIT, actor

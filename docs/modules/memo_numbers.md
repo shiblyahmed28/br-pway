@@ -58,3 +58,6 @@ A move between stock categories is none of these papers. It keeps the series `br
 
 ## Open points
 - BR has to say which format its stores use, and the number of each store (`TODO.md`, "Waiting for Bangladesh Railway").
+
+## Gate pass (14.2)
+A gate pass goes with its challan and carries the same number. It takes a number of its own, with its own line in the register, only when the Admin set a number for the kind "gate pass" of that store.

@@ -46,7 +46,7 @@ GRADES = (
 )
 # code, name_en, name_bn, symbol, class, decimals allowed, display format
 UNITS = (
-    ("NOS", "Number", "টা (nos)", "nos", UomClass.COUNT, False, DisplayFormat.DECIMAL),
+    ("NOS", "Number", "টি", "nos", UomClass.COUNT, False, DisplayFormat.DECIMAL),
     ("SET", "Set", "সেট", "set", UomClass.COUNT, False, DisplayFormat.DECIMAL),
     ("DOZEN", "Dozen", "ডজন", "doz", UomClass.COUNT, False, DisplayFormat.DECIMAL),
     ("LITRE", "Litre", "লিটার", "L", UomClass.VOLUME, True, DisplayFormat.DECIMAL),

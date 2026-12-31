@@ -207,6 +207,11 @@ def give(
     )  # fmt: skip
 
 
+def same_number(office: Office, one: MemoKind, other: MemoKind) -> bool:
+    """Both kinds of paper stand under one file number today."""
+    return selectors_memo.in_force(office, one, today()) == selectors_memo.in_force(office, other, today())
+
+
 def new_paper_id() -> uuid.UUID:
     """The id of a paper that is written after its number was given."""
     with connection.cursor() as cursor:

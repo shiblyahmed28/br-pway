@@ -87,9 +87,9 @@ def test_an_order_with_three_items_prints_one_challan_and_one_gate_pass_with_thr
     assert [x["qty"] for x in order["lines"]] == [20, 30, 40] and order["challan_no"] and order["gate_pass_no"]
     for kind in ("challan", "gate_pass"):
         data = challan.challan_for_transfer(info, kind)
-        assert [x["code"] for x in data["lines"]] == [i.code for i in many.items]
+        assert [x["name"] for x in data["lines"]] == [i.name_bn for i in many.items]
         page = challan.html(data, "http://x/v")
-        assert all(i.code in page for i in many.items)
+        assert all(i.name_bn in page for i in many.items)
     assert send(many.c["sk_cml"], "get", f"/docs/transfer/{info.pk}/challan.pdf").content.startswith(b"%PDF")
     assert "৩" in order["order_text_bn"]
     assert [many.stock_of(i) for i in many.items] == [(480, 20), (270, 30), (160, 40)]
