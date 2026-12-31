@@ -255,6 +255,7 @@ flowchart TD
 ```
 
 - **Who orders:** the officer over both stores. The same AEN/SAEN: that officer. Another AEN/SAEN: the DEN. Another DEN: the CE. East and West: the CE of the zone that sends.
+- **A store that is not live yet** has no users, so the officer who orders for it presses **Request transfer** and writes the request in its name. A live store asks for itself.
 - **"Not my instruction":** the SSAE of the sending store can stop a transfer before the code is typed. The items stay, the keeper is told.
 - **The AEN/SAEN refuses a difference:** the receiving store opens the transfer, enters what was found since and says what happened.
 - **Inspection on arrival** is off. The Admin can switch it on per store, and the officer can ask for it in the order.

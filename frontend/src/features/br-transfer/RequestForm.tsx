@@ -1,9 +1,8 @@
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStores } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
-import { useCreateRequest } from '@/api/brTransfer';
+import { useAskStores, useCreateRequest } from '@/api/brTransfer';
 import { BR_TRANSFER_NS } from './i18n';
 import { GRADES, ItemSelect } from './ItemSelect';
 
@@ -21,7 +20,7 @@ export interface RequestPrefill {
   qty?: string;
 }
 
-/** The SSAE's request: what the store lacks and why. Opened empty, or prefilled from a short requisition line. */
+/** What a store lacks and why, by the store itself, or by its officer while it is not live. Opened empty, or prefilled from a short requisition line. */
 export function RequestForm({
   open,
   prefill,
@@ -33,7 +32,7 @@ export function RequestForm({
 }) {
   const { t, i18n } = useTranslation(BR_TRANSFER_NS);
   const { message } = AntApp.useApp();
-  const stores = useStores();
+  const stores = useAskStores();
   const create = useCreateRequest();
   const bn = i18n.language === 'bn';
   const [office, setOffice] = useState<string | undefined>(prefill?.office);
@@ -43,6 +42,7 @@ export function RequestForm({
     { item: prefill?.item ?? '', grade: prefill?.grade ?? 'NEW', qty: prefill?.qty ?? '' },
   ]);
   const store = office ?? stores.data?.[0]?.key;
+  const chosen = stores.data?.find((s) => s.key === store);
   const patch = (i: number, part: Partial<Row>) =>
     setRows((r) => r.map((x, n) => (n === i ? { ...x, ...part } : x)));
   const send = async () => {
@@ -59,7 +59,7 @@ export function RequestForm({
         requisition_ref: prefill?.requisition_ref ?? '',
         lines,
       });
-      void message.success(t('form.sent'));
+      void message.success(t(chosen?.live === false ? 'form.written' : 'form.sent'));
       onClose();
     } catch (error) {
       void message.error(errorText(error));
@@ -83,6 +83,7 @@ export function RequestForm({
             onChange={setOffice}
             options={stores.data?.map((s) => ({ value: s.key, label: bn ? s.name_bn : s.name_en }))}
           />
+          {chosen?.live === false && <span className="br-out-hint">{t('form.notLive')}</span>}
         </label>
         <label className="br-out-field">
           <span>{t('form.reason')}</span>

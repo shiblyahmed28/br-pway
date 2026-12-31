@@ -313,3 +313,52 @@ def test_a_store_that_is_not_live_sends_nothing(org, many):
     rows = send(many.c["aen"], "get", f"{AVAIL}?item={many.items[0].pk}&grade=NEW&qty=1").json()["results"]
     assert LKM not in [r["office"] for r in rows]
     assert many.order_all(request, 20).status_code == 404
+
+
+def asked_for(many, client, key=CML):
+    line = {"item": str(many.items[0].pk), "pool": "IMP", "grade": "NEW", "qty": "20"}
+    return send(client, "post", REQ, {"office": key, "reason": "নতুন স্টোরের প্রথম মালামাল", "lines": [line]})
+
+
+def test_the_officer_writes_the_request_of_a_store_that_is_not_live_and_a_live_one_asks_for_itself(org, many):
+    """CO-254: a store that is not live has no users yet."""
+    offered = lambda who: [r["key"] for r in send(many.c[who], "get", "/transfer-stores/").json()]  # noqa: E731
+    assert asked_for(many, many.c["aen"]).status_code == 404 and CML not in offered("aen")  # live: not the officer
+    assert offered("sk_cml") == [CML]
+    Office.objects.filter(key=CML).update(status="PROPOSED")
+    assert offered("aen") == [CML] and offered("den") == [CML]
+    assert send(many.c["aen"], "get", "/transfer-stores/").json()[0]["live"] is False
+    assert offered("sk_lkm") == [LKM] and asked_for(many, many.c["sk_lkm"]).status_code == 404  # not their store
+    stranger = client_for(holder(org, "AEN-FNI"), org)
+    assert asked_for(many, stranger).status_code == 404
+    made = asked_for(many, many.c["aen"])
+    assert made.status_code == 201, made.json()
+    request = made.json()
+    assert request["asked"]["posts"] == ["AEN", "SAEN"] and request["office"]["key"] == CML
+    order = many.order_all(request, 20).json()  # the code of the sending SSAE is still needed
+    assert many.go(order["id"], "dispatch", "sk_lkm", {"codes": {}}).status_code == 409
+    left = many.leave(order["id"]).json()
+    assert left["stage"] == "IN_TRANSIT" and left["closes_by_paper"] is True
+    Office.objects.filter(key=CML).update(status="CLOSED")
+    assert offered("aen") == [] and asked_for(many, many.c["aen"]).status_code == 404
+
+
+def test_a_request_the_den_writes_waits_for_the_den_and_goes_on_from_there(org, many):
+    Office.objects.filter(key=CML).update(status="PREPARING")
+    request = asked_for(many, many.c["den"]).json()
+    assert request["asked"]["posts"] == ["DEN"] and request["next"]["key"]
+    assert send(many.c["aen"], "post", f"{REQ}{request['id']}/pass-on/").status_code == 403
+
+
+def test_who_only_looks_writes_no_request(org, many):
+    Office.objects.filter(key=CML).update(status="PREPARING")
+    viewer = client_for(holder(org, found(BrRoleProfile.objects.filter(post="DG").first()).role.code), org)
+    assert send(viewer, "get", "/transfer-stores/").status_code == 403
+    assert asked_for(many, viewer).status_code == 403
+
+
+def test_an_absent_officer_writes_no_request(org, many, monkeypatch):
+    """The post counts, not only the right: `holders` leaves out who is away."""
+    Office.objects.filter(key=CML).update(status="PREPARING")
+    monkeypatch.setattr(services_who.holders, "holders", lambda *a, **k: [])
+    assert asked_for(many, many.c["aen"]).status_code == 404

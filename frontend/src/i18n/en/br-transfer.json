@@ -56,7 +56,9 @@
   },
   "form": {
     "title": "Request a transfer",
-    "office": "Your store",
+    "office": "Store",
+    "notLive": "This store is not live yet, so you ask in its name.",
+    "written": "Request written. Find the items in another store and order them.",
     "reason": "Why is it needed",
     "neededBy": "Needed by",
     "item": "Item",

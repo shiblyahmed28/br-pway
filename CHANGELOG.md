@@ -8,6 +8,8 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 - The login page takes no code while the last one belongs to an earlier try; it says to wait and ask for a new one (BUG-215).
 - A page that was still open during an update loads itself again instead of ending in an error (BUG-216).
 - Unused items that came back before 13.7 become free stock when a physical count finds them and it is approved (CO-253).
+- The AEN/SAEN, DEN or CE writes the transfer request of a store that is not live yet; before, nobody could (CO-254). A live store still asks for itself.
+- An Excel import of opening stock no longer goes around the approvals of a store (BUG-218).
 - The number beside Approvals follows the language (BUG-217), and the carrier box of a transfer no longer touches the button beside it.
 - Documents: REQUIREMENTS, TOR-COMPLIANCE, GAPS, STRUCTURE, KNOWN-LIMITS, API and six module documents say what is built now. `TODO.md` lists the decisions Shibly has to take and the questions for BR, each with the step that needs the answer, and five new gaps (CO-255 to CO-259).
 

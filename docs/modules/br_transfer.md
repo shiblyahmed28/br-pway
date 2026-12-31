@@ -10,7 +10,7 @@ When a store lacks items, the SSAE or keeper sends a request. The officer over b
 |---|---|
 | `br.transfer.view` | DG, ADG, CE, ACE, DEN, AEN, SAEN (read-only list and detail; added 2026-12-24) |
 | `br.transfer.request` | SSAE, SK |
-| `br.transfer.order` | AEN, SAEN, DEN, CE, ACE; which of them orders depends on the two stores |
+| `br.transfer.order` | AEN, SAEN, DEN, CE, ACE; which of them orders depends on the two stores. They also write the request of a store under them that is not live (13.99) |
 | `br.transfer.dispatch` / `br.transfer.receive` | SK, SSAE of the respective office |
 | `br.transfer.inspect` | receiving SSAE (when inspection on) |
 | `br.transfer.inspect_approve` | AEN, SAEN, DEN; only the posts in the master setting `br.transfer.inspect_approver_posts` (default `AEN,SAEN`) may use it, never the report's writer |
@@ -56,13 +56,13 @@ stateDiagram-v2
 3. The order text defaults to the BR wording (see the challan sample) and is editable. It is printed in the challan remarks.
 4. A carrier (employee) is named before the code is asked for. The code goes to the SSAE of the sending store, always: no setting turns it off. A gate pass number is generated if `br.gatepass.on_dispatch`.
 5. In transit, stock sits in the core in-transfer state. Each line is counted: good, damaged; short is the rest. The good quantity is stock at once. Short and damaged wait for the AEN/SAEN of the **receiving** store (`docs/modules/approvals.md`) and are written off when they agree. Refused: the store counts again and says why.
-6. A store that is not live cannot receive here: the sending store attaches the signed challan and closes the transfer. The items leave the books; the new store counts them in its opening stock. Not built yet: a request for a store that has no users of its own (CO-254).
+6. A store that is not live cannot receive here: the sending store attaches the signed challan and closes the transfer. The items leave the books; the new store counts them in its opening stock. The officer who orders for that store writes the request in its name (`services.stores_to_ask_for`, D-BR-136); a request by a DEN or CE waits for that officer, not for the AEN/SAEN. A live store always asks for itself.
 7. Inspection enforcement (off by default): office override, then `br.enforce.inspection_transfer`, plus the value threshold.
 
 ## Screens
 | Screen | Route | Mockup | API used |
 |---|---|---|---|
-| Transfer page (workflow strip, finder, active transfers) | /br/transfer | theme.html#transfer | /br/transfer-requests/, /br/availability/ |
+| Transfer page (workflow strip, finder, active transfers) | /br/transfer | theme.html#transfer | /br/transfer-requests/, /br/transfer-stores/, /br/availability/ |
 | Order drawer | drawer | theme.html#transfer → Order | /br/transfer-orders/ |
 | Dispatch / receive / inspection forms | /br/transfer/{id} | (form style as #in) | …/otp, …/dispatch, …/deny, …/receive, …/recount, …/close-paper |
 

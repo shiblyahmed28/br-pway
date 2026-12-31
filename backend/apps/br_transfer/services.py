@@ -217,9 +217,40 @@ def _request_lines(organization: Organization, rows: Any) -> list[dict[str, Any]
     return out
 
 
+def _officer_above(actor: User, office: Office) -> Office | None:
+    """The lowest office above this store at which the person holds, now, a post that orders transfers."""
+    for level in ("SUBDIV", "DIV", "ZONE"):
+        above = ancestor(office, level)
+        if above is not None and post_held(actor, Orderer(above, posts_of(above))):
+            return above
+    return None
+
+
+def stores_to_ask_for(actor: User, organization: Organization) -> list[Office]:
+    """The stores in whose name this person writes a request: the own ones, and those that are not live and have no
+    users yet, by the officer above them (D-BR-136). A live store asks for itself."""
+    stores = Office.objects.filter(level__is_store=True, warehouse__isnull=False).select_related("level", "parent")
+    own = stores.filter(pk__in=org_selectors.office_qs(actor, organization, REQUEST_PERM).values("pk"))
+    found = {o.pk: o for o in own.exclude(status=OfficeStatus.CLOSED)}
+    waiting = stores.filter(
+        pk__in=org_selectors.office_qs(actor, organization, ORDER_PERM).values("pk"),
+        status__in=(OfficeStatus.PROPOSED, OfficeStatus.PREPARING),
+    )
+    found.update({o.pk: o for o in waiting if o.pk not in found and _officer_above(actor, o)})
+    return sorted(found.values(), key=lambda o: o.key)
+
+
+def store_to_ask_for(actor: User, organization: Organization, key: str) -> Office:
+    office = next((o for o in stores_to_ask_for(actor, organization) if o.key == key), None)
+    if office is None:
+        raise NotFoundError()
+    return office
+
+
 @transaction.atomic
 def create_request(actor: User, organization: Organization, office: Office, data: dict[str, Any]) -> TransferRequest:
-    """The store (`office`) tells its AEN/SAEN what it lacks. Nothing moves yet."""
+    """The store (`office`) tells its AEN/SAEN what it lacks. Nothing moves yet. Written by a DEN or CE for a store that
+    is not live, it waits for that officer."""
     _store(organization, office)
     reason = str(data.get("reason", "")).strip()
     if not reason:
@@ -230,7 +261,10 @@ def create_request(actor: User, organization: Organization, office: Office, data
     number = settings_services.next_number(
         organization, REQUEST_SERIES, day, default_prefix="TRQ", warehouse_id=office.warehouse_id
     )
+    writer = _officer_above(actor, office) if office.status != OfficeStatus.LIVE else None
+    asked = writer or ancestor(office, "SUBDIV")
     request = TransferRequest.objects.create(
+        passed_to=writer if writer is not None and writer.level.code != "SUBDIV" else None,
         organization=organization, no=number, office=office, reason=reason[:300], needed_by=needed_by,
         requisition_ref=str(data.get("requisition_ref", ""))[:60], created_by=actor, updated_by=actor,
     )  # fmt: skip
@@ -250,8 +284,7 @@ def create_request(actor: User, organization: Organization, office: Office, data
         ]
     )
     _record(actor, "requested", request, organization, no=number)
-    asked = ancestor(office, "SUBDIV")
-    approvers = holders.holder_ids(asked, posts_of(asked)) if asked else []
+    approvers = [pk for pk in holders.holder_ids(asked, posts_of(asked)) if pk != actor.pk] if asked else []
     emit("br.transfer.requested", office=office, actor=actor, ref=("br_transfer.request", str(request.pk)),
          context={"approver_user_ids": [str(u) for u in approvers], "office": office.display_code, "no": number})  # fmt: skip
     return request

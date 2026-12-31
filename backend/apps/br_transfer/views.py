@@ -12,7 +12,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.br_org import selectors as org_selectors
+from apps.br_org.api_permissions import RequiresAnyPermission
 from apps.br_store.services_out import _invalid, _quantity, _uuid
 from apps.inventory.models import StockGrade, StockPool
 from apps.masterdata import selectors as masterdata_selectors
@@ -27,6 +27,7 @@ from core.rbac.api.permissions import RequiresPermission
 from . import selectors, services, services_arrival, services_send
 
 VIEW = "br.stock.view"
+ASK = (services.REQUEST_PERM, services.ORDER_PERM)  # which stores: `services.stores_to_ask_for`
 
 
 def _actor(request: Request) -> User:
@@ -97,8 +98,21 @@ def _request(request: Request, organization: Any, pk: uuid.UUID) -> dict[str, An
     return selectors.request_row(found, actor=_actor(request), detail=True)
 
 
+class AskStoresView(_Base):
+    """The stores the caller may ask for: the own ones, and those not live yet under an officer."""
+
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"get": ASK}  # type: ignore[dict-item]
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        stores = services.stores_to_ask_for(_actor(request), current_organization(request))
+        return Response([selectors.ask_store_row(o) for o in stores])
+
+
 class RequestListView(_Base):
-    required_permission = {"get": VIEW, "post": services.REQUEST_PERM}
+    permission_classes = [RequiresAnyPermission]
+    required_permission = {"get": VIEW, "post": ASK}  # type: ignore[dict-item]
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
@@ -114,13 +128,7 @@ class RequestListView(_Base):
         body = RequestWrite(data=request.data)
         body.is_valid(raise_exception=True)
         organization = current_organization(request)
-        office = (
-            org_selectors.office_qs(_actor(request), organization, services.REQUEST_PERM)
-            .filter(key=body.validated_data["office"])
-            .first()
-        )
-        if office is None:
-            raise NotFoundError()
+        office = services.store_to_ask_for(_actor(request), organization, body.validated_data["office"])
         made = services.create_request(_actor(request), organization, office, body.validated_data)
         return Response(
             _request(request, organization, made.pk),

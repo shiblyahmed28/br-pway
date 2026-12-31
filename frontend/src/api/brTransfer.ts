@@ -144,6 +144,17 @@ export interface OrderInput {
 
 const KEY = ['br-transfer'];
 
+/** A store this person may ask for. `live` false: it has no users yet, so its officer asks. */
+export interface AskStore extends OfficeRef {
+  live: boolean;
+}
+export const useAskStores = (enabled = true) =>
+  useQuery({
+    queryKey: [...KEY, 'stores'],
+    enabled,
+    queryFn: () => apiFetch<AskStore[]>('/api/v1/br/transfer-stores/'),
+  });
+
 export const useTransferRequests = () =>
   useQuery({
     queryKey: [...KEY, 'requests'],

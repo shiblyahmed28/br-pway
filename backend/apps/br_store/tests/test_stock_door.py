@@ -162,3 +162,30 @@ def test_a_draft_of_a_stock_out_cannot_be_changed_through_the_older_door(org: An
         )  # fmt: skip
         assert res.status_code == 403 and res.json()["error"]["code"] == "br_store_only", (method, res.content[:200])
     assert w.get(pk)["stage"] == "READY"
+
+
+def test_an_opening_stock_file_does_not_go_around_the_door(org: Any, w: World) -> None:
+    """BUG-218: the request only queues the import; the job runs later, outside any route, and must be refused too."""
+    from apps.imports import services as imports
+    from apps.imports.models import ImportJob, ImportJobRow
+
+    warehouse, item = w.store.office.warehouse, w.store.item
+    assert warehouse is not None
+    place = w.store.location.full_code
+    row = {"warehouse": warehouse.code, "location": place, "sku": item.code, "qty": "5", "unit_cost": "1"}
+    before = picture()
+    job = ImportJob.objects.create(
+        organization=org, entity="OPENING_STOCK", mode="PER_ROW", file_name="x.xlsx", file_hash="x",
+        columns=list(row), row_count=1, created_by=w.admin, updated_by=w.admin,
+    )  # fmt: skip
+    ImportJobRow.objects.create(job=job, row_number=2, data=row)
+    token = door.route_var.set(None)  # as in the worker
+    try:
+        imports.run_validation(str(job.pk), str(w.admin.pk))
+        found = job.rows.get()
+        assert [e["code"] for e in found.errors] == ["br_store_only"], found.errors
+        ImportJob.objects.filter(pk=job.pk).update(status="COMMITTING")
+        imports.run_commit(str(job.pk), str(w.admin.pk))
+    finally:
+        door.route_var.reset(token)
+    assert picture() == before

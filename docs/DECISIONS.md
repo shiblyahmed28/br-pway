@@ -215,3 +215,9 @@ Decision:
 - One reason is written for the whole requisition, not one per item as in the mockup, because that is what is stored.
 - The keeper loses the right to start one, in existing installs too. Drafts a keeper wrote stay and the SSAE sends them.
 Why: the suggestion never hides a missing fact, and a large purchase cannot slip past the CE.
+
+### D-BR-136: Who asks for a store that is not live, and imports use the same door  (2026-12-31) · Status: accepted
+- `docs/WORKFLOW.md` lets items go to a store that is not live, but such a store has no users to ask. The officer who orders for it (AEN/SAEN, DEN, CE or ACE, also an acting one) writes the request in its name. Only stores that are proposed or in preparation; a closed store gets nothing, a live store asks for itself.
+- A request written by a DEN or CE waits for that officer and not for the AEN/SAEN below. The same person may write and order it: an order is an instruction, not an approval, and the SSAE of the sending store still confirms with the code.
+- The jobs of the old import page count as calls from outside, so they are stopped by the stock door like every other old route (BUG-218). Opening stock is entered on its own page, with its Excel file and its approvals.
+Why: the rule in WORKFLOW.md could not be used, and stock may change only through the BR services.

@@ -214,6 +214,48 @@ describe('Transfer pages', () => {
     expect(seen[0]).toMatchObject({ lines: [{ item: 'i1', grade: 'NEW', qty: '8' }] });
   });
 
+  it('lets an officer ask for a store that is not live, and shows no button without one', async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    let stores = [{ ...office('SSAE/WAY-CHKRA', 'Chakaria'), live: false }];
+    serveMe(meFixture({ permissions: [perm('br.transfer.order')] }));
+    server.use(
+      http.get('*/api/v1/br/transfer-stores/', () => HttpResponse.json(stores)),
+      http.get('*/api/v1/br/transfer-requests/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-orders/', () => HttpResponse.json(page([]))),
+      http.get('*/api/v1/br/transfer-items/', () =>
+        HttpResponse.json({
+          results: [
+            { id: 'i1', code: 'PW-1', name_bn: 'ফিস প্লেট', name_en: 'Fish plate', uom: 'NOS' },
+          ],
+        }),
+      ),
+      http.post('*/api/v1/br/transfer-requests/', async ({ request: r }) => {
+        seen.push(await r.json());
+        return HttpResponse.json(request, { status: 201 });
+      }),
+    );
+    const { unmount } = renderApp(<TransferPage />);
+    await user.click(await screen.findByRole('button', { name: 'Request transfer' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Chakaria')).toBeInTheDocument();
+    expect(within(dialog).getByText(/not live yet, so you ask in its name/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText('Why is it needed'), 'first items');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Item' }));
+    await user.click(
+      await screen.findByText('PW-1 · Fish plate', { selector: '.ant-select-item-option-content' }),
+    );
+    await user.type(within(dialog).getByLabelText('Quantity'), '20');
+    await user.click(within(dialog).getByRole('button', { name: 'Send request' }));
+    await screen.findByText(/Request written/);
+    expect(seen[0]).toMatchObject({ office: 'SSAE/WAY-CHKRA', reason: 'first items' });
+    unmount();
+    stores = [];
+    renderApp(<TransferPage />);
+    await screen.findByText('No requests.');
+    expect(screen.queryByRole('button', { name: 'Request transfer' })).not.toBeInTheDocument();
+  });
+
   it('opens the request form filled in from a short requisition line', async () => {
     serveMe(meFixture({ permissions: [perm('br.transfer.request')] }));
     server.use(

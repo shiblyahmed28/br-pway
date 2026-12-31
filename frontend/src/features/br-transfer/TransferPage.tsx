@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import {
+  useAskStores,
   usePassOn,
   useRejectRequest,
   useTransferOrders,
@@ -58,6 +59,9 @@ export default function TransferPage() {
   const bn = i18n.language === 'bn';
   const num = (v: number) => localizeDigits(v, i18n.language);
   const canOrder = can('br.transfer.order');
+  const askStores = useAskStores(canOrder);
+  // an officer asks only for a store that is not live: a live one asks for itself
+  const canAsk = can('br.transfer.request') || (canOrder && (askStores.data?.length ?? 0) > 0);
   const open = (requests.data?.results ?? []).filter(isOpen);
   const offices = [
     ...new Map(
@@ -101,7 +105,7 @@ export default function TransferPage() {
     <div className="br-page br-out">
       <h1>{t('title')}</h1>
       <p>{t('subtitle')}</p>
-      {can('br.transfer.request') && (
+      {canAsk && (
         <Button type="primary" onClick={() => setForm(true)}>
           {t('request')}
         </Button>

@@ -4,12 +4,14 @@ here they are refused for such a store, whoever calls and whatever right they ho
 
 The services ask `check()` before they write. Which route the caller came by is known from the request
 (`StockDoorMiddleware`); a route is closed unless it is named in `OPEN_ROUTES`, so a new one starts closed. Work outside
-a request (jobs, commands, seeders) is internal and passes."""
+a request (jobs, commands, seeders) is internal and passes, except a job that does what a closed endpoint was asked for:
+it runs under `from_outside()` (BUG-218)."""
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from contextvars import ContextVar
 
 from core.common.exceptions import PermissionDeniedError
@@ -31,6 +33,16 @@ def close_for(closed: Closed) -> None:
 
 def is_open(route: str | None) -> bool:
     return route is None or route.startswith(OPEN_ROUTES)
+
+
+@contextmanager
+def from_outside() -> Iterator[None]:
+    """The work inside is as closed as a route that is not named in `OPEN_ROUTES`."""
+    token = route_var.set("")
+    try:
+        yield
+    finally:
+        route_var.reset(token)
 
 
 def check(warehouse_ids: Iterable[uuid.UUID | None]) -> None:

@@ -139,7 +139,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-251 | gap | 13.3 | 13.5 | A direct stock out keeps the day the material left the store, but stock, limits and reports still use the day it was entered, and a late one asks for no reason | the real date counts for the ledger, the monthly limit and the reports, and a late entry needs a reason, with tests | done |
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
 | CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
-| CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | open |
+| CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | done |
 | CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | open |
 | CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | open |
 | CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | open |
@@ -166,6 +166,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-215 | The code page says a code was sent a moment ago, but that code does not work for the new login | log in, go back before typing the code, log in again within a minute / the page says to wait and ask for a new code / it lets you type the earlier code, which counts as a wrong try | 13.99 | done |
 | BUG-216 | After an update of the system a page that was still open ends in an error when the user goes on | keep a page open, install a new version, open another menu item / the page loads itself again with the new version / an error page until the user reloads | 13.99 | done |
 | BUG-217 | The number beside Approvals in the menu is in English digits on the Bangla screen | sign in as an AEN with a paper waiting, in Bangla / Bangla digits / "1" | 13.99 | done |
+| BUG-218 | An Excel file with opening stock goes around the approvals | as the super admin upload opening stock for a BR store on `/admin/imports` and import it / refused, like every older page / the stock is added without the SSAE or AEN/SAEN, because the job that posts it runs outside a route | 13.99 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with 13.99. The questions below have a date by which the answer is needed.
@@ -291,6 +292,8 @@ Work goes on with the value in the third column.
 - 13.6 (D-BR-133): when the AEN/SAEN has sent a request on to the DEN, they can still refuse it or order from a store of their own. The DEN is asked in addition, not instead.
 - 13.99 (CO-253): unused items that came back before 13.7 become free stock through a physical count. The count finds them as surplus, the SSAE and AEN/SAEN approve, and they leave the old state. There is no separate page for it.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
+- 13.99 (D-BR-136): the officer who orders for a store that is not live writes the request in its name, and may then order it as well. The SSAE of the sending store still confirms with the code. A live store always asks for itself.
+- 13.99 (D-BR-136): importing opening stock from the old Excel import page is refused for the stores. The Opening stock page, which has its own Excel file, is the way.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

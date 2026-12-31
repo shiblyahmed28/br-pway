@@ -9,6 +9,7 @@ import {
   freshCodeLimit,
   inBackend,
   leave,
+  pickItem,
   shot,
   upload,
 } from './br-helpers';
@@ -186,6 +187,54 @@ print("E2E " + json.dumps(str(TransferOrderInfo.objects.get(pk="${made.id}").tra
   expect(held('RB')).toBe(before + 170);
   await answer(officer, made.id);
   expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${made.id}/`)).stage).toBe('CLOSED');
+});
+
+test('TC-TRANSFER-17: the AEN asks for a store that is not live; the signed challan closes it', async ({
+  browser,
+}) => {
+  const why = `First items ${Date.now().toString().slice(-6)}`;
+  const officer = await as(browser, 'aen.rb', '/br/transfer');
+  await officer.getByRole('button', { name: 'Request transfer' }).click();
+  const form = officer.getByRole('dialog');
+  await expect(form.getByText('SSAE/WAY-Kashiani')).toBeVisible();
+  await expect(form.getByText(/not live yet/)).toBeVisible();
+  await form.getByLabel('Why is it needed').fill(why);
+  await pickItem(form, CLIP);
+  await form.getByLabel('Quantity').fill('5');
+  await form.getByRole('button', { name: 'Send request' }).click();
+  await expect(officer.getByText(/Request written/)).toBeVisible();
+  // a live store asks for itself, also when its officer calls the server
+  const line = { item: f.clip, pool: 'PET', grade: 'NEW', qty: '5' };
+  const live = await call(officer, 'post', '/transfer-requests/', {
+    office: RB,
+    reason: why,
+    lines: [line],
+  });
+  expect(live.status).toBe(404);
+  const found = ok(
+    await call<{ results: (Asked & { reason: string })[] }>(officer, 'get', '/transfer-requests/'),
+  ).results.find((r) => r.reason === why)!;
+  const made = ok(
+    await call<Order>(officer, 'post', '/transfer-orders/', {
+      request: found.id,
+      source: KST,
+      lines: [{ request_line: found.lines[0]!.id, qty: '5', pool: 'PET' }],
+    }),
+  );
+  const before = held('KST');
+  await send(browser, made.id);
+  const keeper = await as(browser, 'sk.kst', `/br/transfer/${made.id}`);
+  await expect(keeper.getByRole('button', { name: 'Received', exact: true })).toBeHidden();
+  await keeper.getByLabel('Photo or PDF of the signed challan').setInputFiles({
+    name: 'signed.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  });
+  await expect(keeper.getByRole('button', { name: 'signed.pdf' })).toBeVisible();
+  await keeper.getByRole('button', { name: 'Close the transfer' }).click();
+  await expect(keeper.getByText('Done.')).toBeVisible();
+  expect(ok(await call<Order>(keeper, 'get', `/transfer-orders/${made.id}/`)).stage).toBe('CLOSED');
+  expect([held('KST'), held('KSNI')]).toEqual([before - 5, 0]);
 });
 
 test('TC-TRANSFER-6, 10, 11: inspection holds the receipt; a refusal sends the goods back', async ({

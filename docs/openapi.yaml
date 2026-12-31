@@ -6542,6 +6542,24 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/transfer-stores/:
+    get:
+      operationId: v1_br_transfer_stores_retrieve
+      description: 'The stores the caller may ask for: the own ones, and those not
+        live yet under an officer.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/br/users/:
     post:
       operationId: v1_br_users_create

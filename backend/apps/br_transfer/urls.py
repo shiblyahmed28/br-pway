@@ -7,6 +7,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("transfer-requests/<uuid:pk>/", views.RequestDetailView.as_view(), name="br-transfer-request"),
     path("transfer-requests/<uuid:pk>/reject/", views.RequestRejectView.as_view(), name="br-transfer-request-reject"),
     path("transfer-requests/<uuid:pk>/pass-on/", views.RequestPassOnView.as_view(), name="br-transfer-request-pass-on"),
+    path("transfer-stores/", views.AskStoresView.as_view(), name="br-transfer-stores"),
     path("transfer-items/", views.ItemsView.as_view(), name="br-transfer-items"),
     path("transfer-people/", views.PeopleView.as_view(), name="br-transfer-people"),
     path("availability/", views.AvailabilityView.as_view(), name="br-transfer-availability"),

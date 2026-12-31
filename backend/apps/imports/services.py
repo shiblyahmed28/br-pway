@@ -16,6 +16,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DataError, IntegrityError, transaction
 from django.utils import timezone
 
+from apps.inventory.services import door
 from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import (
@@ -255,6 +256,7 @@ def _fail(job: ImportJob, reason: str) -> None:
 
 
 # ---------------------------------------------------------------- dry run
+@door.from_outside()
 def run_validation(job_id: Any, actor_id: Any) -> ImportJob:
     """The dry run. Safe to repeat. Writes only the job's own bookkeeping."""
     with transaction.atomic():
@@ -315,6 +317,7 @@ def start_commit(actor: User, job: ImportJob) -> ImportJob:
     return job
 
 
+@door.from_outside()
 def run_commit(job_id: Any, actor_id: Any) -> ImportJob:
     """The real run. In ALL_OR_NOTHING a single error undoes everything; in PER_ROW each row stands alone.
 

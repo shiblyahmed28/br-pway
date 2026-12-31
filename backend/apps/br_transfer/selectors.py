@@ -10,6 +10,7 @@ from django.db.models import Q, QuerySet
 
 from apps.br_org import selectors as org_selectors
 from apps.br_org.approvals import ancestor
+from apps.br_org.models import Office, OfficeStatus
 from apps.br_store import selectors as store_selectors
 from apps.br_store import services_code
 from core.accounts.models import User
@@ -60,6 +61,10 @@ def order_or_404(actor: User, organization: Organization, pk: uuid.UUID) -> Tran
 
 def _names(office: Any) -> dict[str, str]:
     return {"key": office.key, "name_bn": office.name_bn, "name_en": office.name_en}
+
+
+def ask_store_row(office: Office) -> dict[str, Any]:
+    return {**_names(office), "live": office.status == OfficeStatus.LIVE}
 
 
 def request_row(r: TransferRequest, *, actor: User | None = None, detail: bool = False) -> dict[str, Any]:

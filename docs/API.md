@@ -149,7 +149,8 @@ The table is the **planned** index. Each prompt fills in the request and respons
 | GET | /br/reversals/{id}/ | One request: `stage` (`WAITING`, `SENT_BACK`, `DONE`, `REJECTED`, `CANCELLED`), `number` of the paper, `reversal_number`, `note`, `is_writer` | `br.reversal.ask` | 13.1 | |
 | POST | /br/reversals/{id}/submit/ | Send a request again that was sent back, `{reason}`; only its writer | `br.reversal.ask` | 13.1 | |
 | POST | /br/reversals/{id}/cancel/ | Take a request back; only its writer | `br.reversal.ask` | 13.1 | |
-| GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` | 5.1 | |
+| GET, POST | /br/transfer-requests/ | List (own reach) / ask for material `{office, reason, needed_by?, requisition_ref?, lines[{item, pool?, grade, qty}]}` | GET `br.stock.view`; POST `br.transfer.request` for the own store, or `br.transfer.order` for a store that is not live (13.99); 404 for any other store | 5.1, 13.99 | |
+| GET | /br/transfer-stores/ | The stores the caller may ask for items for: `[{key, name_bn, name_en, live}]` | `br.transfer.request` or `br.transfer.order` | 13.99 | |
 | GET | /br/transfer-requests/{id}/ | One request with its lines, the orders made from it, `asked` (the office it waits for, and the posts that answer there) and `next` (where the caller may send it on to) | `br.stock.view` | 5.1, 13.6 | |
 | POST | /br/transfer-requests/{id}/pass-on/ | Send the request on to the next officer: AEN/SAEN to DEN, DEN to CE, CE to the CE of the other zone. Only by the officer it waits for; 409 when nobody is left to ask | `br.transfer.order` | 13.6 | |
 | POST | /br/transfer-requests/{id}/reject/ | Reject a request that has no order `{reason}` | `br.transfer.order` | 5.1 | |
