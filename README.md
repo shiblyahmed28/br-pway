@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 14.5 SMS, push, bell and e-mail: run `/model sonnet`**
+**Next: 14.99 Phase audit: run `/model opus`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ make help    # everything else
 | 14.2 | Challan, gate pass and genuineness check | sonnet | opus | yes |
 | 14.3 | B.R.E/1730 as BR prints it | opus | opus | yes |
 | 14.4 | Draft, check, submit, lock, re-open | sonnet | opus | yes |
-| 14.5 | SMS, push, bell and e-mail | sonnet | - | no |
+| 14.5 | SMS, push, bell and e-mail | sonnet | opus | yes |
 | 14.99 | Phase audit | opus | - | no |
 | 15.1 | Theme, shell and shared parts | opus | - | no |
 | 15.2 | Public home page and login | sonnet | - | no |

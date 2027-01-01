@@ -34,7 +34,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 14.2 Challan, gate pass and genuineness check {sonnet} (ci ok e2e ok manual ok model:opus a253e0e)
 - [x] 14.3 B.R.E/1730 as BR prints it {opus} (ci ok e2e ok manual ok model:opus efad1b7)
 - [x] 14.4 Draft, check, submit, lock, re-open {sonnet} (ci ok e2e ok manual ok model:opus 7b13522)
-- [ ] 14.5 SMS, push, bell and e-mail {sonnet}
+- [x] 14.5 SMS, push, bell and e-mail {sonnet} (ci ok e2e ok manual ok model:opus 26d5af5)
 - [ ] 14.99 Phase audit {opus}
 
 ### Phase 15: New web screens
