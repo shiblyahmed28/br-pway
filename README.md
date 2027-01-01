@@ -36,7 +36,7 @@ make help    # everything else
 
 ## Which model to use
 <!-- models:start -->
-**Next: 15.1 Theme, shell and shared parts: run `/model opus`**
+**Next: 15.2 Public home page and login: run `/model sonnet`**
 
 | Sub-phase | Task | Recommended | Built with | Done |
 |---|---|---|---|---|
@@ -63,7 +63,7 @@ make help    # everything else
 | 14.4 | Draft, check, submit, lock, re-open | sonnet | opus | yes |
 | 14.5 | SMS, push, bell and e-mail | sonnet | opus | yes |
 | 14.99 | Phase audit | opus | opus | yes |
-| 15.1 | Theme, shell and shared parts | opus | - | no |
+| 15.1 | Theme, shell and shared parts | opus | opus | yes |
 | 15.2 | Public home page and login | sonnet | - | no |
 | 15.3 | Home of SSAE and Store Keeper | opus | - | no |
 | 15.4 | Stock out and requisition screens | sonnet | - | no |

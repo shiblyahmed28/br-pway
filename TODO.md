@@ -38,7 +38,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 14.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus d6bbc69)
 
 ### Phase 15: New web screens
-- [ ] 15.1 Theme, shell and shared parts {opus}
+- [x] 15.1 Theme, shell and shared parts {opus} (ci ok e2e ok manual ok model:opus 6fc3c31)
 - [ ] 15.2 Public home page and login {sonnet}
 - [ ] 15.3 Home of SSAE and Store Keeper {opus}
 - [ ] 15.4 Stock out and requisition screens {sonnet}
