@@ -43,7 +43,7 @@ backend/apps/
                  services.py (create_office, sync_org_unit, create_office_roles, assign_user, scope helpers)
                  selectors.py (user_offices(user), office_qs(user), assert_office_access)
                  management/commands/ (seed_br_org, import_employees)
-  br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino,bulksmsbd,mimsms,sendmysms}.py
+  br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino}.py, adapters/push/{base,mock,fcm}.py, devices.py (phones)
                  otp.py (OtpService: codes for a stock out) · notifier.py (login messages) · notify/ (catalogue, matrix, render, dispatch, log)
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
                  authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)

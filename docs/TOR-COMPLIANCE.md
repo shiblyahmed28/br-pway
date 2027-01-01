@@ -45,9 +45,9 @@ Our own list and numbering; the ToR text decides the final one (see above).
 | 15 | 27 reports on screen, in PDF, Excel and Word, also by e-mail on a schedule | Built | Reports | 6.4 to 6.6 |
 | 16 | Dashboards by role | Built | Dashboard | 7.x |
 | 17 | Rail map with responsible offices | Built on approximate OpenStreetMap data; BR has not confirmed lines and boundaries | Rail map | 8.x |
-| 18 | Notifications in the app, by e-mail and SMS | Partly. The CloudXino gateway is built but no real SMS has been sent: it waits for the keys | Notification matrix | 2.x |
+| 18 | Notifications in the app, by push, SMS and e-mail | Partly. The CloudXino gateway and Firebase push are built, but no real SMS or push has been sent: both wait for the keys | Notification matrix | 2.x |
 | 19 | Phone app | Built as a web app that can be installed; a Flutter app for Android replaces it in phase 18 | `/m` | 9.1 to 9.3 |
 | 20 | Bangla and English | Built | Header, every screen | all |
 
 ## C. Not in this version
-Planned: the Android app and push messages (phases 14 and 18). Not planned: barcode label printers, a link to an HRM system, e-GP, forecasting (`REQUIREMENTS.md` §3).
+Planned: the Android app, which receives the push messages (phase 18). Not planned: barcode label printers, a link to an HRM system, e-GP, forecasting (`REQUIREMENTS.md` §3).

@@ -35,7 +35,7 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 14.3 B.R.E/1730 as BR prints it {opus} (ci ok e2e ok manual ok model:opus efad1b7)
 - [x] 14.4 Draft, check, submit, lock, re-open {sonnet} (ci ok e2e ok manual ok model:opus 7b13522)
 - [x] 14.5 SMS, push, bell and e-mail {sonnet} (ci ok e2e ok manual ok model:opus 26d5af5)
-- [ ] 14.99 Phase audit {opus}
+- [x] 14.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus d6bbc69)
 
 ### Phase 15: New web screens
 - [ ] 15.1 Theme, shell and shared parts {opus}
@@ -147,6 +147,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
 | CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | done |
 | CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | done |
+| CO-262 | gap | 14.99 | 15.1 | Messages in Bangla show the code of the unit too ("ফিস প্লেট ২৫ NOS") | bell, SMS, push and e-mail in Bangla name the unit in Bangla, as the papers do since CO-255, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -182,6 +183,11 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-229 | A return whose re-opening is asked says "19 days left" and "It will be mailed to" | as the SSAE submit a return, ask to re-open it / "Submitted" and "Mailed to": it is sent and stays locked until the DEN answers / the page treated it as not sent | 14.4 | done |
 | BUG-230 | "Send again" sends an SMS to a person who has the app | open a skipped SMS ("has the app") in the delivery log, press Send again / no SMS: only people without the app get one / it was sent | 14.5 | done |
 | BUG-231 | A login test fails on a slow machine | `make ci` beside other work / the answers for a known and an unknown number are the same / the test compared a running countdown, 59 and 58 seconds; the product was right | 14.5 | done |
+| BUG-232 | The message for an issued requisition does not name the challan number and the items | hand out a requisition, read the bell of the requester / the challan number and the items, as for a direct stock out (docs/WORKFLOW.md) / only the number of the requisition | 14.99 | done |
+| BUG-233 | Numbers of papers stand in English digits in Bangla messages | read the bell in Bangla after a stock out / "চালান ৫৪.০১…", numbers follow the language / "চালান 54.01…" | 14.99 | done |
+| BUG-234 | The English memo register gives the cause of a cancelled number in Bangla | reverse a stock out, open the register in English / "Reversed: …" / "রিভার্স: …" | 14.99 | done |
+| BUG-235 | A browser test clicks beside the button of a dialog that is still opening | `make e2e` while other projects load the machine / the transfer request is sent / the button was 24 by 9 pixels at the click (trace of `br-demo.spec.ts` step 7); dialogs now open at once for a browser that asks for less motion, and the browser tests ask for it | 14.99 | done |
+| BUG-236 | The rail map does not go to a place that is searched while the map still loads | open the rail map on a slow machine, search Kushtia at once / the map goes there / the details open, the map stays on the whole country (found by the browser test of demo step 11) | 14.99 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -325,6 +331,7 @@ Work goes on with the value in the third column.
 - 14.5 (D-BR-143): at most 1000 SMS parts a day, a warning at 80%. Above it only codes are sent. The Admin can change the number.
 - 14.5 (D-BR-143): a person whose phone did not report in for 60 days gets SMS again.
 - 14.5 (D-BR-143): the Store Keeper is no longer told of low stock, only the SSAE and AEN/SAEN, as the table in docs/WORKFLOW.md says.
+- 14.99: the issue number starts at 1 again each January, but the file number before it stays until the Admin sets a new one. So the same full number can stand on a paper of 2026 and one of 2027. If BR changes the file number each year, the Admin has to enter the new one for 1 January.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |
