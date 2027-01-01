@@ -4,6 +4,14 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.4 Monthly return: check, submit, lock, re-open
+- Every submit keeps its PDF and Excel as they were sent. After a re-opening both versions stay, with the reason, and can be downloaded from the page.
+- Papers of the month that still wait are listed with a link. They no longer stop the check or the submit; afterwards they count as a late entry.
+- The setting "Who receives the monthly return" works now (CO-234).
+- The daily job makes up drafts of months that were missed while the server stood still, tries again after a failure, and never reminds twice.
+- Fixed: a return that waits for the DEN's answer no longer looks as if it was not sent (BUG-229).
+- After the update: `migrate`. The worker makes the files of returns submitted earlier, 20 an hour.
+
 ### 14.3 B.R.E/1730 as BR prints it
 - The monthly return follows the form: emblem, period and store, five stock categories in one PDF, each with its own page and serial numbers, quantities in columns of their own, one line for each paper of an item, late entries under remarks, signatures on the last page (CO-202). The Excel has the same columns, one sheet per category.
 - The sanction scale is printed by condition: new 65, S/H 60, U/S 50, unless the Admin set another one for the item or store (CO-233). Nothing warns about it any more; the setting is gone (CO-257).

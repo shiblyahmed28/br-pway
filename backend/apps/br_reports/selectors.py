@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from datetime import date
 from typing import Any
 
 from django.db.models import Q, QuerySet
@@ -12,14 +13,16 @@ from apps.br_comms.models import MatrixCell, NotifyChannel
 from apps.br_comms.notify import recipients as notify_recipients
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Office
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, IssueStage, ReceiptStage
 from apps.br_store.selectors_status import names
 from apps.inventory.models import StockPool
+from apps.workflow import selectors as workflow_selectors
 from core.accounts.models import User
 from core.common.exceptions import NotFoundError
 from core.organizations.models import Organization
 
 from . import bre1730, services
-from .models import MonthlyReturn
+from .models import SENT, MonthlyReturn
 
 VIEW = "br.reports.view"
 
@@ -38,11 +41,15 @@ def one(user: User, organization: Organization, perm: str, pk: uuid.UUID) -> Mon
 
 
 def will_send_to(ret: MonthlyReturn) -> list[dict[str, str]]:
-    """Who the mail of `br.return.submitted` would reach now: the people the matrix names for the store's office."""
+    """Who the mail of `br.return.submitted` would reach now: the people the matrix names for the store's office,
+    without the levels taken out in `br.return.recipients`."""
+    off = {kind for kind, _ in services.left_out(ret.organization, "br.return.submitted")}
     kinds = sorted(
-        MatrixCell.objects.filter(
+        kind
+        for kind in MatrixCell.objects.filter(
             event_code="br.return.submitted", enabled=True, channel=NotifyChannel.EMAIL
         ).values_list("recipient_kind", flat=True)
+        if kind not in off
     )
     seen: dict[str, dict[str, str]] = {}
     for kind in kinds:
@@ -89,8 +96,81 @@ def _row(ret: MonthlyReturn, known: Names) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def waiting_papers(ret: MonthlyReturn, actor: User) -> list[dict[str, Any]]:
+    """Issues and receipts whose real date lies in the month of the return, or before it, and that still wait: they are
+    not in its figures. Shown before the submit, never in its way; after it they count as a late entry. `link` leads to
+    the question for whom it waits, to the list for the people of the store, else nowhere."""
+    if ret.status in SENT:
+        return []
+    year, month = services.month_after(ret.year, ret.month)
+    ends = date(year, month, 1)
+    open_stages = (IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY)
+    issues = BrIssueInfo.objects.filter(office=ret.office, stage__in=open_stages, real_date__lt=ends)
+    receipts = BrReceiptInfo.objects.filter(
+        office=ret.office, stage=ReceiptStage.WAITING_INCHARGE, received_on__lt=ends
+    )
+    found = [
+        (
+            "ISSUE",
+            x.document,
+            x.real_date,
+            x.stage,
+            (x.employee.name_bn, x.employee.name_en) if x.employee else ("", ""),
+        )
+        for x in issues.select_related("document", "employee")
+    ]
+    found += [
+        ("RECEIPT", x.document, x.received_on, x.stage, (x.from_whom, x.from_whom))
+        for x in receipts.select_related("document")
+    ]
+    mine = set(
+        workflow_selectors.inbox(actor, ret.organization)
+        .filter(document_id__in=[document.pk for _, document, *_ in found])
+        .values_list("document_id", flat=True)
+    )
+    pages = {
+        kind: page if org_selectors.office_qs(actor, ret.organization, perm).filter(pk=ret.office_id).exists() else ""
+        for kind, page, perm in (
+            ("ISSUE", "/br/out", "br.store.issue"),
+            ("RECEIPT", "/br/in/list", "br.store.receive"),
+        )
+    }
+    return [
+        {
+            "id": str(document.pk), "kind": kind, "number": document.number, "real_date": day.isoformat(),
+            "who_bn": who[0] or who[1], "who_en": who[1] or who[0], "stage": stage,
+            "link": f"/br/approvals?id={document.pk}" if document.pk in mine else pages[kind],
+        }
+        for kind, document, day, stage, who in sorted(found, key=lambda x: (x[2], x[1].created_at))
+    ]  # fmt: skip
+
+
+def versions(ret: MonthlyReturn) -> list[dict[str, Any]]:
+    """Every submit of the month, the newest first: who and when, its number, to whom, and why it was opened again."""
+    rows = list(ret.versions.order_by("-number"))
+    people = {pk for v in rows for pk in (v.checked_by_id, v.submitted_by_id, v.reopened_by_id) if pk}
+    known = names(people | {uuid.UUID(x["user"]) for v in rows for x in v.sent_to})
+    nobody = {"by_bn": "", "by_en": ""}
+
+    def who(label: str, pk: uuid.UUID | None) -> dict[str, str]:
+        person = known.get(pk, nobody) if pk else nobody
+        return {f"{label}_bn": person["by_bn"], f"{label}_en": person["by_en"]}
+
+    return [
+        {
+            "number": v.number, "memo_no": v.memo_no, "was_late": v.was_late,
+            **who("checked_by", v.checked_by_id), "checked_at": v.checked_at,
+            **who("submitted_by", v.submitted_by_id), "submitted_at": v.submitted_at,
+            "sent_to": _named(v.sent_to, known),
+            **who("reopened_by", v.reopened_by_id), "reopened_at": v.reopened_at, "reopen_reason": v.reopen_reason,
+        }
+        for v in rows
+    ]  # fmt: skip
+
+
 def detail(ret: MonthlyReturn, actor: User) -> dict[str, Any]:
-    """The row plus what the screen shows: pool tabs with their row counts, and who will receive it."""
+    """The row plus what the screen shows: pool tabs with their row counts, who will receive it, the papers that still
+    wait, and every version that was sent."""
     data = bre1730.build_return(ret.office, ret.year, ret.month)
     english = dict(StockPool.objects.filter(organization=ret.organization_id).values_list("code", "name_en"))
     return {
@@ -100,6 +180,8 @@ def detail(ret: MonthlyReturn, actor: User) -> dict[str, Any]:
             for s in data.form
         ],
         "will_send_to": will_send_to(ret),
+        "waiting": waiting_papers(ret, actor),
+        "versions": versions(ret),
         "may_check": services.keeper_work(actor, ret.office),
     }
 

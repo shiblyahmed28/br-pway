@@ -16,7 +16,7 @@ Produces BR's printed forms: the Bangla government **challan**, the **gate pass*
 | `br.reports.schedule_others` | DEN, Admin (sets a schedule for a named person; D-BR-048 (13)) |
 
 ## Entities
-MonthlyReturn, Schedule. Generated files use core files. Full columns: `docs/DATABASE.md`.
+MonthlyReturn, ReturnVersion (14.4), Schedule, PaperPrint. The files of a version lie in core's file storage. Full columns: `docs/DATABASE.md`.
 
 ## Workflow
 ```mermaid
@@ -24,7 +24,7 @@ stateDiagram-v2
   [*] --> DRAFT: Celery beat, day br.return.draft_day 06:00
   DRAFT --> CHECKED: SK
   CHECKED --> SUBMITTED: SSAE
-  SUBMITTED --> LOCKED: immediately; PDF+XLSX sent to scope roles
+  SUBMITTED --> LOCKED: immediately; PDF+XLSX kept as a version and mailed to the levels of br.return.recipients
   DRAFT --> NOT_SUBMITTED: due date passed (still sent, flagged)
   LOCKED --> REOPEN_REQUESTED: SSAE
   REOPEN_REQUESTED --> REOPENED: DEN approves
@@ -35,7 +35,7 @@ stateDiagram-v2
 1. B.R.E/1730 layout follows `docs/mockup/theme.html` (monthly return), see "The form" below: five categories in one PDF, each on a new page with its own page and serial numbers.
 2. Closing = opening + receipts − issues for every row. A test checks this against the core ledger for the month.
 3. Locked months reject back-dated postings for that office (core period lock hook or BR validator).
-4. Recipients = every user whose role scope contains the office and whose role type is Monitoring, plus the office's SSAE and SK.
+4. Recipients = the people the notification matrix names (AEN/SAEN, DEN, CE, ADG) whose level is in `br.return.recipients`.
 5. Challan: government header, office line "উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়, বাংলাদেশ রেলওয়ে, <place>", number and date, recipient, title, table (SL, description + code + pool, type/grade, quantity in figures and Bangla words, remarks), signatures (receiver / representative with name and designation / supplier with name and designation), and a QR code with a verification URL.
 6. Every report is scope-filtered and exports to PDF (WeasyPrint with bundled Bangla font), Excel and Word.
 
@@ -56,7 +56,8 @@ stateDiagram-v2
 | `br.return.due_day` | 20 | day of next month |
 | `br.return.reminder_days_before` | 5 |  |
 | `br.chain.return_reopen` | `division` | who approves a re-open (the DEN) |
-| `br.return.send_not_submitted` | true |  |
+| `br.return.send_not_submitted` | true | after the due day the draft is mailed, flagged |
+| `br.return.recipients` | all four levels | which levels get the submitted return (defined in br_org) |
 
 ## Events (notification catalogue)
 | Event code | Default recipients |
@@ -94,14 +95,21 @@ stateDiagram-v2
 
 ## Built in 6.3 (monthly return workflow)
 `models.MonthlyReturn` (one per store and month), `services.py` (`draft_all`, `remind_all`, `sweep_due`, `check`, `submit`, `remind`, `request_reopen`, `answer`), `lock.py` (the month lock), `tasks.py` (beat `br_reports.monthly_return_daily`, 06:00 Dhaka), `views_return.py`, UI `features/br-reports/MonthlyReturnPage.tsx` at `/br/monthly`.
-- The check is refused while a paper of that month or before still waits: an issue written, or a receipt received, by its last day. Papers of later months do not hold it up (D-BR-101).
+- Papers of that month that still wait are shown and do not hold up the return (14.4, see below).
 - The draft of last month is made on or after `br.return.draft_day`; the due date is `br.return.due_day` of the following month. DRAFT, NOT_SUBMITTED and REOPENED are checked by the Store Keeper (refused if a closing balance is below nothing), CHECKED is submitted by the Store In-Charge.
-- Submit always locks the month and emits `br.return.submitted`. The mail carries the PDF and Excel: br_comms asks `register_attachments("br_reports.return", services.papers)` for them when the mail is sent, so nothing big is stored. `sent_to` records who was mailed.
+- Submit always locks the month and emits `br.return.submitted`. The mail carries the PDF and Excel: br_comms asks `register_attachments("br_reports.return", services.papers)` for them when the mail is sent, and gets the kept files of that submit (14.4). `sent_to` records who was mailed.
 - The page and the paper name who checked and who sent the return by their Bangla name (14.2); after a re-open both are empty until the step is done again.
 - Submit also gives the return its memo number (`memo_no`, 14.1), printed on the PDF and in the Excel. When the month is re-opened that number is cancelled in the memo register, and the next submit takes a new one. A live store without a memo number cannot submit (`no_memo_number`). See `memo_numbers.md`.
 - A return not submitted by the due date becomes NOT_SUBMITTED and, with `br.return.send_not_submitted`, the draft is mailed flagged (`br.return.not_submitted`). It can still be checked and submitted, flagged late.
 - The lock: `lock.on_posted` (a core posted hook) refuses any posting that counts in a locked month of the store. A late paper of a submitted month counts on the day it is posted instead, with a remark (`br_store/services_dates.py`, 13.5); only when that month is submitted too is it refused.
 - Re-open: the In-Charge asks with a reason; the core engine routes it through `br.chain.return_reopen` (default the DEN); approval makes it REOPENED and lifts the lock, refusal keeps it locked.
+
+## Versions, receivers and jobs (14.4)
+- **Versions:** every submit writes a `ReturnVersion` (`services_versions.create`): number, signers, memo number, receivers. The PDF and the Excel are made once and stored (`keep`): by the worker right after the submit, else by the first mail or person that needs them, else every hour (`br_reports.keep_return_files`), and at the latest when the DEN opens the month again (`close`), before any figure can change. `GET …/file/?version=n` gives them; without a number a submitted month gives its newest version. The tabs on the page are drawn from the ledger.
+- **Re-open and send again:** both versions stay, each with its own memo number and the reason of the re-opening. A mail of the first submit that leaves late carries the first files.
+- **Receivers:** `br.return.recipients` takes whole levels out (`services.left_out`): they get no message and no mail of a submitted return. Of a return that is not in they still get the message in the app, not the draft by mail.
+- **Papers that wait:** `selectors.waiting_papers` lists issues and receipts with a real date in the month, or before it, that wait for an approval or the hand-over, with a link for whoever can go on with them. They do not block. After the submit they count in the month they are posted, with the remark of a late entry (13.5).
+- **Jobs:** `draft_all` also makes the drafts of older months that were missed, from the first return of the store or the month it went live. The daily job counts as done only when it ended well; after a failure the next hour tries again. Running it twice, also at the same moment, changes nothing and reminds nobody twice.
 
 ## Built in 6.4 (report catalogue, stock group)
 `catalogue.py` (registry: code, group, names, filters, formats, permission, `run`), `reports_stock.py` (six reports, each returns one `Table`), `export.py` (PDF, Excel, Word from that one table), `services_catalogue.py`, views `ReportCatalogueView` and `ReportRunView`, UI `features/br-reports/ReportsPage.tsx` at `/br/reports` (grouped cards, filters bar, preview drawer, downloads). Every report starts from `selectors_stock.stores_in_reach` (`br.stock.view`), so another office's figures never show. The register puts a recovered receipt under "return to store", transfers under "in/out other", disposals under "damage", and its current column equals the stock view. Dead stock uses `br.dead_stock.months`. The Word file is written by hand (D-BR-042). The transaction, return and approval groups arrive in 6.5.

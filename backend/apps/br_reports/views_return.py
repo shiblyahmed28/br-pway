@@ -17,7 +17,7 @@ from core.common.exceptions import ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import bre1730, bre_render, selectors, services
+from . import selectors, services, services_versions
 
 VIEW, CHECK, SUBMIT = services.VIEW, services.CHECK, services.SUBMIT
 STATUSES = ("DRAFT", "CHECKED", "SUBMITTED", "LOCKED", "NOT_SUBMITTED", "REOPEN_REQUESTED", "REOPENED")
@@ -58,7 +58,8 @@ class ReturnDetailView(APIView):
 
 
 class ReturnFileView(APIView):
-    """The return's paper: `?fmt=pdf|xlsx`, and `?pool=<code>` for the PDF of one category."""
+    """The return's paper: `?fmt=pdf|xlsx`, `?pool=<code>` for the PDF of one category, `?version=<n>` for the files of
+    an earlier submit. A submitted return gives the files as they were sent."""
 
     permission_classes = [RequiresPermission]
     required_permission = {"get": VIEW}
@@ -66,16 +67,15 @@ class ReturnFileView(APIView):
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     def get(self, request: Request, pk: uuid.UUID) -> HttpResponse:
         ret = selectors.one(request.user, current_organization(request), VIEW, pk)  # type: ignore[arg-type]
-        data = bre1730.build_return(ret.office, ret.year, ret.month)
         fmt = "xlsx" if request.query_params.get("fmt") == "xlsx" else "pdf"
-        body = bre_render.xlsx(data) if fmt == "xlsx" else bre_render.pdf(data, request.query_params.get("pool", ""))
-        kind = (
-            "application/pdf" if fmt == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        version = request.query_params.get("version", "")
+        if version and not version.isdecimal():
+            raise ValidationFailed("`version` must be a number.", message_bn="`version` একটি সংখ্যা হবে।")
+        name, body = services_versions.paper(
+            ret, fmt, pool=request.query_params.get("pool", ""), number=int(version) if version else None
         )
-        response = HttpResponse(body, content_type=kind)
-        response["Content-Disposition"] = (
-            f'{"inline" if fmt == "pdf" else "attachment"}; filename="{bre_render.file_name(data, fmt)}"'
-        )
+        response = HttpResponse(body, content_type=services_versions.KINDS[fmt])
+        response["Content-Disposition"] = f'{"inline" if fmt == "pdf" else "attachment"}; filename="{name}"'
         return response
 
 

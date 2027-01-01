@@ -119,7 +119,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | done |
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | done |
 | CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | done |
-| CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
+| CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | done |
 | CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
 | CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | done |
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
@@ -179,6 +179,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-226 | Two browser tests of the Admin time out when other projects load the machine | run `make e2e` while other stacks run their browser tests / 66 pass / "User created" and "Mock (demo)" came just after the 5 seconds a check waits (office tree 3.1 s instead of 0.2 s); the next full run passed 66 of 66; it failed again in 14.3: the image held no compiled libraries, so each server process compiled them during its first requests (fixed; a real delay, but not proven to be the cause of the failed test). Then found with traces: the test's click on the role was lost while the list was drawn again, and its Enter for the search opened a second empty form when the closing panel gave the focus back. Both corrected in `br-admin.spec.ts`: 22 of 22 repeats pass, 4 of 6 before | 14.99 | done |
 | BUG-227 | Letters with "ট্র" overlap in the PDF viewer of Chrome | open any BR paper with "ট্রেন" or "ট্রলি" in Chrome, e.g. the Relief Train stock of the monthly return / the word is readable, as in other viewers / "ন" stood on top of "ট্র", on every PDF since the first build | 14.3 | done |
 | BUG-228 | The category tabs of the monthly return have Bangla names on the English page | open the monthly return in English / "Relief Train Stock (4 rows)" / "রিলিফ ট্রেন স্টক (4 rows)" | 14.3 | done |
+| BUG-229 | A return whose re-opening is asked says "19 days left" and "It will be mailed to" | as the SSAE submit a return, ask to re-open it / "Submitted" and "Mailed to": it is sent and stays locked until the DEN answers / the page treated it as not sent | 14.4 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -315,6 +316,9 @@ Work goes on with the value in the third column.
 - 14.2 (D-BR-140): the unit "টা (nos)" is now "টি" everywhere.
 - 14.3 (D-BR-141): the monthly return prints all five categories, also an empty one, and keeps the district and memo number, which the mockup does not show.
 - 14.3 (D-BR-141): the scale 65, 60, 50 is printed as it is, not as a percentage. A scale set for an item or store wins.
+- 14.4 (D-BR-142): papers that still wait no longer stop the keeper's check. They are shown with a link; after the submit they count in the month they are posted, as a late entry.
+- 14.4 (D-BR-142): a level taken out of "Who receives the monthly return" gets nothing when a month is submitted. It still sees in the app that a return is missing, but does not get the draft by mail.
+- 14.4 (D-BR-142): what was sent before an earlier re-opening, in the time before this step, was not stored and cannot be shown.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

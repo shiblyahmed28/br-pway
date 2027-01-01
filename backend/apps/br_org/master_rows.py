@@ -179,7 +179,7 @@ register_master(
         "AEN/SAEN, DEN, CE, HQ", "এইএন/এসএইএন, ডিইএন, সিই, সদর দপ্তর", False,
         "These offices get the PDF and Excel when a month is submitted.",
         "মাস জমা হলে এই দপ্তরগুলো পিডিএফ ও এক্সেল পাবে।",
-        ("br.return.recipients",), built_in="14.4",
+        ("br.return.recipients",),
     ),
     MasterRow(
         "return_reopen", MONTH, "Who can re-open a month", "কে মাস পুনরায় খুলতে পারবেন", "DEN", "ডিইএন", False,

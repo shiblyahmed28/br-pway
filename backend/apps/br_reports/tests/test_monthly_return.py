@@ -246,9 +246,8 @@ def test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default(org, w): 
     assert {ce.pk, adg.pk, w.aen.pk, w.den.pk} <= got
 
 
-def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w, monkeypatch):  # noqa: F811
+def test_the_check_refuses_a_changed_opening(org, w, monkeypatch):  # noqa: F811
     from types import SimpleNamespace as NS
-    from unittest import mock
 
     from apps.br_reports import bre1730, services
     from core.common.exceptions import ValidationFailed
@@ -262,27 +261,7 @@ def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w,
     this_month = NS(sections=[section])
     monkeypatch.setattr(bre1730, "build_return", lambda *a, **k: last_month)
     with pytest.raises(ValidationFailed) as caught:  # opening 5 but last month closed at 9
-        services._check_continuity_and_open_documents(ret, this_month)
+        services._check_continuity(ret, this_month)
     assert caught.value.details[0]["code"] == "opening_mismatch"
     row.opening = D(9)
-    services._check_continuity_and_open_documents(ret, this_month)  # equal: fine, no waiting documents in the lab
-    with mock.patch("apps.br_store.models.BrIssueInfo.objects") as issues:
-        issues.filter.return_value.count.return_value = 2
-        with pytest.raises(ValidationFailed) as caught:
-            services._check_continuity_and_open_documents(ret, this_month)
-    assert caught.value.details[0]["code"] == "open_documents"  # D-BR-048 (14)
-
-
-def test_what_waits_today_does_not_hold_up_the_return_of_an_earlier_month(org, w):  # noqa: F811
-    """An issue of 25 December that was not finished refused the check of November's return (D-BR-101)."""
-    from apps.br_store.models import BrIssueInfo
-
-    w.go(w.create(10)["id"], "submit")
-    waiting = BrIssueInfo.objects.get(stage="READY")
-    last_day = today().replace(day=1) - timedelta(days=1)
-    ret = make(w, year=last_day.year, month=last_day.month)
-    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
-    MonthlyReturn.objects.filter(pk=ret.pk).update(status=ReturnStatus.DRAFT)
-    BrIssueInfo.objects.filter(pk=waiting.pk).update(real_date=last_day)
-    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # it counts in that month: finish it first
-    assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "open_documents"
+    services._check_continuity(ret, this_month)  # equal: fine

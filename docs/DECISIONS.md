@@ -259,3 +259,12 @@ Context: step 14.3 rebuilds the form from the mockup. These details were open.
 - A request may take 120 s instead of 30 s, for a very busy month.
 - The backend image holds its libraries compiled (`UV_COMPILE_BYTECODE=1`). It is 0.1 GB larger, and a new process no longer spends seconds of its first requests on compiling (BUG-226).
 - Every PDF is written by `core/common/pdf.py::write_pdf`. It moves a position step that WeasyPrint puts at the end of a text instruction to the next one, because the PDF engine of Chrome drops it (BUG-227). A test refuses another way of writing a PDF.
+
+### D-BR-142: Versions, receivers and jobs of the monthly return  (2027-01-01) · Status: accepted
+Context: step 14.4. docs/WORKFLOW.md says what happens; these details were open.
+- The files of a submitted return are made by the worker right after the submit, not while the SSAE waits: a busy store takes up to a minute. They are always made before the month can be opened again.
+- Returns submitted before this step get a version as well. Its files come from the ledger of the locked month. What was sent before an earlier re-opening was never stored and cannot be brought back.
+- Papers that wait no longer stop the check (this replaces that part of D-BR-048 (14) and D-BR-101, as docs/WORKFLOW.md wins). Papers of earlier months are listed too, and approved stock outs that were not handed out.
+- A level taken out of `br.return.recipients` gets nothing of a submitted return. It still reads in the app that a return is missing, without the draft by mail. At least one level stays on.
+- The notification matrix still decides the channel. Both must say yes.
+- Older months a store missed are drafted from its first return, or the month it went live. Last month is drafted for every live store, as before.

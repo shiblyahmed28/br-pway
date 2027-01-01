@@ -661,7 +661,7 @@ print("E2E " + json.dumps(str(row.document_id) if row else ""))`);
   expect((await call(lkm, 'get', `/direct-out/${own.id}/`)).status).toBe(404);
 });
 
-test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by the DEN', async ({
+test('TC-RETURN-02 to 05: the DEN opens a month again; it is sent again and both versions stay', async ({
   browser,
 }) => {
   const incharge = await as(browser, 'ssae.rb', '/br/monthly');
@@ -695,6 +695,57 @@ test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by th
   await reply('Approve');
   await expect(incharge.getByText('Re-opened').first()).toBeVisible();
   await shot(incharge, 'rows-reopened');
+
+  // a stock out of that month still waits: it is shown with a link, and is not in the way (TC-RETURN-04)
+  type Month = { id: string; year: number; month: number };
+  const [month] = ok(
+    await call<{ results: Month[] }>(incharge, 'get', '/monthly-returns/?status=REOPENED'),
+  ).results;
+  const last = new Date(Date.UTC(month!.year, month!.month, 0)).toISOString().slice(0, 10);
+  const keeper = await people.keeper(browser);
+  const late = { ...issue([[CHAIR, 'PET', 1]]), real_date: last, late_reason: 'Written late' };
+  const open = ok(await call<Doc>(keeper, 'post', '/direct-out/', late));
+  ok(await call<Doc>(keeper, 'post', `/direct-out/${open.id}/submit/`));
+  const show = async (page: Page, status: RegExp) => {
+    await page.goto('/br/monthly');
+    await page
+      .getByRole('row', { name: status })
+      .first()
+      .getByRole('button', { name: 'Open' })
+      .click();
+  };
+  await show(keeper, /Re-opened/);
+  const waits = keeper.getByRole('region', { name: 'Still waiting for this month' });
+  await expect(waits.getByRole('link', { name: /^Stock out/ }).first()).toBeVisible();
+  await shot(keeper, 'return-waiting');
+  await keeper.getByRole('button', { name: 'Mark as checked' }).click();
+  await expect(keeper.getByText('Checked').first()).toBeVisible({ timeout: 30_000 });
+
+  // sent again: the first version is still there, as it was sent (TC-RETURN-03)
+  await show(incharge, /Checked/);
+  await incharge.getByRole('button', { name: 'Submit' }).click();
+  const kept = incharge.getByRole('region', { name: 'Submitted versions' });
+  await expect(kept.getByRole('row')).toHaveCount(3, { timeout: 30_000 });
+  await expect(kept.getByText(/A challan was missed/)).toBeVisible();
+  await expect(incharge.getByRole('region', { name: 'Still waiting for this month' })).toHaveCount(
+    0,
+  );
+  for (const [version, name] of [
+    [1, /-\d{4}-\d{2}\.pdf$/],
+    [2, /-v2\.pdf$/],
+  ] as const) {
+    // by name: a browser without a PDF viewer also "downloads" the preview of the page, under a random name
+    const [file] = await Promise.all([
+      incharge.waitForEvent('download', {
+        predicate: (d) => name.test(d.suggestedFilename()),
+        timeout: 60_000, // the files are made once, after the submit
+      }),
+      kept.getByRole('button', { name: `PDF of version ${version}` }).click(),
+    ]);
+    expect(await file.failure()).toBeNull();
+  }
+  await shot(incharge, 'return-versions');
+  await call(keeper, 'post', `/direct-out/${open.id}/cancel/`);
 });
 
 test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Kushtia; a keeper has no schedules', async ({
@@ -1177,7 +1228,7 @@ test('TC-BRE-1 and 2: each category of the monthly return has its own paper, and
   await shot(keeper, 'return-category');
   const [file] = await Promise.all([
     keeper.waitForEvent('download', { timeout: 60_000 }),
-    keeper.getByRole('button', { name: 'Excel' }).click(),
+    keeper.getByRole('button', { name: 'Excel', exact: true }).click(),
   ]);
   expect(file.suggestedFilename()).toMatch(/^BRE1730-.*\.xlsx$/);
 });

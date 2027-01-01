@@ -34,6 +34,8 @@ const detail = {
   ...row,
   pools: [{ code: 'IMP', name_bn: 'ইমপ্রেস্ট', name_en: 'Imprest Stock', rows: 3 }],
   will_send_to: [{ user: 'u1', name_bn: 'এইএন কুমিল্লা', name_en: 'AEN Cumilla' }],
+  waiting: [],
+  versions: [],
   may_check: true,
 };
 
@@ -245,6 +247,8 @@ describe('MonthlyReturnPage', () => {
       }),
     );
     renderApp(<MonthlyReturnPage />);
+    expect(await screen.findByText('Mailed to:')).toBeInTheDocument(); // it was sent; only the answer waits
+    expect(screen.queryByText(/days left/)).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Refuse' }));
     await user.type(await screen.findByLabelText('Why is it refused?'), 'Not now');
     await user.click(screen.getAllByRole('button', { name: 'Refuse' }).at(-1)!);
@@ -252,5 +256,107 @@ describe('MonthlyReturnPage', () => {
     expect(seen[0]).toEqual({ action: 'REJECT', comment: 'Not now' });
     await user.click(screen.getByRole('button', { name: 'Approve re-opening' }));
     await waitFor(() => expect(seen[1]).toEqual({ action: 'APPROVE' }));
+  });
+
+  it('shows what still waits with a link, and the submit stays possible', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    serveMe(meFixture({ permissions: [perm('br.reports.view'), perm('br.return.submit')] }));
+    const checked = {
+      ...detail,
+      status: 'CHECKED',
+      waiting: [
+        {
+          id: 'd1',
+          kind: 'RECEIPT',
+          number: '',
+          who_bn: 'মেসার্স করিম',
+          who_en: 'Karim Traders',
+          real_date: '2026-11-29',
+          stage: 'WAITING_INCHARGE',
+          link: '/br/approvals?id=d1',
+        },
+        {
+          id: 'd2',
+          kind: 'ISSUE',
+          number: 'OUT-8',
+          who_bn: 'রহিম',
+          who_en: 'Rahim',
+          real_date: '2026-11-30',
+          stage: 'READY',
+          link: '',
+        },
+      ],
+    };
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', () => HttpResponse.json(checked)),
+      http.post('*/api/v1/br/monthly-returns/r1/submit/', () => {
+        seen.push('submit');
+        return HttpResponse.json({ ...detail, status: 'LOCKED' });
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    const box = await screen.findByRole('region', { name: 'Still waiting for this month' });
+    expect(within(box).getByRole('link', { name: 'Stock in: Karim Traders' })).toHaveAttribute(
+      'href',
+      '/br/approvals?id=d1',
+    );
+    expect(within(box).getByText(/Stock out: OUT-8, Rahim/)).toHaveTextContent(
+      'not handed out yet',
+    );
+    expect(within(box).queryByRole('link', { name: /OUT-8/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await screen.findByText('Done.');
+    expect(seen).toEqual(['submit']);
+  });
+
+  it('lists every submitted version and gets the files of the one that is asked', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    serveMe(meFixture({ permissions: [perm('br.reports.view')] }));
+    const sent = {
+      memo_no: '54.12',
+      was_late: false,
+      submitted_by_bn: 'সেলিম রেজা',
+      submitted_by_en: 'Selim Reza',
+      submitted_at: '2026-12-04T06:00:00Z',
+      sent_to: [],
+      reopened_by_bn: '',
+      reopened_by_en: '',
+      reopened_at: null,
+      reopen_reason: '',
+    };
+    const versions = [
+      { ...sent, number: 2, memo_no: '' },
+      {
+        ...sent,
+        number: 1,
+        memo_no: '54.11',
+        reopened_by_bn: 'ডিইএন',
+        reopened_by_en: 'The DEN',
+        reopened_at: '2026-12-05T06:00:00Z',
+        reopen_reason: 'A challan was missed',
+      },
+    ];
+    server.use(
+      http.get('*/api/v1/br/monthly-returns/r1/', () =>
+        HttpResponse.json({ ...detail, status: 'LOCKED', versions }),
+      ),
+      http.get('*/api/v1/br/monthly-returns/r1/file/', ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return new HttpResponse(new Blob(['%PDF']));
+      }),
+    );
+    renderApp(<MonthlyReturnPage />);
+    const box = await screen.findByRole('region', { name: 'Submitted versions' });
+    expect(within(box).getAllByRole('row')).toHaveLength(3);
+    expect(within(box).getByText(/The DEN.*A challan was missed/)).toBeInTheDocument();
+    expect(within(box).getAllByText('—')).toHaveLength(2); // version 2: no memo number, not re-opened
+    await user.click(within(box).getByRole('button', { name: 'Excel of version 1' }));
+    await waitFor(() => expect(asked).toContain('?fmt=xlsx&version=1'));
+    await act(() => i18n.changeLanguage('bn'));
+    expect(screen.getByRole('button', { name: 'সংস্করণ ১-এর PDF' })).toBeInTheDocument();
   });
 });

@@ -78,6 +78,11 @@ CELERY_BEAT_SCHEDULE["br-monthly-return-daily"] = {  # type: ignore[has-type]
     "schedule": crontab(minute=0),  # hourly; runs at `br.jobs.return_hour` (06:00)
 }
 
+CELERY_BEAT_SCHEDULE["br-keep-return-files"] = {  # type: ignore[has-type]
+    "task": "br_reports.keep_return_files",
+    "schedule": crontab(minute=40),  # files of a submitted return that a stopped worker left unmade
+}
+
 CELERY_BEAT_SCHEDULE["br-scheduled-reports"] = {  # type: ignore[has-type]
     "task": "br_reports.dispatch_scheduled",
     "schedule": crontab(minute=0),  # hourly; runs at `br.jobs.report_hour` (07:00)

@@ -3158,8 +3158,9 @@ paths:
   /api/v1/br/monthly-returns/{id}/file/:
     get:
       operationId: v1_br_monthly_returns_file_retrieve
-      description: 'The return''s paper: `?fmt=pdf|xlsx`, and `?pool=<code>` for the
-        PDF of one category.'
+      description: |-
+        The return's paper: `?fmt=pdf|xlsx`, `?pool=<code>` for the PDF of one category, `?version=<n>` for the files of
+        an earlier submit. A submitted return gives the files as they were sent.
       parameters:
       - in: path
         name: id

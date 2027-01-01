@@ -313,10 +313,15 @@ flowchart TD
   B --> C[Store In-Charge: Submit]
   C --> D[Month is locked for this store]
   D --> E[PDF and Excel made, mailed to AEN/SAEN, DEN, Chief Engineer, ADG]
-  D --> F[Re-open needs DEN approval]
-  G[After the due date] --> H[Nightly job marks not submitted]
+  D --> F[SSAE asks with a reason, the DEN re-opens]
+  F --> B
+  G[After the 20th] --> H[Shown as not submitted, can still be sent]
 ```
 
+- The draft is there on the 1st. Reminders come every day from 5 days before the 20th.
+- **Still waiting for this month** lists stock in and stock out of that month which nobody approved or handed out yet. Press one to finish it. You can also submit without them: they then count in the month they are posted, as a late entry.
+- **Submitted versions** keeps the PDF and Excel of every submit as they were sent. When the DEN re-opens the month and it is sent again, both versions stay, with the reason.
+- The Admin chooses who receives the return: Master settings > Who receives the monthly return.
 - The tabs show the paper of one stock category. **PDF** and **Excel** give the whole return: five categories, each with its own pages or sheet.
 - Each paper of an item has its own line. A late entry says so under "মন্তব্য".
 - The sanction scale is filled in by condition: new 65, S/H 60, U/S 50. The Admin changes it under Master settings, or for one item or store in the Item master. It is only printed; nothing warns or stops.

@@ -77,7 +77,7 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 | `br.login.codes_per_number` | 5 | codes one mobile number may ask for in 10 minutes |
 | `br.login.tries_per_address` | 200 | logins from one network address in 10 minutes |
 | `br.entry.late_reason_days` | 3 | an older paper date needs a reason |
-| `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
+| `br.return.recipients` | all four levels | who receives the monthly return (read by br_reports, 14.4) |
 | `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written in both languages; every store is renamed when it changes |
 | `br.challan.qr` | true | QR code on the challan (used from 14.2) |
 | `br.app.oldest_version` | empty | oldest app version that still works (used from 18.8) |

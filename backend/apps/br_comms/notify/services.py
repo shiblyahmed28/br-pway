@@ -11,7 +11,7 @@ import html
 import json
 import logging
 import uuid
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import timedelta
@@ -83,14 +83,16 @@ def emit(
     actor: User | None = None,
     ref: tuple[str, str] | None = None,
     context: Mapping[str, Any] | None = None,
+    leave_out: Collection[tuple[str, str]] = (),
 ) -> uuid.UUID | None:
     """Tell the people the matrix names about `code`. Returns the event id (None when nothing could be done).
 
     `context` holds plain values for the wording plus the reserved ids that the recipient kinds read:
     `subject_user_id`, `requester_user_id`, `approver_user_ids`, `extra_office_ids`. `requester_mobile`: the number of
     a requester who has no login; they get the SMS, in Bangla. `ref` is (type, id) of the record
-    the event is about. Call inside the transaction of the change: the deliveries are saved with it, and the e-mails
-    and SMS leave only after it commits."""
+    the event is about. `leave_out` names cells of the matrix, (recipient kind, channel), that a rule of the caller
+    switches off for this event. Call inside the transaction of the change: the deliveries are saved with it, and the
+    e-mails and SMS leave only after it commits."""
     event = catalogue.get_event(code)
     if event is None:
         raise UnknownEvent(f"Event {code!r} is not in the notification catalogue")
@@ -98,7 +100,7 @@ def emit(
         return None
     try:
         with transaction.atomic():
-            return _fan_out(event, office, actor, ref, dict(context or {}))
+            return _fan_out(event, office, actor, ref, dict(context or {}), leave_out)
     except ImproperlyConfigured:
         logger.warning("notification %s skipped: no BR organisation on this database", code)
     except Exception:  # a notification must never undo the work it reports
@@ -168,12 +170,19 @@ def _other_language(
 
 
 def _fan_out(
-    event: EventDef, office: Office | None, actor: User | None, ref: tuple[str, str] | None, context: dict[str, Any]
+    event: EventDef,
+    office: Office | None,
+    actor: User | None,
+    ref: tuple[str, str] | None,
+    context: dict[str, Any],
+    leave_out: Collection[tuple[str, str]],
 ) -> uuid.UUID | None:
     organization = org_services.br_organization()
     cells = MatrixCell.objects.filter(event_code=event.code, enabled=True)
     wanted: dict[str, list[str]] = {}
     for cell in cells:
+        if (cell.recipient_kind, cell.channel) in leave_out:
+            continue
         if cell.recipient_kind in event.recipient_kinds or catalogue.is_valid_kind(cell.recipient_kind):
             wanted.setdefault(cell.recipient_kind, []).append(cell.channel)
     admin_copy = str(getattr(settings, "BR_ADMIN_COPY_EMAIL", "") or "") if event.admin_copy else ""
