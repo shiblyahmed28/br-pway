@@ -544,7 +544,8 @@ def order(actor: User, organization: Organization, request_id: uuid.UUID, data: 
         lines=[{"item": x.item.code, "qty": str(x.qty)} for x in lines],
     )  # fmt: skip
     emit("br.transfer.ordered", office=source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code,
+                  "subject_user_id": str(info.ordered_by_id)})  # fmt: skip
     return info
 
 

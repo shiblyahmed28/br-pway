@@ -132,7 +132,8 @@ def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> Tr
     _record(actor, "dispatched", info, organization, challan_no=challan, gate_pass_no=info.gate_pass_no,
             confirmed_by=str(info.confirmed_by_id or ""))  # fmt: skip
     emit("br.transfer.dispatched", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code,
+                  "subject_user_id": str(info.ordered_by_id)})  # fmt: skip
     return info
 
 

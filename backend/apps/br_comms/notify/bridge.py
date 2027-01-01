@@ -11,6 +11,7 @@ from .services import emit
 BUS_EVENTS = {
     "br.otp.locked": lambda p: {"username": str(p.get("username", ""))},
     "br.email.cap_reached": lambda p: {"cap": p.get("cap", ""), "send_on": str(p.get("send_on", ""))},
+    "br.sms.near_limit": lambda p: {"used": p.get("used", ""), "limit": p.get("limit", "")},
 }
 
 

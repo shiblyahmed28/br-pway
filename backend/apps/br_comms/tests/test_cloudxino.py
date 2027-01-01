@@ -94,3 +94,18 @@ def test_sms_check_shows_the_balance_and_sends_nothing(gateway, capsys):
     assert "99.65" in out and "BRAND" in out and [r.method for r in gateway.seen] == ["GET", "GET"]
     with pytest.raises(CommandError):
         call_command("sms_check")
+
+
+def test_sms_check_sends_one_real_sms_when_a_number_is_given(org, gateway, settings, capsys):
+    gateway.answers += [{"balance": "99.65"}, {"sender_ids": []}, OK]
+    call_command("sms_check", to="01730000228")
+    assert "One SMS sent by cloudxino" in capsys.readouterr().out and gateway.seen[-1].get_method() == "POST"
+    gateway.answers += [{}, {}]
+    with pytest.raises(CommandError, match="mobile"):
+        call_command("sms_check", to="12")
+    settings.SMS_API_KEY = ""
+    with pytest.raises(CommandError, match="SMS_API_KEY not set"):
+        call_command("sms_check", to="01730000228")
+    settings.SMS_PROVIDER = "mock"
+    with pytest.raises(CommandError, match="SMS_PROVIDER=mock"):
+        call_command("sms_check", to="01730000228")

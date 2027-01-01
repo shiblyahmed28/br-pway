@@ -737,6 +737,7 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIssue:
     fulfilment.confirm_issue(actor, requisition, row.pk, "CODE")  # core: this one was handed over
     _not_ready(info)
     _record(actor, "issued", requisition, organization, challan_no=challan, state=Requisition.objects.get(pk=pk).state)
+    _tell("br.req.issued", info, actor)
     return made
 
 

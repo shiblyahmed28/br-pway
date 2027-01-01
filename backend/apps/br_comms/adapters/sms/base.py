@@ -53,6 +53,10 @@ class SmsResult:
 class SmsAdapter(ABC):
     name = ""
 
+    def missing(self) -> list[str]:
+        """The `.env` names that must be filled before this provider can send."""
+        return []
+
     @abstractmethod
     def send(self, to: str, text: str, sender: str) -> SmsResult:
         """Send one SMS. `to` is `+8801XXXXXXXXX`. Real providers raise `NotConfigured` until their keys are set."""

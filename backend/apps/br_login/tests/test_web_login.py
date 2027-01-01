@@ -279,9 +279,13 @@ def test_a_lock_leaves_an_open_session_alone(org):
 
 # ---------------------------------------------------------------- nobody learns whether a number exists
 @pytest.mark.parametrize("kind", ["unknown", "inactive user", "inactive staff"])
-def test_the_answers_are_the_same_for_every_number(org, kind):
+def test_the_answers_are_the_same_for_every_number(org, kind, monkeypatch):
+    from django.utils import timezone
+
     from apps.br_org.models import Employee
 
+    stopped = timezone.now()
+    monkeypatch.setattr(timezone, "now", lambda: stopped)  # the answers hold the seconds left of a wait
     _, known = person(org)
     user, number = person(org)
     if kind == "unknown":

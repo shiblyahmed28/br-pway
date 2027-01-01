@@ -54,7 +54,12 @@
       "loadFailed": "The matrix could not be loaded.",
       "addEvent": "Event",
       "addPost": "Post",
-      "addRow": "Add post row"
+      "addRow": "Add post row",
+      "rule": "Codes go by SMS. Everything else goes to the phone by push and to the bell. A person who has the app gets no other SMS, also when SMS is on here. The monthly return goes by e-mail.",
+      "smsUsed": "Today {{used}} of {{limit}}. After the limit only codes are sent.",
+      "pushProvider": "Push provider",
+      "phones": "Phones with the app: {{n}}",
+      "keysMissing": "{{name}}: not set up, missing in .env: {{keys}}"
     },
     "module": {
       "br_org": "Organisation and users",
@@ -104,7 +109,8 @@
       },
       "loadFailed": "The wording could not be loaded.",
       "bn": "বাংলা",
-      "en": "English"
+      "en": "English",
+      "pushNote": "A push shows on a locked phone, so it cannot name values of the paper."
     },
     "deliveries": {
       "title": "Delivery log",
@@ -144,7 +150,14 @@
         "not_configured": "Provider not set up",
         "email_failed": "The mail could not be sent",
         "sms_failed": "The SMS could not be sent",
-        "error": "Unexpected error"
+        "error": "Unexpected error",
+        "has_app": "The person has the app and gets a push",
+        "sms_limit": "The daily SMS limit is used up",
+        "no_device": "No phone with the app any more",
+        "push_failed": "The push could not be sent",
+        "demo_history": "Demo history: nothing is sent",
+        "no_attachment": "The papers of this mail are no longer there",
+        "held_by_cap": "Held until tomorrow by the daily e-mail limit"
       },
       "close": "Close",
       "errorLabel": "Reason",

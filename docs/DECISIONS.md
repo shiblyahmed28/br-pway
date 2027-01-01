@@ -268,3 +268,14 @@ Context: step 14.4. docs/WORKFLOW.md says what happens; these details were open.
 - A level taken out of `br.return.recipients` gets nothing of a submitted return. It still reads in the app that a return is missing, without the draft by mail. At least one level stays on.
 - The notification matrix still decides the channel. Both must say yes.
 - Older months a store missed are drafted from its first return, or the month it went live. Last month is drafted for every live store, as before.
+
+### D-BR-143: Push, SMS and e-mail: who has the app, what a push says, the SMS limit  (2027-01-01) · Status: accepted
+Context: step 14.5 builds "Messages" of docs/WORKFLOW.md. These details were open.
+- A person "has the app" when one of their phones reported in during the last 60 days and push can reach it. A mock push beside a real SMS gateway does not count, or people would hear nothing. When Firebase reports that the app is gone from the last phone, the SMS goes after all.
+- SMS goes to people without the app only for the events of the table in docs/WORKFLOW.md. All other events are bell and push. The Admin can switch SMS on for more.
+- E-mail is off for approvals and papers, as the table names e-mail only for the monthly return. It stays on for a return that is missing, scheduled reports and the welcome of a new user. The Admin can switch it on again; switches the Admin had already changed were not touched.
+- The Store Keeper is no longer told of low stock: the table names the SSAE and the AEN/SAEN.
+- A push has a short text of its own per group of events, without names, items or quantities. The Admin may change the words but cannot put values into them.
+- SMS are counted in parts, because the gateway charges per part. Default limit 1000 parts a day, warning at 80% once a day. Above it, a message is not sent later either: the bell has it. Codes and login links always go and are counted.
+- Firebase is called directly over HTTPS with the existing `cryptography` package; no new package.
+- BulkSMSBD, MiM SMS and SendMySMS are removed (CO-209). They never sent anything.

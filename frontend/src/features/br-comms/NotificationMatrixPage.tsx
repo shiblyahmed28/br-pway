@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { saveNotifyMatrix, useNotifyMatrix, useNotifyPosts } from '@/api/brComms';
-import type { MatrixCellChange, MatrixEvent, NotifyChannel } from '@/api/brComms';
+import type { ChannelState, MatrixCellChange, MatrixEvent, NotifyChannel } from '@/api/brComms';
 import { errorText } from '@/api/errors';
 import { LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
@@ -22,6 +22,23 @@ interface Line {
 }
 
 const keyOf = (code: string, kind: string, channel: string) => `${code}|${kind}|${channel}`;
+
+/** What a channel really uses now: a mock sends nothing, and keys can be missing. */
+function Provider({ state }: { state: ChannelState }) {
+  const { t } = useTranslation(BR_COMMS_NS);
+  if (state.missing.length > 0)
+    return (
+      <Tag color="red">
+        {t('notify.matrix.keysMissing', { name: state.provider, keys: state.missing.join(', ') })}
+      </Tag>
+    );
+  const mock = state.provider === 'mock';
+  return (
+    <Tag color={mock ? 'gold' : 'green'}>
+      {mock ? t('notify.matrix.providerMock') : state.provider}
+    </Tag>
+  );
+}
 
 /** Admin: who is told about each event, on which channel (docs/modules/br_comms.md). Changes are saved together. */
 export default function NotificationMatrixPage() {
@@ -117,11 +134,17 @@ export default function NotificationMatrixPage() {
     <div className="br-page">
       <h1>{t('notify.matrix.title')}</h1>
       <p>{t('notify.matrix.subtitle')}</p>
+      <p>{t('notify.matrix.rule')}</p>
       <p>
-        {t('notify.matrix.smsProvider')}:{' '}
-        <Tag color={data.sms_provider === 'mock' ? 'gold' : 'green'}>
-          {data.sms_provider === 'mock' ? t('notify.matrix.providerMock') : data.sms_provider}
-        </Tag>
+        {t('notify.matrix.smsProvider')}: <Provider state={data.state.sms} />{' '}
+        {t('notify.matrix.smsUsed', {
+          used: localizeDigits(data.state.sms.used_today, i18n.language),
+          limit: localizeDigits(data.state.sms.daily_limit, i18n.language),
+        })}
+      </p>
+      <p>
+        {t('notify.matrix.pushProvider')}: <Provider state={data.state.push} />{' '}
+        {t('notify.matrix.phones', { n: localizeDigits(data.state.push.phones, i18n.language) })}
       </p>
       <div className="br-matrix-bar">
         <Button

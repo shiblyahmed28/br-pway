@@ -94,7 +94,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-206 | manual-test | first build | 19.3 | The production files were never started | a clean machine reaches the login page | open |
 | CO-207 | gap | review | 11.1 | 18 old markers in the code have no row here, so the status check fails | each one is solved, reworded or has its own row, and the status check passes without weakening the script | done |
 | CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | done |
-| CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
+| CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | done |
 | CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | done |
 | CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
 | CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | done |
@@ -180,6 +180,8 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-227 | Letters with "ট্র" overlap in the PDF viewer of Chrome | open any BR paper with "ট্রেন" or "ট্রলি" in Chrome, e.g. the Relief Train stock of the monthly return / the word is readable, as in other viewers / "ন" stood on top of "ট্র", on every PDF since the first build | 14.3 | done |
 | BUG-228 | The category tabs of the monthly return have Bangla names on the English page | open the monthly return in English / "Relief Train Stock (4 rows)" / "রিলিফ ট্রেন স্টক (4 rows)" | 14.3 | done |
 | BUG-229 | A return whose re-opening is asked says "19 days left" and "It will be mailed to" | as the SSAE submit a return, ask to re-open it / "Submitted" and "Mailed to": it is sent and stays locked until the DEN answers / the page treated it as not sent | 14.4 | done |
+| BUG-230 | "Send again" sends an SMS to a person who has the app | open a skipped SMS ("has the app") in the delivery log, press Send again / no SMS: only people without the app get one / it was sent | 14.5 | done |
+| BUG-231 | A login test fails on a slow machine | `make ci` beside other work / the answers for a known and an unknown number are the same / the test compared a running countdown, 59 and 58 seconds; the product was right | 14.5 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -319,6 +321,10 @@ Work goes on with the value in the third column.
 - 14.4 (D-BR-142): papers that still wait no longer stop the keeper's check. They are shown with a link; after the submit they count in the month they are posted, as a late entry.
 - 14.4 (D-BR-142): a level taken out of "Who receives the monthly return" gets nothing when a month is submitted. It still sees in the app that a return is missing, but does not get the draft by mail.
 - 14.4 (D-BR-142): what was sent before an earlier re-opening, in the time before this step, was not stored and cannot be shown.
+- 14.5 (D-BR-143): e-mails about approvals are switched off, because docs/WORKFLOW.md names e-mail only for the monthly return. People without the app get an SMS instead. The Admin can switch e-mail on again.
+- 14.5 (D-BR-143): at most 1000 SMS parts a day, a warning at 80%. Above it only codes are sent. The Admin can change the number.
+- 14.5 (D-BR-143): a person whose phone did not report in for 60 days gets SMS again.
+- 14.5 (D-BR-143): the Store Keeper is no longer told of low stock, only the SSAE and AEN/SAEN, as the table in docs/WORKFLOW.md says.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

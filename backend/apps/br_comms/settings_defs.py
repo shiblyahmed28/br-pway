@@ -60,4 +60,13 @@ register(
         "এসএমএস প্রেরকের নাম (সর্বোচ্চ ১১ অক্ষর)",
         pattern=r"[A-Za-z0-9 ]{1,11}",
     ),
+    SettingDef(
+        "br.sms.daily_limit",
+        SettingType.INT,
+        1000,
+        "SMS per day (a long message counts as several). Codes always go",
+        "দিনে সর্বোচ্চ এসএমএস (লম্বা বার্তা একাধিক ধরা হয়)। কোড সব সময় যাবে",
+        minimum=1,
+        maximum=100000,
+    ),
 )

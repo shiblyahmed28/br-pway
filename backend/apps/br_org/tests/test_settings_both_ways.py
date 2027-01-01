@@ -135,6 +135,16 @@ def test_the_sender_of_an_sms(org):
     assert dict(SmsOutbox.objects.values_list("text", "sender")) == {"one": "BR PWAY", "two": "RAILWAY"}
 
 
+@pytest.mark.setting("br.sms.daily_limit")
+def test_the_daily_limit_of_sms(org):
+    assert comms_services.sms_limit() == 1000
+    assert comms_services.send_sms("01911000456", "one").status == "MOCKED"
+    put(org, "br.sms.daily_limit", 1)
+    assert comms_services.send_sms("01911000456", "two").error == "daily_limit"
+    put(org, "br.sms.daily_limit", 2)
+    assert comms_services.send_sms("01911000456", "two").status == "MOCKED"
+
+
 @pytest.mark.setting("br.email.daily_cap")
 def test_the_daily_cap_of_emails(org):
     assert comms_services.daily_cap() == 450

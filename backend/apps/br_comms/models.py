@@ -30,6 +30,19 @@ class SmsOutbox(BaseModel):
         return f"{self.to} {self.status}"
 
 
+class SmsDay(BaseModel):
+    """How many SMS went out on one day (Asia/Dhaka), for the cost guard `br.sms.daily_limit` (14.5). A long message
+    is charged by the gateway as several, so the parts are counted."""
+
+    day = models.DateField(unique=True)
+    parts = models.PositiveIntegerField(default=0)
+    messages = models.PositiveIntegerField(default=0)
+    warned_at = models.DateTimeField(null=True, blank=True)  # the Admin was told that the limit is near
+
+    class Meta:
+        ordering = ["-day"]
+
+
 class EmailStatus(models.TextChoices):
     SENT = "SENT", "Sent"
     QUEUED = "QUEUED", "Queued for a later day (daily cap)"
@@ -132,7 +145,7 @@ class NotifyChannel(models.TextChoices):
     IN_APP = "IN_APP"
     EMAIL = "EMAIL"
     SMS = "SMS"
-    PUSH = "PUSH"  # placeholder: stored as PENDING_DEVICE until the mobile app registers devices (phase 8)
+    PUSH = "PUSH"  # only for people with the app on a phone
 
 
 class MatrixCell(BaseModel):
@@ -172,7 +185,7 @@ class DeliveryStatus(models.TextChoices):
     PENDING = "PENDING"
     SENT = "SENT"
     FAILED = "FAILED"
-    PENDING_DEVICE = "PENDING_DEVICE"
+    PENDING_DEVICE = "PENDING_DEVICE"  # rows of before 14.5 only
     SKIPPED = "SKIPPED"
 
 
@@ -218,8 +231,8 @@ class Delivery(BaseModel):
 
 
 class PushDevice(BaseModel):
-    """A phone that may get push messages (9.2). No push provider is connected yet, so PUSH deliveries stay
-    `PENDING_DEVICE`; a token belongs to the person who signed in on the phone last."""
+    """A phone that gets push messages (9.2, 14.5). A token belongs to the person who signed in on the phone last. It is
+    deleted when Firebase reports that the app is gone."""
 
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="+")
     token = models.CharField(max_length=500, unique=True)

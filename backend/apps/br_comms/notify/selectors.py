@@ -5,13 +5,13 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from django.conf import settings
 from django.db.models import Q, QuerySet
 
 from apps.br_org import selectors as org_selectors
 from core.accounts.models import User
 from core.organizations.models import Organization
 
+from .. import services as comms
 from ..models import Delivery, MatrixCell, NotifyChannel, NotifyTemplate
 from . import catalogue, render
 
@@ -81,7 +81,7 @@ def matrix() -> dict[str, Any]:
         )  # fmt: skip
     return {
         "channels": list(catalogue.CHANNELS),
-        "sms_provider": str(getattr(settings, "SMS_PROVIDER", "mock")),
+        "state": comms.channel_state(),
         "events": events,
     }
 
@@ -91,7 +91,7 @@ def templates() -> list[dict[str, Any]]:
     custom = {(t.event_code, t.channel, t.lang): t for t in NotifyTemplate.objects.all()}
     rows = []
     for event in catalogue.all_events():
-        for channel in ("IN_APP", "EMAIL", "SMS"):
+        for channel in catalogue.CHANNELS:
             for lang in catalogue.LANGS:
                 row = custom.get((event.code, channel, lang))
                 text = render.default_wording(event.code, channel, lang)
@@ -104,7 +104,7 @@ def templates() -> list[dict[str, Any]]:
                         "subject": shown[0] if shown else "", "body": shown[1] if shown else "",
                         "source": "custom" if row else ("default" if text else "missing"),
                         "version": shown[2] if shown else 0,
-                        "variables": [*catalogue.COMMON_VARIABLES, *event.variables],
+                        "variables": [] if channel == "PUSH" else [*catalogue.COMMON_VARIABLES, *event.variables],
                     }
                 )  # fmt: skip
     return rows

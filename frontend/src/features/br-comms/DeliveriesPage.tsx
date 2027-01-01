@@ -57,6 +57,7 @@ export default function DeliveriesPage() {
   const canResend = (row: DeliveryRow) =>
     (row.channel === 'EMAIL' || row.channel === 'SMS') &&
     (row.status === 'FAILED' || row.status === 'SKIPPED') &&
+    row.error !== 'has_app' && // the person got a push
     !row.address.startsWith('none:');
 
   const columns: ColumnsType<DeliveryRow> = [

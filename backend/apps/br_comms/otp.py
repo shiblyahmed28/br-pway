@@ -379,7 +379,10 @@ class OtpService:
         if "sms" in channels:
             try:
                 result = services.send_sms(
-                    contacts.mobile, otp_messages.sms_text(purpose, code, minutes, language, about), sensitive=True
+                    contacts.mobile,
+                    otp_messages.sms_text(purpose, code, minutes, language, about),
+                    sensitive=True,
+                    urgent=True,
                 )
                 delivered |= result.status in (SmsStatus.MOCKED, SmsStatus.SENT)
             except NotConfigured as error:

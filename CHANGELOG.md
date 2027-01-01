@@ -4,6 +4,15 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.5 SMS, push, bell and e-mail
+- Codes go by SMS, everything else by push and bell. Only people without the app get other messages by SMS; the monthly return goes by e-mail. The defaults follow the table in `docs/WORKFLOW.md`.
+- Push messages through Firebase, with a mock while there is no key. A push names no person, item or quantity. Phones without the app any more are forgotten, and the SMS goes instead.
+- New messages: items handed out (to the requester), and a transfer ordered or sent (to the officer who ordered it).
+- A limit for SMS per day, with a warning to the Admin at 80%. Codes always go.
+- The Admin page shows whether SMS and push are real, a mock or without a key. `make sms-check` and `make push-check` send one real message.
+- Removed: the SMS gateways BulkSMSBD, MiM SMS and SendMySMS, which were only shells (CO-209).
+- After the update: `migrate` (`docs/DEPLOY.md`, "E-mail and SMS").
+
 ### 14.4 Monthly return: check, submit, lock, re-open
 - Every submit keeps its PDF and Excel as they were sent. After a re-opening both versions stay, with the reason, and can be downloaded from the page.
 - Papers of the month that still wait are listed with a link. They no longer stop the check or the submit; afterwards they count as a late entry.

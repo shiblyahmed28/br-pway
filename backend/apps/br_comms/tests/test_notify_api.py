@@ -48,12 +48,22 @@ def test_matrix_lists_every_event_with_its_rows_and_switches(org, manager):
     assert res.status_code == 200
     body = res.json()
     assert body["channels"] == ["IN_APP", "EMAIL", "SMS", "PUSH"]
-    assert body["sms_provider"] == "mock"
+    assert body["state"] == {
+        "sms": {"provider": "mock", "missing": [], "used_today": 0, "daily_limit": 1000},
+        "push": {"provider": "mock", "missing": [], "phones": 0},
+    }
     ready = next(e for e in body["events"] if e["code"] == "br.req.ready")
     assert ready["rows"] == [
-        {"recipient_kind": "REQUESTER", "channels": {"IN_APP": True, "EMAIL": False, "SMS": True, "PUSH": False}}
+        {"recipient_kind": "REQUESTER", "channels": {"IN_APP": True, "EMAIL": False, "SMS": True, "PUSH": True}}
     ]
     assert {e["module"] for e in body["events"]} >= {"br_org", "br_store", "br_reports"}
+
+
+def test_the_admin_page_names_the_keys_that_are_missing(org, manager, settings):
+    settings.SMS_PROVIDER, settings.PUSH_PROVIDER, settings.SMS_API_SECRET = "cloudxino", "fcm", ""
+    state = as_user(org, manager).get(f"{API}/matrix/").json()["state"]
+    assert (state["sms"]["provider"], state["sms"]["missing"]) == ("cloudxino", ["SMS_API_KEY", "SMS_API_SECRET"])
+    assert (state["push"]["provider"], state["push"]["missing"]) == ("fcm", ["FCM_SERVICE_ACCOUNT_FILE"])
 
 
 def test_matrix_put_switches_cells_and_returns_the_new_state(org, manager):

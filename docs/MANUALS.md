@@ -364,8 +364,8 @@ flowchart TD
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
 | Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), limits (see below), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
-| Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
-| Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
+| Notification matrix `/br/settings/notifications` | Who gets which message: in the system, as a push on the phone, by SMS or e-mail. The top lines say whether SMS and push really work, and how many SMS went today. |
+| Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. A push cannot name values, because it shows on a locked phone. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
 | Audit log `/admin/audit` | Who did what and when; cannot be edited. |
 | Mock SMS outbox `/br/dev/sms-outbox` | Demo only: the SMS texts that a real gateway would send. |

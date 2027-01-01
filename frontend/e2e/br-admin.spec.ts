@@ -169,7 +169,8 @@ test('the organogram shows the railway and a DEN reads only their own part', asy
 
 test('messages: matrix, wording, delivery log, SMS outbox and the bell', async ({ browser }) => {
   const admin = await as(browser, 'br.admin', '/br/settings/notifications');
-  await expect(admin.getByText('Mock (demo)')).toBeVisible();
+  await expect(admin.getByText('Mock (demo)')).toHaveCount(2); // SMS and push
+  await expect(admin.getByText(/^SMS provider: .*Today \d+ of 1000/)).toBeVisible();
   await admin.getByRole('switch').first().click();
   await expect(admin.getByText('1 unsaved change(s)')).toBeVisible();
   await shot(admin, 'admin-matrix');

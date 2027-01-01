@@ -720,12 +720,12 @@ with transaction.atomic():
   const refused = facts<string>(`${BOSS}
 from django.test import override_settings
 from apps.br_comms import services as comms
-with override_settings(SMS_PROVIDER="bulksmsbd", SMS_API_KEY="", SMS_SENDER_ID=""):
+with override_settings(SMS_PROVIDER="cloudxino", SMS_API_KEY="", SMS_API_SECRET=""):
     try:
         row = comms.send_sms("01730000228", "x"); print("E2E " + json.dumps(str(getattr(row, "error", row))))
     except Exception as e:
         print("E2E " + json.dumps(str(e)))`);
-  expect(refused).toContain('is not configured: set SMS_API_KEY, SMS_SENDER_ID in .env');
+  expect(refused).toContain('is not configured: set SMS_API_KEY, SMS_API_SECRET in .env');
 
   type Cell = { event_code: string; recipient_kind: string; channel: string; enabled: boolean };
   const cell = (enabled: boolean): Cell => ({
@@ -900,4 +900,49 @@ test('TC-LIMIT-1 to 4: the Admin adds, changes and removes limits, copies them a
   } finally {
     await clean();
   }
+});
+
+test('COMMS-18 and 19: the Admin writes a push without values; a phone gets it in place of the SMS', async ({
+  browser,
+}) => {
+  const admin = await as(browser, 'br.admin', '/br/settings/templates');
+  await choose(admin, 'Event', 'Stock in approved', 'Stock in approved');
+  await choose(admin, 'Channel', 'Push');
+  await choose(admin, 'Language', 'English');
+  await expect(admin.getByText(/A push shows on a locked phone/)).toBeVisible();
+  const body = admin.getByLabel('Message', { exact: true });
+  await expect(body).toHaveValue('One of your papers was answered.');
+  await body.fill('{{ qty }} pieces approved');
+  await admin.getByRole('button', { name: 'Save wording' }).click();
+  await expect(admin.getByText(/it cannot name values of the paper/).last()).toBeVisible();
+  await body.fill('A stock in was answered.');
+  await admin.getByRole('button', { name: 'Save wording' }).click();
+  await expect(admin.getByText('Your own wording', { exact: true })).toBeVisible();
+  await shot(admin, 'push-wording');
+  await admin.getByRole('button', { name: 'Back to default' }).click();
+  await expect(admin.getByText('Default wording', { exact: true })).toBeVisible();
+
+  const keeper = await as(browser, 'sk.rb', '/br/dashboard');
+  type Sent = { event_code: string; channel: string; status: string };
+  const tell = async () => {
+    inBackend(`${BOSS}
+from apps.br_comms.notify.services import emit
+from core.accounts.models import User
+emit("br.stock_in.approved", office=Office.objects.get(key="${RB}"), context={"subject_user_id": str(User.objects.get(username="sk.rb").pk)})`);
+    const sent = ok(await call<{ results: Sent[] }>(keeper, 'get', '/notify/mine/?page_size=3'));
+    return sent.results
+      .filter((m) => m.event_code === 'br.stock_in.approved')
+      .map((m) => `${m.channel} ${m.status === 'SKIPPED' ? 'no' : 'yes'}`);
+  };
+  const phone = { token: `e2e-${Date.now()}`, platform: 'android' };
+  ok(await call(keeper, 'post', '/m/devices/', phone));
+  try {
+    expect((await tell()).sort()).toEqual(['IN_APP yes', 'PUSH yes', 'SMS no']);
+    await admin.goto('/br/settings/notifications');
+    await expect(admin.getByText(/Phones with the app: [1-9]/)).toBeVisible();
+    await shot(admin, 'channel-state');
+  } finally {
+    expect((await call(keeper, 'delete', '/m/devices/', phone)).status).toBe(204);
+  }
+  expect((await tell()).slice(0, 2).sort()).toEqual(['IN_APP yes', 'SMS yes']);
 });

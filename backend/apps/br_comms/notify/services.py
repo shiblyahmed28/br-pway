@@ -1,8 +1,9 @@
 """Notifications: `emit()` is the only call BR code makes. It resolves the people from the matrix, writes one
-`Delivery` per person and channel, and queues the e-mails and SMS for the worker (docs/modules/br_comms.md).
+`Delivery` per person and channel, and queues e-mails, SMS and pushes for the worker (docs/modules/br_comms.md).
 
 Rules: an event nobody switched on tells nobody; a missing address or wording is recorded as SKIPPED (the log shows
-why); a failing channel never stops the others; `emit()` never raises into the business transaction that called it.
+why); a failing channel never stops the others; an SMS goes only to a person without the app; `emit()` never raises
+into the business transaction that called it.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from core.accounts.models import User
 from core.audit import services as audit
 from core.common.exceptions import NotFoundError, ValidationFailed
 
-from .. import otp
+from .. import devices, otp
 from ..adapters import NotConfigured
 from ..adapters.email import Attachment
 from ..models import Delivery, DeliveryStatus, MatrixCell, NotifyChannel, NotifyTemplate
@@ -45,6 +46,8 @@ MAX_ATTEMPTS = 3
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures" / "default_matrix.json"
 RESERVED = ("subject_user_id", "requester_user_id", "requester_mobile", "approver_user_ids", "extra_office_ids")
 ADMIN_COPY_KIND = "ADMIN_COPY"
+HAS_APP = "has_app"  # the SMS was not sent because the person gets a push
+QUEUED_CHANNELS = (NotifyChannel.EMAIL, NotifyChannel.SMS, NotifyChannel.PUSH)
 
 
 class AttachmentGone(Exception):
@@ -92,7 +95,7 @@ def emit(
     a requester who has no login; they get the SMS, in Bangla. `ref` is (type, id) of the record
     the event is about. `leave_out` names cells of the matrix, (recipient kind, channel), that a rule of the caller
     switches off for this event. Call inside the transaction of the change: the deliveries are saved with it, and the
-    e-mails and SMS leave only after it commits."""
+    e-mails, SMS and pushes leave only after it commits."""
     event = catalogue.get_event(code)
     if event is None:
         raise UnknownEvent(f"Event {code!r} is not in the notification catalogue")
@@ -140,7 +143,7 @@ def _common(
     """The values in the reader's language: `x_bn`/`x_en` of the context become `x`, quantities get its digits."""
     pick = "name_bn" if lang == "bn" else "name_en"
     spoken = {k[:-3]: context[f"{k[:-3]}_{lang}"] or v for k, v in context.items() if k.endswith("_bn")}
-    for key in ("qty", "level"):
+    for key in ("qty", "level", "used", "limit", "cap"):
         if key in context:
             spoken[key] = _plain_number(context[key], lang)
     return {
@@ -193,8 +196,11 @@ def _fan_out(
     data_base = {k: v for k, v in context.items() if k not in RESERVED}
     made: list[Delivery] = []
     seen: set[tuple[str, str]] = set()
+    has_app: set[uuid.UUID] = set()
 
     def add(person: User | None, address: str, kind: str, channel: str, lang: str) -> None:
+        if channel == NotifyChannel.PUSH and (person is None or person.pk not in has_app):
+            return  # no phone to push to: the bell has it, and the SMS when the matrix says so
         if address and (channel, address) in seen:  # people without an address are all logged as skipped
             return
         seen.add((channel, address))
@@ -219,14 +225,15 @@ def _fan_out(
             if channel == NotifyChannel.IN_APP:
                 row.status, row.sent_at = DeliveryStatus.SENT, timezone.now()
                 row.subject_alt, row.body_alt = _other_language(event, office, actor, ref, lang, data_base, link)
-            elif channel == NotifyChannel.PUSH:
-                row.status = DeliveryStatus.PENDING_DEVICE
+            elif channel == NotifyChannel.SMS and person is not None and person.pk in has_app:
+                row.status, row.error = DeliveryStatus.SKIPPED, HAS_APP
         if row.status == DeliveryStatus.SKIPPED and not row.address:
             row.address = f"none:{uuid.uuid4().hex[:8]}"  # keeps the unique key honest for address-less rows
         made.append(row)
 
     for kind, channels in wanted.items():
         people = recipients.resolve(kind, organization=organization, office=office, actor=actor, context=context)
+        has_app |= devices.with_app(people)
         for person in people:
             contacts = otp.contacts_of(person)
             lang = otp.language_of(person)
@@ -284,8 +291,8 @@ def _html(text: str) -> str:
 
 
 def attempt(delivery_id: uuid.UUID | str) -> bool:
-    """Try to send one e-mail or SMS delivery. Returns True when it should be tried again later (the task backs off).
-    After `MAX_ATTEMPTS` the delivery is FAILED. A bad address or missing provider keys fail at once."""
+    """Try to send one e-mail, SMS or push delivery. Returns True when it should be tried again later (the task
+    backs off). After `MAX_ATTEMPTS` the delivery is FAILED. A bad address or missing provider keys fail at once."""
     with transaction.atomic():  # the worker runs in autocommit; the row lock needs a transaction
         return _attempt(delivery_id)
 
@@ -311,8 +318,17 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
             failed = result.status == "FAILED"
             error = "sms_failed" if failed else ""
             if failed and not result.retry:
+                return _give_up(row, "sms_limit" if result.error == comms.SMS_LIMIT else error)
+        elif row.channel == NotifyChannel.PUSH and row.recipient_id:
+            went = devices.send(row.recipient_id, row.subject, row.body, {"link": row.link, "message": str(row.pk)})
+            if not went.phones:
+                _sms_instead(row)
+                return _give_up(row, "no_device")
+            failed = not went.sent
+            error = "push_failed" if failed else ""
+            if failed and not went.retry:
                 return _give_up(row, error)
-        else:  # IN_APP and PUSH are never queued
+        else:  # IN_APP is never queued
             return False
     except AttachmentGone:
         return _give_up(row, "no_attachment")
@@ -334,6 +350,18 @@ def _attempt(delivery_id: uuid.UUID | str) -> bool:
     return True
 
 
+def _sms_instead(row: Delivery) -> None:
+    """The app is gone from every phone of this person: the SMS that was held back for the push goes after all."""
+    held = Delivery.objects.filter(
+        event_id=row.event_id, recipient_id=row.recipient_id, channel=NotifyChannel.SMS,
+        status=DeliveryStatus.SKIPPED, error=HAS_APP,
+    )  # fmt: skip
+    ids = [str(pk) for pk in held.values_list("pk", flat=True)]
+    held.update(status=DeliveryStatus.PENDING, error="")
+    if ids:
+        transaction.on_commit(lambda: _queue(ids))
+
+
 def purge_old_bodies(now: Any = None) -> int:
     """Blank the message body of deliveries older than `br.notify.body_retention_days` (0 keeps everything). The row,
     its recipient, event, channel and status stay for the audit trail; only the text is dropped."""
@@ -348,11 +376,11 @@ def purge_old_bodies(now: Any = None) -> int:
 
 
 def requeue_overdue(grace_minutes: int = 10) -> int:
-    """Queue again the e-mails and SMS that are still PENDING although their time has come (the worker restarted
+    """Queue again the e-mails, SMS and pushes that are still PENDING although their time has come (the worker restarted
     between tries, or the queue was lost). Run by beat every 5 minutes."""
     now = timezone.now()
     due = Delivery.objects.filter(
-        status=DeliveryStatus.PENDING, channel__in=[NotifyChannel.EMAIL, NotifyChannel.SMS], attempts__lt=MAX_ATTEMPTS
+        status=DeliveryStatus.PENDING, channel__in=QUEUED_CHANNELS, attempts__lt=MAX_ATTEMPTS
     ).filter(
         Q(next_attempt_at__lte=now)
         | Q(next_attempt_at__isnull=True, created_at__lte=now - timedelta(minutes=grace_minutes))
@@ -387,6 +415,13 @@ def resend(delivery: Delivery) -> Delivery:
     if not delivery.body or delivery.address.startswith("none:"):
         raise _invalid(
             "address", "This message has no address or text to send.", "বার্তার ঠিকানা বা লেখা নেই।", "not_resendable"
+        )
+    if delivery.channel == NotifyChannel.SMS and delivery.recipient and devices.with_app([delivery.recipient]):
+        raise _invalid(
+            "channel",
+            "This person has the app and gets no SMS.",
+            "তাঁর অ্যাপ আছে, তিনি এসএমএস পান না।",
+            "not_resendable",
         )
     delivery.status, delivery.attempts, delivery.error, delivery.next_attempt_at = DeliveryStatus.PENDING, 0, "", None
     delivery.save(update_fields=["status", "attempts", "error", "next_attempt_at", "updated_at"])
@@ -479,13 +514,8 @@ def save_template(actor: User, data: Mapping[str, Any]) -> NotifyTemplate:
     code, channel, lang = str(data.get("event_code", "")), str(data.get("channel", "")), str(data.get("lang", ""))
     if catalogue.get_event(code) is None:
         raise _invalid("event_code", "Unknown event.", "অজানা ইভেন্ট।", "unknown_event")
-    if channel not in ("IN_APP", "EMAIL", "SMS"):
-        raise _invalid(
-            "channel",
-            "Wording is written for in-app, e-mail and SMS (a push says the in-app text).",
-            "ইন-অ্যাপ, ইমেইল ও এসএমএসের লেখা দেওয়া যায়।",
-            "unknown_channel",
-        )
+    if channel not in CHANNELS:
+        raise _invalid("channel", "Unknown channel.", "অজানা মাধ্যম।", "unknown_channel")
     if lang not in LANGS:
         raise _invalid("lang", "Language must be bn or en.", "ভাষা bn বা en হতে হবে।", "unknown_lang")
     subject, body = str(data.get("subject", "")), str(data.get("body", ""))
@@ -495,6 +525,7 @@ def save_template(actor: User, data: Mapping[str, Any]) -> NotifyTemplate:
         problem = render.check(source)
         if problem:
             raise _invalid(field, f"The wording has an error: {problem}", "লেখায় ত্রুটি আছে।", "template_error")
+    _no_values_in_a_push(channel, subject, body)
     row = NotifyTemplate.objects.filter(event_code=code, channel=channel, lang=lang).first()
     organization = org_services.br_organization()
     if row is None:
@@ -510,6 +541,17 @@ def save_template(actor: User, data: Mapping[str, Any]) -> NotifyTemplate:
         actor, "br_comms.template.changed", row, {"version": [old_version, row.version]}, organization=organization
     )
     return row
+
+
+def _no_values_in_a_push(channel: str, subject: str, body: str) -> None:
+    for field, source in (("subject", subject), ("body", body)):
+        if channel == NotifyChannel.PUSH and render.names_a_value(source):
+            raise _invalid(
+                field,
+                "A push shows on a locked phone: it cannot name values of the paper.",
+                "পুশ বার্তা লক করা ফোনেও দেখা যায়: এতে কাগজের কোনো তথ্য দেওয়া যাবে না।",
+                "value_in_push",
+            )
 
 
 def reset_template(actor: User, event_code: str, channel: str, lang: str) -> None:
@@ -540,6 +582,7 @@ def preview(data: Mapping[str, Any]) -> dict[str, Any]:
         problem = render.check(source)
         if problem:
             raise _invalid(field, f"The wording has an error: {problem}", "লেখায় ত্রুটি আছে।", "template_error")
+    _no_values_in_a_push(channel, subject, body)
     shown_subject, shown_body = render.render(render.Wording(subject, body, True), render.sample_context(event))
     out: dict[str, Any] = {"subject": shown_subject, "body": shown_body}
     if channel == NotifyChannel.SMS:

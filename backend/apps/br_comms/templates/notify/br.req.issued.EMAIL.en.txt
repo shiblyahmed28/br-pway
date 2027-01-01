@@ -1,0 +1,5 @@
+Subject: Your items were handed out
+
+The items of requisition {{ ref }} were handed out at {{ office_name }}.
+
+— BR P-Way MMS

@@ -102,7 +102,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 
 ## Extension points
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).
-- Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
+- Another SMS gateway or push service: one class in `br_comms/adapters/sms/` or `adapters/push/`, its name in `PROVIDERS`, then set `SMS_PROVIDER` or `PUSH_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
 - Flutter app (phase 18): the API under `/api/v1/`, with a client made from `docs/openapi.yaml`.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.

@@ -89,9 +89,17 @@ export interface MatrixEvent {
   admin_copy: boolean;
   rows: MatrixRow[];
 }
+/** The transport behind a channel: a mock, or the names that are still empty in `.env`. */
+export interface ChannelState {
+  provider: string;
+  missing: string[];
+}
 export interface MatrixData {
   channels: NotifyChannel[];
-  sms_provider: string;
+  state: {
+    sms: ChannelState & { used_today: number; daily_limit: number };
+    push: ChannelState & { phones: number };
+  };
   events: MatrixEvent[];
 }
 export interface MatrixCellChange {
@@ -127,7 +135,7 @@ export const useNotifyPosts = () =>
 
 export interface WordingRow {
   event_code: string;
-  channel: 'IN_APP' | 'EMAIL' | 'SMS';
+  channel: NotifyChannel;
   lang: 'bn' | 'en';
   subject: string;
   body: string;

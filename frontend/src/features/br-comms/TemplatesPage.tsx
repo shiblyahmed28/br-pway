@@ -112,7 +112,7 @@ export default function TemplatesPage() {
           aria-label={t('notify.templates.channel')}
           value={channel}
           onChange={setChannel}
-          options={(['IN_APP', 'EMAIL', 'SMS'] as const).map((c) => ({
+          options={(['IN_APP', 'PUSH', 'SMS', 'EMAIL'] as const).map((c) => ({
             value: c,
             label: t(`notify.channel.${c}`),
           }))}
@@ -148,10 +148,16 @@ export default function TemplatesPage() {
             onChange={(e) => edit({ body: e.target.value })}
           />
           <p className="br-otp-note">
-            {t('notify.templates.variables')}:{' '}
-            {(row?.variables ?? []).map((name) => (
-              <Tag key={name}>{`{{ ${name} }}`}</Tag>
-            ))}
+            {channel === 'PUSH' ? (
+              t('notify.templates.pushNote')
+            ) : (
+              <>
+                {t('notify.templates.variables')}:{' '}
+                {(row?.variables ?? []).map((name) => (
+                  <Tag key={name}>{`{{ ${name} }}`}</Tag>
+                ))}
+              </>
+            )}
           </p>
           <div className="br-matrix-bar">
             <Button

@@ -79,7 +79,7 @@ The rules are in `docs/WORKFLOW.md`, who approves what is in `docs/modules/appro
 | System | Purpose | Demo | Later | Notes |
 |---|---|---|---|---|
 | Email | OTP, notifications, monthly returns | Mailpit; Gmail SMTP with `EMAIL_MODE=gmail` | BR mail server | Gmail sending limits apply |
-| SMS | OTP, alerts | Mock outbox page | CloudXino (chosen). Three other gateways are empty shells and go in 14.5 (CO-209) | BTRC: local licensed A2P routes; Bangla content |
+| SMS | OTP, alerts | Mock outbox page | CloudXino (chosen), waits for its key | BTRC: local licensed A2P routes; Bangla content |
 | Push messages | Alerts on the phone | none | Firebase (14.5, 18.2) | needs an account, see `TODO.md` |
 | Login | Authentication | our own: mobile number, password and code (`docs/modules/login.md`) | BR SSO if any | |
 | OpenStreetMap | Rail lines and stations | Approximate demo file (`docs/data/stations-demo.json`) | HDX/Geofabrik OSM export import | ODbL attribution |

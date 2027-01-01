@@ -7,7 +7,8 @@ from apps.br_org.tests.conftest import _demo_password, org, seeded_output  # noq
 def _comms_settings(settings):
     settings.EMAIL_MODE = "mailpit"
     settings.SMS_PROVIDER = "mock"
-    settings.SMS_API_KEY = settings.SMS_USERNAME = settings.SMS_SENDER_ID = ""
+    settings.SMS_API_KEY = settings.SMS_SENDER_ID = ""
+    settings.PUSH_PROVIDER, settings.FCM_SERVICE_ACCOUNT_FILE = "mock", ""
     settings.BR_DEMO_MODE = False
 
 

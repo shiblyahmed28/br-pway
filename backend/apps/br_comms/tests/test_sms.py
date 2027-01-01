@@ -49,35 +49,22 @@ def test_the_mock_writes_an_outbox_row():
     assert result.provider_id == str(row.pk)
 
 
-@pytest.mark.parametrize("provider", ["bulksmsbd", "mimsms", "sendmysms"])
-def test_a_real_provider_without_keys_raises_not_configured(provider):
-    adapter = get_sms_adapter(provider)
-    with pytest.raises(NotConfigured, match="SMS_API_KEY"):
-        adapter.send("+8801730000228", "hi", "BR PWAY")
-    assert not SmsOutbox.objects.exists()
-
-
-@pytest.mark.parametrize("provider", ["bulksmsbd", "mimsms", "sendmysms"])
-def test_a_real_provider_with_keys_stops_at_the_missing_http_call(provider, settings):
-    settings.SMS_API_KEY, settings.SMS_USERNAME, settings.SMS_SENDER_ID = "k", "u", "BR"
-    with pytest.raises(NotConfigured, match="not written yet"):
-        get_sms_adapter(provider).send("+8801730000228", "hi", "BR PWAY")
-
-
-def test_the_missing_keys_are_named():
-    with pytest.raises(NotConfigured) as error:
-        get_sms_adapter("mimsms").send("+8801730000228", "hi", "BR")
-    assert "SMS_API_KEY, SMS_USERNAME, SMS_SENDER_ID" in str(error.value)
-
-
-def test_the_provider_comes_from_the_setting(settings):
+def test_only_gateways_that_work_can_be_chosen(settings):
+    assert PROVIDERS == ("mock", "cloudxino")
     assert get_sms_adapter().name == "mock"
-    settings.SMS_PROVIDER = "bulksmsbd"
-    assert get_sms_adapter().name == "bulksmsbd"
-    settings.SMS_PROVIDER = "nope"
-    with pytest.raises(ImproperlyConfigured):
-        get_sms_adapter()
-    assert PROVIDERS == ("mock", "cloudxino", "bulksmsbd", "mimsms", "sendmysms")
+    settings.SMS_PROVIDER = "cloudxino"
+    assert get_sms_adapter().name == "cloudxino"
+    for gone in ("bulksmsbd", "mimsms", "sendmysms", "nope"):
+        settings.SMS_PROVIDER = gone
+        with pytest.raises(ImproperlyConfigured, match="mock, cloudxino"):
+            get_sms_adapter()
+
+
+def test_the_missing_keys_are_named(settings):
+    settings.SMS_API_SECRET = ""
+    with pytest.raises(NotConfigured, match="SMS_API_KEY, SMS_API_SECRET"):
+        get_sms_adapter("cloudxino").send("+8801730000228", "hi", "BR")
+    assert not SmsOutbox.objects.exists()
 
 
 # ---- the service

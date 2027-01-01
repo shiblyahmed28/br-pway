@@ -33,7 +33,7 @@ class MessageLoginNotifier(LoginNotifier):
         if "sms" in channels:
             try:
                 text = otp_messages.link_sms(f"{site}{link}", language)
-                result = services.send_sms(contacts.mobile, text, sensitive=False)
+                result = services.send_sms(contacts.mobile, text, sensitive=False, urgent=True)
                 delivered |= result.status != "FAILED"
             except Exception:  # an unconfigured gateway must not hide that the e-mail went
                 logger.warning("login sms not sent for %s", user.username, exc_info=True)

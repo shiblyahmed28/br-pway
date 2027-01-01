@@ -1,0 +1,3 @@
+Subject: The daily SMS limit is near
+
+{{ used }} of the {{ limit }} SMS of today are used. After the limit only codes are sent.
