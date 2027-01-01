@@ -119,6 +119,11 @@ def _plain_number(value: Any, lang: str) -> str:
     return bn_digits(text) if lang == "bn" else text
 
 
+def _digits(value: Any, lang: str) -> str:
+    """The number of a paper, or a date, as it is written in that language."""
+    return bn_digits(str(value)) if lang == "bn" else str(value)
+
+
 def _number(ref: tuple[str, str] | None, context: Mapping[str, Any]) -> str:
     """The number people know the document by. An internal id says nothing to a reader, so it is left out."""
     if known := str(context.get("no") or context.get("challan_no") or ""):
@@ -146,12 +151,15 @@ def _common(
     for key in ("qty", "level", "used", "limit", "cap"):
         if key in context:
             spoken[key] = _plain_number(context[key], lang)
+    for key in ("challan_no", "number", "count", "date", "day", "send_on"):
+        if context.get(key) and f"{key}_bn" not in context:
+            spoken[key] = _digits(context[key], lang)
     return {
         **spoken,
         "office_name": getattr(office, pick, "") if office else "",
         "office_key": office.key if office else "",
         "actor_name": (actor.display_name or actor.username) if actor else "",
-        "ref": _number(ref, context),
+        "ref": _digits(_number(ref, context), lang),
     }
 
 

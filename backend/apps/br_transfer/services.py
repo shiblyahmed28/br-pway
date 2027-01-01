@@ -24,7 +24,7 @@ from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.approvals import ancestor
 from apps.br_org.models import Employee, Office, OfficeStatus
-from apps.br_store import policy, services_memo
+from apps.br_store import policy, selectors_memo, services_memo
 from apps.br_store.models import MemoKind
 from apps.br_store.services_limits import lock_store
 from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid
@@ -595,7 +595,7 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> TransferOr
     core.cancel(org_services.system_actor(), organization, info.transfer_id)
     info.stage, info.updated_by = TransferStage.CANCELLED, actor
     info.save()
-    services_memo.cancel(actor, "transfer", info.pk, "আদেশ বাতিল")
+    services_memo.cancel(actor, "transfer", info.pk, selectors_memo.ORDER_CANCELLED)
     for line in info.lines.exclude(request_line=None):
         assert line.request_line_id is not None
         wanted = TransferRequestLine.objects.select_for_update().get(pk=line.request_line_id)

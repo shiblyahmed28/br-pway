@@ -62,7 +62,8 @@ const ENTRY = {
   receiver_bn: 'রহিম',
   receiver_en: 'Rahim',
   state: 'CANCELLED',
-  cancel_reason: 'wrong item',
+  cancel_reason: 'রিভার্স: wrong item',
+  cancel_reason_en: 'Reversed: wrong item',
   link: '',
 };
 
@@ -129,8 +130,10 @@ test('the register shows numbers in the digits of the language and asks the serv
   renderApp(<MemoRegisterPage />);
   expect(await screen.findByText('৫৪.০১.০০০০.২০৭.৫৩.০০৩.২৩.৪')).toBeInTheDocument();
   expect(screen.getByText('রহিম')).toBeInTheDocument();
-  expect(screen.getByText('wrong item')).toBeInTheDocument();
+  expect(screen.getByText('রিভার্স: wrong item')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /কাগজ দেখুন/ })).toBeNull(); // no print of its own
   await userEvent.type(screen.getByLabelText('নম্বর বা প্রাপক খুঁজুন'), 'রহিম{Enter}');
   await waitFor(() => expect(asked.some((q) => q.includes('q='))).toBe(true));
+  await act(() => i18n.changeLanguage('en'));
+  expect(await screen.findByText('Reversed: wrong item')).toBeInTheDocument(); // BUG-234
 });

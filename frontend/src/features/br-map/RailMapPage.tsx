@@ -101,6 +101,7 @@ export default function RailMapPage() {
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const [sel, setSel] = useState<Sel | null>(null);
   const [query, setQuery] = useState('');
+  const [goal, setGoal] = useState<[number, number] | null>(null);
   const [adding, setAdding] = useState(false);
   const addingRef = useRef(false); // read by map click handlers, which are bound once
   useEffect(() => {
@@ -295,6 +296,11 @@ export default function RailMapPage() {
     }
   }, [map, startView]);
 
+  // the place chosen in the search; a map that is still loading goes there as soon as it can
+  useEffect(() => {
+    if (map && goal) map.flyTo({ center: goal, zoom: Math.max(map.getZoom(), 9) });
+  }, [map, goal]);
+
   const zoomLevels = useMemo(
     () => config.data?.label_min_zoom ?? { major: 6, junction: 8, all: 10 },
     [config.data],
@@ -348,7 +354,7 @@ export default function RailMapPage() {
   }, [map, adding]);
 
   const open = (hit: (typeof hits)[number]) => {
-    map?.flyTo({ center: [hit.lon, hit.lat], zoom: Math.max(map.getZoom(), 9) });
+    setGoal([hit.lon, hit.lat]);
     setSel({ kind: hit.kind, id: hit.id });
     setQuery('');
   };

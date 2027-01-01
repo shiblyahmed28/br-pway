@@ -77,7 +77,7 @@ stateDiagram-v2
 | Event code | Default recipients |
 |---|---|
 | `br.transfer.requested` | APPROVER (sub-division) |
-| `br.transfer.ordered` | both offices SSAE+SK (in-app, SMS, email) |
+| `br.transfer.ordered` | both offices SSAE+SK and the officer who ordered (bell, push, SMS without the app) |
 | `br.transfer.report_submitted` | APPROVER (the posts of `br.transfer.inspect_approver_posts` above the receiving store) |
 | `br.transfer.dispatched` | destination |
 | `br.transfer.received` | source, orderer, requester (who asked for the transfer). The person whose store requisition it was asked for gets `br.req.stock_arrived` |

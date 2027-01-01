@@ -269,6 +269,7 @@ def register_all() -> None:
         "চাহিদার মালামাল দেওয়া হয়েছে",
         "Items of a requisition were handed out",
         ("REQUESTER",),
+        variables=("challan_no", "items"),
     )
     _back = ("item_name", "qty", "uom")
     r("br.req.return_requested", "br_store", "ফেরতের অনুরোধ", "Return requested", _STORE, variables=_back)

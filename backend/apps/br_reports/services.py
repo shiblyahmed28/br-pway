@@ -26,7 +26,7 @@ from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.models import Office, OfficeRoleTemplate, OfficeStatus
-from apps.br_store import rulebook, services_memo
+from apps.br_store import rulebook, selectors_memo, services_memo
 from apps.br_store.models import MemoKind
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus
@@ -459,7 +459,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
         actor,
     )
     ret.memo_no = ""
-    services_memo.cancel(actor, "monthly_return", ret.pk, f"মাস পুনরায় খোলা হয়েছে: {ret.reopen_reason}")
+    services_memo.cancel(actor, "monthly_return", ret.pk, f"{selectors_memo.REOPENED}: {ret.reopen_reason}")
     ret.save()
     _record(actor, "reopened", ret, comment=comment)
 

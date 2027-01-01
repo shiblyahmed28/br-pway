@@ -58,7 +58,9 @@ export interface MemoEntry {
   receiver_bn: string;
   receiver_en: string;
   state: 'GIVEN' | 'CANCELLED';
+  /** In Bangla, as the register keeps it. */
   cancel_reason: string;
+  cancel_reason_en: string;
   /** The address of the paper; empty when it has no print of its own. */
   link: string;
 }

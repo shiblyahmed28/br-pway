@@ -19,7 +19,7 @@ from apps.br_org.tests.test_api import error_code, get, send
 from apps.br_org.tests.test_scope import holder
 from apps.br_reports import challan, services_papers
 from apps.br_reports.models import PaperPrint
-from apps.br_store import services_memo, services_reverse
+from apps.br_store import selectors_memo, services_memo, services_reverse
 from apps.br_store.models import BrIssueInfo, MemoAssignment, MemoEntry, MemoFile, MemoKind, MemoState
 from apps.br_store.tests.test_direct_out import w  # noqa: F401
 from core.audit.models import AuditLog
@@ -229,7 +229,8 @@ def test_a_stock_out_is_in_the_register_and_its_reversal_cancels_the_number(org,
     services_reverse._on_approved(w.aen, org, ask.pk, "")
     first, second = MemoEntry.objects.filter(office=cml).order_by("seq")
     assert (first.state, second.state) == (MemoState.CANCELLED, MemoState.GIVEN)
-    assert "ভুল মাল" in first.cancel_reason and first.number == numbers[0]
+    assert first.cancel_reason == "রিভার্স: ভুল মাল" and first.number == numbers[0]
+    assert selectors_memo.register_row(first)["cancel_reason_en"] == "Reversed: ভুল মাল"  # BUG-234
     assert (first.receiver_bn, first.receiver_en, first.kind) == ("রহিম", "Rahim", "CHALLAN")
     third = w.create(5)["id"]
     w.go(third, "submit")

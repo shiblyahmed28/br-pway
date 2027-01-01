@@ -65,8 +65,8 @@ sequenceDiagram
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
-| `br.otp.locked` | ADMIN (in-app, e-mail); bridged from the event bus |
-| `br.email.cap_reached` | ADMIN (in-app, e-mail); bridged from the event bus |
+| `br.otp.locked` | ADMIN (bell, push, and the admin copy address); bridged from the event bus |
+| `br.email.cap_reached` | ADMIN (bell, push, and the admin copy address); bridged from the event bus |
 | all module events | listed in `notify/events.py`; defaults in `fixtures/default_matrix.json`; each module doc has its own table |
 
 Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number people know, never an internal id).
@@ -96,7 +96,7 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 - **Entry point:** `notify.services.emit(code, *, office, actor, ref=(type, id), context, leave_out=())`. `leave_out` names matrix cells, (recipient kind, channel), that a rule of the caller switches off for this event (`br.return.recipients`, 14.4). Call it inside the transaction of the change: deliveries are saved with it and e-mail/SMS leave after commit. It never raises into the caller (a failure is logged) and an unregistered code raises `UnknownEvent`.
 - **Context keys read by recipient kinds:** `subject_user_id`, `requester_user_id`, `approver_user_ids` (the approval step assignees; the caller resolves them until the approval chains of phase 3/4 exist), `extra_office_ids` (a second office, e.g. the destination of a transfer). Everything else is wording data (`challan_no`, `month`, …).
 - **Recipient kinds** (`notify/recipients.py`): ACTOR, SUBJECT (the person it is about), REQUESTER, APPROVER, ADMIN (BR-ADMIN role and super admins), `OFFICE_POST:<post>` (holders in the office), `SCOPE_POST:<post>` (holders of that post, anywhere, whose scope for that role reaches the office).
-- **Matrix:** missing cell = off; defaults seeded at migrate. Channels IN_APP (stored, SENT at once; the inbox), EMAIL, SMS (queued, task `br_comms.deliver_notification`, 3 tries, backoff 30 s then 60 s; a bad address or missing provider keys fail at once; beat task `br_comms.requeue_notifications` every 5 minutes picks up rows a restart left PENDING), PUSH (stored as PENDING_DEVICE until devices exist, phase 8).
+- **Matrix:** missing cell = off; defaults seeded at migrate. Channels IN_APP (stored, SENT at once; the inbox), EMAIL, SMS (queued, task `br_comms.deliver_notification`, 3 tries, backoff 30 s then 60 s; a bad address or missing provider keys fail at once; beat task `br_comms.requeue_notifications` every 5 minutes picks up rows a restart left PENDING), PUSH (the same queue, 14.5). Numbers of papers and dates in a Bangla text have Bangla digits (BUG-233).
 - **Quiet** (demo seed only, D-BR-099): inside `notify.quiet()` nothing is written; with `quiet(channels_only=True)` the in-app message is written and e-mail and SMS become SKIPPED rows with reason `demo_history`.
 - **One message per person and channel** even when several kinds reach them. No address or no wording is a SKIPPED row with a reason (`no_address`, `no_template`), never a silent loss.
 - **Wording:** default files `templates/notify/<code>.<channel>.<lang>.txt` (EMAIL: first line `Subject: …`), the Admin's rows override. Sandboxed Django templates (core's `notifications.sandbox`: no `load`, `include`). Language is the recipient's.
@@ -118,9 +118,9 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 ## Approval steps (D-BR-091)
 | Event | Sent to | Channels | When |
 |---|---|---|---|
-| `br.approval.next_step` | the approvers of the step (and delegates) | in-app, e-mail | a second or later approval step opens, or a core document waits |
-| `br.approval.reminder` | who is asked | in-app, e-mail | the paper waited `br.approval.reminder_days`, and again after as many (13.1) |
-| `br.approval.den_may_act` | the DEN | in-app, e-mail | the day the DEN may answer too (13.1) |
+| `br.approval.next_step` | the approvers of the step (and delegates) | bell, push, SMS without the app | a second or later approval step opens, or a core document waits |
+| `br.approval.reminder` | who is asked | bell, push, SMS without the app | the paper waited `br.approval.reminder_days`, and again after as many (13.1) |
+| `br.approval.den_may_act` | the DEN | bell, push, SMS without the app | the day the DEN may answer too (13.1) |
 | `br.paper.approved`, `br.paper.sent_back`, `br.paper.rejected` | who sent the paper | in-app | the answer, for kinds without a message of their own (13.1, `docs/modules/approvals.md`) |
 
 Core's `approval.requested` mail is skipped with reason `br_sends_this`. The sender is `br_store/approval_notices.py`.

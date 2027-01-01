@@ -29,6 +29,9 @@ KIND_BN = {
     MemoKind.MONTHLY_RETURN: "মাসিক রিটার্ন",
 }  # fmt: skip
 STATE_BN = {MemoState.GIVEN: "দেওয়া হয়েছে", MemoState.CANCELLED: "বাতিল"}
+# Why a number was cancelled. The register keeps it in Bangla, followed by the words of the person who asked.
+REVERSED, REOPENED, ORDER_CANCELLED = "রিভার্স", "মাস পুনরায় খোলা হয়েছে", "আদেশ বাতিল"
+CAUSE_EN = {REVERSED: "Reversed", REOPENED: "Month re-opened", ORDER_CANCELLED: "Order cancelled"}
 
 
 def in_force(office: Office, kind: str, day: date) -> MemoFile | None:
@@ -126,12 +129,19 @@ def _link(row: MemoEntry) -> str:
     return f"/api/v1/br/docs/transfer/{row.paper_id}/{kind}.pdf" if kind else ""
 
 
+def cancel_reason_en(row: MemoEntry) -> str:
+    """The reason for an English page: our own word is translated, what a person wrote stays as written."""
+    cause, colon, words = row.cancel_reason.partition(":")
+    return CAUSE_EN.get(cause, cause) + colon + words
+
+
 def register_row(row: MemoEntry) -> dict[str, Any]:
     return {
         "id": str(row.pk), "number": row.number, "year": row.year, "seq": row.seq, "kind": row.kind,
         "date": row.given_on, "office": row.office.key, "office_name_bn": row.office.name_bn,
         "office_name_en": row.office.name_en, "receiver_bn": row.receiver_bn, "receiver_en": row.receiver_en,
-        "state": row.state, "cancel_reason": row.cancel_reason, "paper_type": row.paper_type,
+        "state": row.state, "cancel_reason": row.cancel_reason,
+        "cancel_reason_en": cancel_reason_en(row), "paper_type": row.paper_type,
         "paper_id": str(row.paper_id), "link": _link(row),
     }  # fmt: skip
 

@@ -38,6 +38,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [themeId, setThemeIdState] = useState<ThemeId>(initialTheme);
   const [brand, setBrandState] = useState<string | null>(initialBrand);
   const tokens = useMemo(() => resolveTokens(themeId, brand), [themeId, brand]);
+  const antd = useMemo(() => {
+    const config = toAntdTheme(themeId, tokens);
+    // dialogs and menus appear at once for a person whose browser asks for less motion; the themes below inherit it
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return { ...config, token: { ...config.token, motion: !still } };
+  }, [themeId, tokens]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -72,7 +78,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={value}>
-      <ConfigProvider theme={toAntdTheme(themeId, tokens)}>{children}</ConfigProvider>
+      <ConfigProvider theme={antd}>{children}</ConfigProvider>
     </ThemeContext.Provider>
   );
 }

@@ -16,6 +16,7 @@ from apps.br_org.tests.test_scope import holder
 from apps.br_reports import lock, services
 from apps.br_reports.bre1730 import DHAKA
 from apps.br_reports.models import MonthlyReturn, ReturnStatus
+from apps.br_store import selectors_memo
 from apps.br_store.models import MemoEntry
 from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
 from core.common.exceptions import ValidationFailed
@@ -181,6 +182,7 @@ def test_a_return_has_a_memo_number_from_submit_until_it_is_opened_again(org, w)
     ret.refresh_from_db()
     entry.refresh_from_db()
     assert ret.memo_no == "" and entry.state == "CANCELLED" and "A challan was missed." in entry.cancel_reason
+    assert selectors_memo.register_row(entry)["cancel_reason_en"] == "Month re-opened: A challan was missed."
     send(w.sk, "post", f"{BASE}{ret.pk}/check/")
     second = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()["memo_no"]
     assert second.rsplit(".", 1)[0] == first.rsplit(".", 1)[0]

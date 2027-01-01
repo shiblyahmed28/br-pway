@@ -643,4 +643,4 @@ def test_a_message_speaks_the_readers_language_and_shows_no_internal_id(org):
     assert "ফিস প্লেট ৪০ NOS" in row.body and pk not in row.body
     assert row.link == f"/br/approvals?id={pk}"
     emit("br.audit.submitted", office=office(org), ref=("br_store.audit", pk), context={**ids, "no": "PV-1"})
-    assert "PV-1" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body
+    assert "PV-১" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body

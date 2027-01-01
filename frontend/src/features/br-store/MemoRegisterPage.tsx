@@ -54,7 +54,9 @@ export default function MemoRegisterPage() {
       render: (s: MemoEntry['state'], r) => (
         <>
           <Tag color={s === 'CANCELLED' ? 'red' : 'blue'}>{t(`memo.is.${s}`)}</Tag>
-          {r.cancel_reason ? <div className="br-muted">{r.cancel_reason}</div> : null}
+          {r.cancel_reason ? (
+            <div className="br-muted">{lang === 'bn' ? r.cancel_reason : r.cancel_reason_en}</div>
+          ) : null}
         </>
       ),
     },

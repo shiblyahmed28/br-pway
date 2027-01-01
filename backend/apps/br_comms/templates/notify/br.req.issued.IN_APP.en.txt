@@ -1,3 +1,3 @@
 Subject: Your items were handed out
 
-The items of requisition {{ ref }} were handed out at {{ office_name }}.
+The items of requisition {{ ref }} were handed out at {{ office_name }} with challan {{ challan_no }}: {{ items }}.

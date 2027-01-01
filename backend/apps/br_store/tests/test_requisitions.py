@@ -21,6 +21,7 @@ from apps.br_store.models import BrReqInfo, BrReqIssue, BrReturn
 from apps.br_store.tests.test_direct_out import CML, World
 from apps.inventory.models import InventoryBalance
 from apps.workflow.models import RequisitionState
+from core.common.digits import bangla_digits
 from core.organizations.tests.fixtures import client_for
 from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
@@ -285,6 +286,15 @@ def test_a_partial_issue_leaves_the_rest_open_with_its_own_challan_numbers(org, 
     second = hand_out(w, pk)
     assert second["state"] == "COMPLETED" and float(second["lines"][0]["issued"]) == 20
     assert len({i["challan_no"] for i in second["issues"]}) == 2 and BrReqIssue.objects.count() == 2
+    told = Delivery.objects.filter(event_code="br.req.issued", channel="IN_APP").order_by("created_at")
+    issues = BrReqIssue.objects.order_by("created_at")
+    # the receiver learns the challan number and the items, in both languages (docs/WORKFLOW.md, "Stock out")
+    for message, issue, qty in zip(told, issues, ("8", "12"), strict=True):
+        asked = issue.requisition.number
+        bn, en = (message.body, message.body_alt) if "চালান" in message.body else (message.body_alt, message.body)
+        assert issue.challan_no in en and asked in en and f" {qty} " in en
+        for number in (issue.challan_no, asked, f" {qty} "):  # numbers follow the language
+            assert bangla_digits(number) in bn
 
 
 def test_putting_more_ready_than_is_held_or_unknown_lines_is_refused(org, w):

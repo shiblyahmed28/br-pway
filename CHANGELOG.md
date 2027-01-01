@@ -4,6 +4,13 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.99 Audit of phase 14
+- Fixed: the message "items handed out" of a requisition names the challan number and the items (BUG-232).
+- Fixed: numbers of papers stand in Bangla digits in Bangla messages (BUG-233).
+- Fixed: the English memo register names the cause of a cancelled number in English (BUG-234).
+- Changed: dialogs and menus open without animation in a browser that asks for less motion; the browser tests use that (BUG-235).
+- Fixed: the rail map goes to a place that was searched before the map had loaded (BUG-236).
+
 ### 14.5 SMS, push, bell and e-mail
 - Codes go by SMS, everything else by push and bell. Only people without the app get other messages by SMS; the monthly return goes by e-mail. The defaults follow the table in `docs/WORKFLOW.md`.
 - Push messages through Firebase, with a mock while there is no key. A push names no person, item or quantity. Phones without the app any more are forgotten, and the SMS goes instead.

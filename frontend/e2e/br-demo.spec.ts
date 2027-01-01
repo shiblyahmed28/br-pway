@@ -410,6 +410,8 @@ test('10. every level has its dashboard, and a store of another sub-division is 
 test('11 and 12. the rail map tells who is responsible, in both languages', async ({ browser }) => {
   const page = await as(browser, 'adg.infra', '/br/map');
   await page.waitForLoadState('networkidle');
+  // the signs of the offices stand on the map once it has loaded, which takes long on a busy machine
+  await expect(page.locator('.maplibregl-marker').first()).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(2500); // the map draws itself
   const details = page.getByRole('complementary', { name: 'Details' });
   await page.getByPlaceholder(/^Search station or office/).fill('Kushtia');

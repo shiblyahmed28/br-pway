@@ -193,7 +193,7 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 | `br.direct_out.posted` | receiver (bell, or SMS without a login), SSAE |
 | `br.direct_out.code_sent` | the SSAE (in-app): what the code is for |
 | `br.direct_out.denied` | the writer (in-app): the SSAE said "not my instruction" |
-| `br.stock_out.daily` | AEN, SAEN (in-app, e-mail): what left their stores yesterday |
+| `br.stock_out.daily` | AEN, SAEN (bell, push): what left their stores yesterday |
 | `br.direct_out.ready` | the issuer (in-app): an over-limit document was approved |
 | `br.direct_out.rejected` | the issuer (in-app) |
 | `br.direct_out.sent_back` | the issuer (in-app), with the reason |
@@ -201,12 +201,13 @@ Screens: Store settings > Limits, the banner on Direct stock out, the line under
 | `br.stock_in.sent_back` / `br.stock_in.rejected` | the keeper who wrote the receipt (in-app), with the reason |
 | `br.req.created` | SSAE, SK |
 | `br.req.approved` / `rejected` / `sent_back` | requester |
-| `br.req.stock_arrived` | requester (in-app, SMS): the transfer asked for the requisition reached the store (audit 10.2) |
+| `br.req.stock_arrived` | requester (bell, push, SMS without the app): the transfer asked for the requisition reached the store (audit 10.2) |
 | `br.req.ready` | requester |
 | `br.req.raised_for` | requester (a keeper raised a requisition for them) |
 | `br.req.return_requested` | who answers it: the SSAE, or the AEN/SAEN (in-app) |
 | `br.req.return_accepted` | requester (in-app) |
-| `br.req.return_refused` | requester (in-app, SMS) |
+| `br.req.return_refused` | requester (bell, push, SMS without the app) |
+| `br.req.issued` | requester: the items were handed out, with the challan number and the items (14.5, BUG-232) |
 | `br.recovery.due` | SK (after N days) |
 | `br.audit.submitted` | approver (a stock count with differences waits for a decision) |
 | `br.damage.submitted` | approver |

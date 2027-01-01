@@ -670,6 +670,8 @@ def summary(info: BrReqInfo) -> dict[str, str]:
         "who_en": (person.name_en or person.name_bn) if person else asked_by,
         "items_bn": f"{bangla_digits(count)}টি মাল: {item_words(given[:1], 'bn')}",
         "items_en": f"{count} item(s): {item_words(given[:1], 'en')}",
+        "all_bn": item_words(given, "bn"),
+        "all_en": item_words(given, "en"),
     }
 
 
@@ -737,7 +739,8 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIssue:
     fulfilment.confirm_issue(actor, requisition, row.pk, "CODE")  # core: this one was handed over
     _not_ready(info)
     _record(actor, "issued", requisition, organization, challan_no=challan, state=Requisition.objects.get(pk=pk).state)
-    _tell("br.req.issued", info, actor)
+    _tell("br.req.issued", info, actor, no=requisition.number, challan_no=challan,
+          items_bn=words["all_bn"], items_en=words["all_en"])  # fmt: skip
     return made
 
 

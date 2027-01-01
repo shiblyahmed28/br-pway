@@ -22,6 +22,7 @@ from apps.br_store.tests.test_direct_out import URL as OUT
 from apps.inventory.models import InventoryBalance
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
+from core.common.digits import bangla_digits
 from core.common.exceptions import ValidationFailed
 from core.files import services as file_services
 from core.organizations.tests.fixtures import client_for
@@ -331,7 +332,8 @@ def test_with_the_incharge_step_on_the_receipt_waits_and_posts_on_approval(org, 
     done = send(w.sk, "get", f"{IN}{doc['id']}/").json()
     assert done["stage"] == "POSTED" and on_hand(w) == D(10)
     told = Delivery.objects.get(event_code="br.stock_in.approved", channel="IN_APP")  # the page promises it
-    assert told.recipient == BrReceiptInfo.objects.get(document_id=doc["id"]).created_by and done["number"] in told.body
+    assert told.recipient == BrReceiptInfo.objects.get(document_id=doc["id"]).created_by
+    assert bangla_digits(done["number"]) in told.body and done["number"] in told.body_alt
 
 
 def b_lines(doc, qty):
