@@ -1,9 +1,12 @@
 # ruff: noqa: E501
 """br_reports: the monthly return workflow (6.3). Views and tasks stay thin; the rules live here.
 
-draft (beat, day `br.return.draft_day`) -> SK checks -> SSAE submits -> locked, PDF + Excel mailed to the chain
+draft (beat, day `br.return.draft_day`) -> SK checks -> SSAE submits -> locked, PDF + Excel kept and mailed to the
+levels of `br.return.recipients`
 due date passed, not submitted -> NOT_SUBMITTED, draft still mailed and flagged (`br.return.send_not_submitted`)
-locked -> SSAE asks to re-open -> the approval engine (`br.chain.return_reopen`, default the DEN) -> REOPENED"""
+locked -> SSAE asks to re-open -> the approval engine (`br.chain.return_reopen`, default the DEN) -> REOPENED
+Papers that still wait are shown before the submit (`selectors.waiting_papers`) and do not hold it up; afterwards they
+follow the rule of the late entry (`br_store/services_dates.py`)."""
 
 from __future__ import annotations
 
@@ -22,8 +25,9 @@ from apps.br_comms.notify.services import emit
 from apps.br_org import holders
 from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
-from apps.br_org.models import Office, OfficeStatus
-from apps.br_store import rulebook
+from apps.br_org.models import Office, OfficeRoleTemplate, OfficeStatus
+from apps.br_store import rulebook, selectors_memo, services_memo
+from apps.br_store.models import MemoKind
 from apps.workflow import registry as workflow_registry
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from apps.workflow.services import engine
@@ -34,7 +38,7 @@ from core.common.exceptions import InvalidState, NotFoundError, PermissionDenied
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
 
-from . import bre1730, bre_render, lock
+from . import bre1730, bre_render, lock, services_versions
 from .models import CLOSED, EDITABLE, MonthlyReturn, ReturnStatus
 from .numwords import bn_digits
 
@@ -42,6 +46,16 @@ logger = logging.getLogger(__name__)
 TYPE = "br_return_reopen"
 CHECK, SUBMIT, VIEW = "br.return.check", "br.return.submit", "br.reports.view"
 REF = "br_reports.return"
+RECIPIENTS = "br.return.recipients"
+LEVELS = {"sub_division": "SUBDIV", "division": "DIV", "zone": "ZONE", "hq": "HQ"}  # the setting -> `OfficeLevel.code`
+
+
+def month_before(year: int, month: int) -> tuple[int, int]:
+    return (year - 1, 12) if month == 1 else (year, month - 1)
+
+
+def month_after(year: int, month: int) -> tuple[int, int]:
+    return (year + 1, 1) if month == 12 else (year, month + 1)
 
 
 def month_label(year: int, month: int, lang: str = "bn") -> str:
@@ -56,7 +70,7 @@ def _setting(organization: Organization, key: str) -> Any:
 
 def due_date(organization: Organization, year: int, month: int) -> date:
     """The due day of the month after the return's month."""
-    ny, nm = (year + (month == 12), month % 12 + 1)
+    ny, nm = month_after(year, month)
     return date(ny, nm, min(int(_setting(organization, "br.return.due_day")), calendar.monthrange(ny, nm)[1]))
 
 
@@ -102,30 +116,46 @@ def _stores(organization: Organization) -> Any:
     )
 
 
+def _months_to_draft(store: Office, last: tuple[int, int], *, draft_day: bool) -> list[tuple[int, int]]:
+    """The months up to `last` this store still has no return for, from its first return or the month it went live,
+    whichever is earlier. `last` is always one of them; it waits for the draft day."""
+    have = set(MonthlyReturn.objects.filter(office=store).values_list("year", "month"))
+    live = timezone.localtime(store.live_since) if store.live_since else None
+    month = min([last, *have, *([(live.year, live.month)] if live else [])])
+    missing = []
+    while month <= last:
+        if month not in have and (month != last or draft_day):
+            missing.append(month)
+        month = month_after(*month)
+    return missing
+
+
 def draft_all(today: date | None = None, office: Office | None = None) -> int:
-    """On or after `br.return.draft_day`, make last month's draft for every store that has none. Returns how many were
-    made. Safe to run every day. With `office` only that store."""
+    """On or after `br.return.draft_day`, make last month's draft for every store that has none, and at any day the draft
+    of an older month that was missed while the server stood still. Returns how many were made. Safe to run every day.
+    With `office` only that store."""
     today = today or timezone.localdate()
     organization = org_services.br_organization()
-    if today.day < int(_setting(organization, "br.return.draft_day")):
-        return 0
-    year, month = (today.year - (today.month == 1), 12 if today.month == 1 else today.month - 1)
+    draft_day = today.day >= int(_setting(organization, "br.return.draft_day"))
+    last = month_before(today.year, today.month)
     made = 0
     for store in [office] if office is not None else _stores(organization):
-        ret, created = MonthlyReturn.objects.get_or_create(
-            organization=organization, office=store, year=year, month=month,
-            defaults={"due_on": due_date(organization, year, month), "drafted_at": timezone.now()},
-        )  # fmt: skip
-        if created:
-            made += 1
-            _record(None, "drafted", ret)
-            emit(
-                "br.return.drafted",
-                office=store,
-                actor=None,
-                ref=(REF, str(ret.pk)),
-                context=_context(ret, link="/br/monthly"),
-            )
+        for year, month in _months_to_draft(store, last, draft_day=draft_day):
+            with transaction.atomic():  # the draft and its message, or neither
+                ret, created = MonthlyReturn.objects.get_or_create(
+                    organization=organization, office=store, year=year, month=month,
+                    defaults={"due_on": due_date(organization, year, month), "drafted_at": timezone.now()},
+                )  # fmt: skip
+                if created:
+                    made += 1
+                    _record(None, "drafted", ret)
+                    emit(
+                        "br.return.drafted",
+                        office=store,
+                        actor=None,
+                        ref=(REF, str(ret.pk)),
+                        context=_context(ret, link="/br/monthly"),
+                    )
     return made
 
 
@@ -142,10 +172,13 @@ def remind_all(today: date | None = None) -> int:
     for ret in rows:
         if (ret.due_on - today).days > ahead or ret.reminded_on == today:
             continue
-        ret.reminded_on = today
-        ret.save(update_fields=["reminded_on", "updated_at"])
-        emit("br.return.reminder", office=ret.office, actor=None, ref=(REF, str(ret.pk)),
-             context=_context(ret, days_left=(ret.due_on - today).days, link="/br/monthly"))  # fmt: skip
+        with transaction.atomic():
+            # whoever writes the day first sends it: a second run at the same moment finds it written
+            mine = MonthlyReturn.objects.filter(pk=ret.pk, status=ret.status).exclude(reminded_on=today)
+            if not mine.update(reminded_on=today, updated_at=timezone.now()):
+                continue
+            emit("br.return.reminder", office=ret.office, actor=None, ref=(REF, str(ret.pk)),
+                 context=_context(ret, days_left=(ret.due_on - today).days, link="/br/monthly"))  # fmt: skip
         sent += 1
     return sent
 
@@ -190,12 +223,9 @@ def sweep_due(today: date | None = None, *, office: Office | None = None) -> int
 
 
 # ---------------------------------------------------------------- the steps
-def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
-    """D-BR-048 (14): the opening balance must equal last month's closing, and no document of that month
-    or before may still wait for approval or for posting (drafts do not count: they have not happened)."""
-    from apps.br_store.models import BrIssueInfo, BrReceiptInfo, IssueStage, ReceiptStage
-
-    prev_year, prev_month = (ret.year - 1, 12) if ret.month == 1 else (ret.year, ret.month - 1)
+def _check_continuity(ret: MonthlyReturn, data: Any) -> None:
+    """D-BR-048 (14): the opening balance must equal last month's closing."""
+    prev_year, prev_month = month_before(ret.year, ret.month)
     before = bre1730.build_return(ret.office, prev_year, prev_month)
     closing = {(s.pool_code, r.item_code, r.grade): r.closing for s in before.sections for r in s.rows}
     moved = sorted(
@@ -213,24 +243,6 @@ def _check_continuity_and_open_documents(ret: MonthlyReturn, data: Any) -> None:
             f"The opening balance differs from last month's closing for {', '.join(moved[:5])}.",
             "প্রারম্ভিক মজুদ গত মাসের সমাপনী মজুদের সঙ্গে মেলে না।",
             "opening_mismatch",
-        )
-    # one of a later month does not touch this one: a working store always has something waiting today (D-BR-101)
-    after = date(ret.year + ret.month // 12, ret.month % 12 + 1, 1)
-    waiting = (
-        BrIssueInfo.objects.filter(
-            office=ret.office, stage__in=(IssueStage.WAITING_INCHARGE, IssueStage.WAITING_TIER, IssueStage.READY),
-            real_date__lt=after,
-        ).count()
-        + BrReceiptInfo.objects.filter(
-            office=ret.office, stage=ReceiptStage.WAITING_INCHARGE, received_on__lt=after
-        ).count()
-    )  # fmt: skip
-    if waiting:
-        raise _invalid(
-            "documents",
-            f"{waiting} document(s) still wait for approval or posting. Finish or cancel them first.",
-            "কিছু ডকুমেন্ট এখনও অনুমোদন বা পোস্টিংয়ের অপেক্ষায়। আগে শেষ করুন বা বাতিল করুন।",
-            "open_documents",
         )
 
 
@@ -260,7 +272,7 @@ def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRetu
             "সমাপনী মজুদ শূন্যের নিচে।",
             "negative_closing",
         )
-    _check_continuity_and_open_documents(ret, data)
+    _check_continuity(ret, data)
     ret.status, ret.checked_by, ret.checked_at = ReturnStatus.CHECKED, actor, timezone.now()
     ret.save()
     _record(actor, "checked", ret)
@@ -269,8 +281,8 @@ def check(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRetu
 
 @transaction.atomic
 def submit(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyReturn:
-    """The Store In-Charge's submit of a checked return: locks the month and mails the
-    PDF and Excel to everyone the matrix names, recording who was sent it."""
+    """The Store In-Charge's submit of a checked return: locks the month, keeps this version with its PDF and Excel, and
+    mails both to the levels of `br.return.recipients`, recording who was sent it."""
     ret = _own(actor, organization, pk, SUBMIT)
     if ret.status != ReturnStatus.CHECKED:
         raise InvalidState()
@@ -278,20 +290,42 @@ def submit(actor: User, organization: Organization, pk: uuid.UUID) -> MonthlyRet
     ret.was_late = ret.was_late or timezone.localdate() > ret.due_on
     ret.submitted_by, ret.submitted_at = actor, now
     ret.status, ret.locked_at = ReturnStatus.LOCKED, now
+    above = ret.office.parent
+    receiver = (above.name_bn, above.name_en) if above else ("", "")
+    ret.memo_no = services_memo.give(
+        ret.office, MemoKind.MONTHLY_RETURN, ("monthly_return", ret.pk), receiver, actor=actor
+    ).number
     ret.save()
-    _record(actor, "submitted", ret, locked=True, late=ret.was_late)
-    _send(ret, "br.return.submitted", actor)
+    _record(actor, "submitted", ret, locked=True, late=ret.was_late, memo_no=ret.memo_no)
+    event_id = _send(ret, "br.return.submitted", actor)
+    services_versions.create(ret, event_id)
     return ret
 
 
-def _send(ret: MonthlyReturn, code: str, actor: User | None) -> None:
+def left_out(organization: Organization, code: str) -> set[tuple[str, str]]:
+    """The cells of the matrix (recipient kind, channel) that `br.return.recipients` switches off: an office level that
+    was taken out gets no return. Of a return that is not in, it still hears so, but gets no papers."""
+    wanted = {LEVELS[x] for x in _setting(organization, RECIPIENTS)}
+    channels = NotifyChannel.values if code == "br.return.submitted" else [NotifyChannel.EMAIL]
+    posts = OfficeRoleTemplate.objects.filter(level__code__in=set(LEVELS.values()) - wanted)
+    return {
+        (f"{kind}:{post}", str(channel))
+        for post in posts.values_list("post", flat=True)
+        for kind in ("SCOPE_POST", "OFFICE_POST")
+        for channel in channels
+    }
+
+
+def _send(ret: MonthlyReturn, code: str, actor: User | None) -> uuid.UUID | None:
     """Emit the mail event for this return and record who it went to (the deliveries carry the papers, see `papers`)."""
     event_id = emit(
-        code, office=ret.office, actor=actor, ref=(REF, str(ret.pk)), context=_context(ret, link="/br/monthly")
-    )
+        code, office=ret.office, actor=actor, ref=(REF, str(ret.pk)), context=_context(ret, link="/br/monthly"),
+        leave_out=left_out(ret.organization, code),
+    )  # fmt: skip
     ret.sent_at = timezone.now()
     ret.sent_to = _recipients(event_id)
     ret.save(update_fields=["sent_at", "sent_to", "updated_at"])
+    return event_id
 
 
 def _recipients(event_id: Any) -> list[dict[str, str]]:
@@ -308,7 +342,8 @@ def _recipients(event_id: Any) -> list[dict[str, str]]:
 
 
 def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
-    """The PDF and Excel that ride with the mail of a return (built from the ledger when the mail is sent)."""
+    """The PDF and Excel that ride with the mail of a return: of a submitted one the kept files of that submit, also when
+    the month was opened again before the mail left; of one that is not in, the draft as it stands."""
     if delivery.event_code not in ("br.return.submitted", "br.return.not_submitted"):
         return []
     ret = MonthlyReturn.objects.filter(pk=delivery.ref_id).select_related("office", "organization").first()
@@ -320,14 +355,19 @@ def papers(delivery: Delivery) -> list[tuple[str, str, bytes]]:
         or not org_selectors.office_qs(person, ret.organization, VIEW).filter(pk=ret.office_id).exists()
     ):
         raise notify.AttachmentGone()  # the person no longer reaches this store: the papers are not sent
-    data = bre1730.build_return(ret.office, ret.year, ret.month)
+    if delivery.event_code == "br.return.submitted":
+        version = ret.versions.filter(event_id=delivery.event_id).first() or ret.versions.last()
+        if version is None:
+            raise notify.AttachmentGone()
+        files = [services_versions.file(version, fmt) for fmt in ("pdf", "xlsx")]
+    else:
+        data = bre1730.build_return(ret.office, ret.year, ret.month)
+        files = [
+            (bre_render.file_name(data, "pdf"), bre_render.pdf(data)),
+            (bre_render.file_name(data, "xlsx"), bre_render.xlsx(data)),
+        ]
     return [
-        (bre_render.file_name(data, "pdf"), "application/pdf", bre_render.pdf(data)),
-        (
-            bre_render.file_name(data, "xlsx"),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            bre_render.xlsx(data),
-        ),
+        (name, services_versions.KINDS[fmt], body) for fmt, (name, body) in zip(("pdf", "xlsx"), files, strict=True)
     ]
 
 
@@ -411,12 +451,15 @@ def _load(organization: Organization, pk: uuid.UUID) -> workflow_registry.Docume
 
 def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment: str) -> None:
     ret = MonthlyReturn.objects.select_for_update().select_related("office").get(pk=pk)
+    services_versions.close(ret, actor)  # what was sent is kept before a figure can change
     ret.status, ret.locked_at, ret.reopen_count, ret.updated_by = (
         ReturnStatus.REOPENED,
         None,
         ret.reopen_count + 1,
         actor,
     )
+    ret.memo_no = ""
+    services_memo.cancel(actor, "monthly_return", ret.pk, f"{selectors_memo.REOPENED}: {ret.reopen_reason}")
     ret.save()
     _record(actor, "reopened", ret, comment=comment)
 

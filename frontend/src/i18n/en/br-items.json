@@ -113,8 +113,8 @@
       "gauge": "Gauge",
       "section": "Rail section",
       "pools": "Allowed stock categories",
-      "sanction": "Sanction scale (max holding)",
-      "sanctionHint": "The default for every store; a store can have its own below.",
+      "sanction": "Sanction scale",
+      "sanctionHint": "For every store; a store can have its own below. Only printed on the monthly return. When empty, the scale of the master settings for the condition is printed.",
       "spec": "Specification",
       "papers": "Procurement papers and attachments"
     },

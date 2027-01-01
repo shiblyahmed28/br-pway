@@ -176,7 +176,8 @@
     "paperHint": "The receiving store does not work in the system yet. Add a photo or PDF of the signed challan, then close the transfer.",
     "paper": "Photo or PDF of the signed challan",
     "closePaper": "Close the transfer",
-    "closedByPaper": "Closed with the signed challan."
+    "closedByPaper": "Closed with the signed challan.",
+    "orderNo": "Order no."
   },
   "result": {
     "OK": "Accepted",

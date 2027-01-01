@@ -44,15 +44,16 @@ from core.common.exceptions import (
 from core.organizations.models import Organization
 from core.rbac.selectors import has_permission
 
-from . import rulebook, selectors, services_code, services_limits
+from . import rulebook, selectors, services_code, services_limits, services_memo
 from .models import (
     BrReqInfo,
     BrReqIssue,
     BrReturn,
+    MemoKind,
     ReqVia,
     WorkType,
 )
-from .services_out import _invalid, _quantity, _uuid, _work, engine_challan, item_words
+from .services_out import _invalid, _quantity, _uuid, _work, item_words
 
 RECEIVE = "br.store.receive"
 APPROVE = "workflow.requisition.approve"
@@ -669,6 +670,8 @@ def summary(info: BrReqInfo) -> dict[str, str]:
         "who_en": (person.name_en or person.name_bn) if person else asked_by,
         "items_bn": f"{bangla_digits(count)}টি মাল: {item_words(given[:1], 'bn')}",
         "items_en": f"{count} item(s): {item_words(given[:1], 'en')}",
+        "all_bn": item_words(given, "bn"),
+        "all_en": item_words(given, "en"),
     }
 
 
@@ -721,16 +724,23 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> BrReqIssue:
         raise InvalidState()
     picks = _picks(organization, requisition, {int(n): Decimal(q) for n, q in info.ready_qty.items()})
     count = requisition.issues.count() + 1
+    made_id, words = services_memo.new_paper_id(), summary(info)
+    memo = services_memo.give(  # before the stock rows are locked, as a direct stock out does
+        info.office, MemoKind.CHALLAN, ("requisition_issue", made_id), (words["who_bn"], words["who_en"]), actor=actor
+    )
+    challan = memo.number
     row = fulfilment.issue(actor, organization, pk, picks, f"br-req-{pk.hex}-{count}")
-    challan = engine_challan(organization, info.office)
     who, at = services_code.who_confirmed(info.otp_challenges) or (None, None)
     made = BrReqIssue.objects.create(
-        organization=organization, issue=row, requisition=requisition, challan_no=challan, ready_at=info.ready_at,
+        id=made_id, organization=organization, issue=row, requisition=requisition, challan_no=challan,
+        challan_year=memo.year, ready_at=info.ready_at,
         collected_at=timezone.now(), confirmed_by=who, confirmed_at=at, created_by=actor, updated_by=actor,
     )  # fmt: skip
     fulfilment.confirm_issue(actor, requisition, row.pk, "CODE")  # core: this one was handed over
     _not_ready(info)
     _record(actor, "issued", requisition, organization, challan_no=challan, state=Requisition.objects.get(pk=pk).state)
+    _tell("br.req.issued", info, actor, no=requisition.number, challan_no=challan,
+          items_bn=words["all_bn"], items_en=words["all_en"])  # fmt: skip
     return made
 
 

@@ -8,6 +8,7 @@ from typing import Any
 
 from django.db.models import Q, QuerySet
 
+from apps.br_items.selectors import unit_bn
 from apps.br_org import selectors as org_selectors
 from apps.br_org.approvals import ancestor
 from apps.br_org.models import Office, OfficeStatus
@@ -81,7 +82,7 @@ def request_row(r: TransferRequest, *, actor: User | None = None, detail: bool =
     lines = r.lines.select_related("item__base_uom", "pool", "grade").order_by("created_at", "pk")
     row["lines"] = [
         {"id": str(x.pk), "item": str(x.item_id), "item_code": x.item.code, "item_name_bn": x.item.name_bn, "item_name_en": x.item.name_en,
-         "uom": x.item.base_uom.code, "pool": x.pool.code if x.pool else "", "grade": x.grade.code, "qty_needed": x.qty_needed,
+         "uom": x.item.base_uom.code, "uom_bn": unit_bn(x.item.base_uom), "pool": x.pool.code if x.pool else "", "grade": x.grade.code, "qty_needed": x.qty_needed,
          "qty_ordered": x.qty_ordered}
         for x in lines
     ]  # fmt: skip
@@ -104,7 +105,7 @@ def order_row(o: TransferOrderInfo, *, detail: bool = False) -> dict[str, Any]:
     row: dict[str, Any] = {
         "id": str(o.pk), "number": o.transfer.number, "stage": o.stage, "source": _names(o.source), "destination": _names(o.destination),
         "lines": [line_row(x) for x in o.lines.all()],
-        "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
+        "order_no": o.order_no, "challan_no": o.challan_no, "gate_pass_no": o.gate_pass_no, "inspection_required": o.inspection_required,
         "carrier": {"id": str(o.carrier_id), "name_bn": o.carrier.name_bn, "name_en": o.carrier.name_en} if o.carrier else None,
         "ordered_by_role": o.ordered_by_role, "resolver_office": _names(o.resolver_office), "created_at": o.created_at,
         "dispatched_at": o.dispatched_at, "received_at": o.received_at, "closed_by_paper": o.closed_by_paper,
@@ -167,10 +168,24 @@ def items_for(organization: Organization, q: str, ids: list[str] | None = None) 
             Q(code__icontains=q.strip()) | Q(name_en__icontains=q.strip()) | Q(name_bn__icontains=q.strip())
         )
     return [
-        {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code}
+        {
+            "id": str(i.pk),
+            "code": i.code,
+            "name_bn": i.name_bn,
+            "name_en": i.name_en,
+            "uom": i.base_uom.code,
+            "uom_bn": unit_bn(i.base_uom),
+        }
         for i in rows.order_by("code")[:30]
     ] + [
-        {"id": str(i.pk), "code": i.code, "name_bn": i.name_bn, "name_en": i.name_en, "uom": i.base_uom.code}
+        {
+            "id": str(i.pk),
+            "code": i.code,
+            "name_bn": i.name_bn,
+            "name_en": i.name_en,
+            "uom": i.base_uom.code,
+            "uom_bn": unit_bn(i.base_uom),
+        }
         for i in Item.objects.filter(organization=organization, pk__in=[x for x in (ids or []) if _is_uuid(x)])
         .exclude(pk__in=[i.pk for i in rows.order_by("code")[:30]])
         .select_related("base_uom")

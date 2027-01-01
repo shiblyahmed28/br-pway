@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import abstractmethod
 from typing import ClassVar
 
 from django.conf import settings
@@ -29,5 +30,6 @@ class KeyedSmsAdapter(SmsAdapter):
             )
         return self.deliver(to, text, sender)
 
+    @abstractmethod
     def deliver(self, to: str, text: str, sender: str) -> SmsResult:
-        raise NotConfigured(f"The {self.label} HTTP call is not written yet (a later prompt adds it).")
+        """The HTTP call of this gateway."""

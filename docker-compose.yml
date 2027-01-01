@@ -14,8 +14,10 @@ x-backend: &backend
     EMAIL_HOST: mailpit  # dev inbox (profile `dev`); production sets real SMTP in .env
     EMAIL_PORT: "1025"
     MAILPIT_API_URL: http://mailpit:8025
+    FCM_SERVICE_ACCOUNT_FILE: /run/fcm.json  # the file named in .env, mounted below
   volumes:
     - ./backend:/app
+    - ${FCM_SERVICE_ACCOUNT_FILE:-/dev/null}:/run/fcm.json:ro
     - ./docs:/docs:ro  # tests compare the code with docs/ (never in production)
   restart: unless-stopped
   networks: [internal]

@@ -26,6 +26,7 @@ from apps.masterdata.models import Item
 from apps.workflow.models import ApprovalInstance, InstanceStatus
 from core.accounts.models import User
 from core.audit.models import AuditLog
+from core.common.digits import bangla_digits
 from core.organizations.tests.fixtures import client_for
 from core.rbac.models import RoleAssignment
 from core.settings_registry import services as settings_services
@@ -373,7 +374,7 @@ def test_the_receiver_without_a_login_gets_an_sms_with_challan_and_items(org, w)
     challan = w.finish(pk).json()["challan_no"]
     row = Delivery.objects.get(event_code="br.direct_out.posted", recipient_kind="REQUESTER")
     assert row.channel == "SMS" and row.recipient is None and "1711000001" in row.address
-    assert challan in row.body and "২৫" in row.body
+    assert bangla_digits(challan) in row.body and "২৫" in row.body
 
 
 def test_the_receiver_with_a_login_gets_it_on_the_bell(org, w):

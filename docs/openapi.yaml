@@ -3022,6 +3022,39 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/memo-register/:
+    get:
+      operationId: v1_br_memo_register_retrieve
+      description: 'Every number that was given: `?office=&kind=&state=&year=&q=`.'
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/memo-register/excel/:
+    get:
+      operationId: v1_br_memo_register_excel_retrieve
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/br/monthly-returns/:
     get:
       operationId: v1_br_monthly_returns_retrieve
@@ -3125,7 +3158,9 @@ paths:
   /api/v1/br/monthly-returns/{id}/file/:
     get:
       operationId: v1_br_monthly_returns_file_retrieve
-      description: 'The return''s paper: `?fmt=pdf|xlsx`.'
+      description: |-
+        The return's paper: `?fmt=pdf|xlsx`, `?pool=<code>` for the PDF of one category, `?version=<n>` for the files of
+        an earlier submit. A submitted return gives the files as they were sent.
       parameters:
       - in: path
         name: id
@@ -4592,29 +4627,6 @@ paths:
                 type: string
                 format: binary
           description: ''
-  /api/v1/br/reports/bre1730/:
-    get:
-      operationId: v1_br_reports_bre1730_retrieve
-      description: |-
-        The B.R.E/1730 of one store for one month: `?office=<key>&month=YYYY-MM&fmt=json|pdf|xlsx`. A store outside the
-        caller's reach is 404.
-      tags:
-      - v1
-      security:
-      - webSession: []
-        appToken: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-            application/pdf:
-              schema:
-                type: string
-                format: binary
-          description: ''
   /api/v1/br/reports/catalogue/:
     get:
       operationId: v1_br_reports_catalogue_retrieve
@@ -5968,6 +5980,65 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/br/store-settings/memo/:
+    get:
+      operationId: v1_br_store_settings_memo_retrieve
+      description: The memo numbers of every store. `POST ?check=1` only answers with
+        the preview.
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: v1_br_store_settings_memo_create
+      description: The memo numbers of every store. `POST ?check=1` only answers with
+        the preview.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoWriteRequest'
+        required: true
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/br/store-settings/memo/{id}/:
+    delete:
+      operationId: v1_br_store_settings_memo_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - v1
+      security:
+      - webSession: []
+        appToken: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/br/store-settings/overrides/:
     put:
       operationId: v1_br_store_settings_overrides_update
@@ -6711,8 +6782,8 @@ paths:
     get:
       operationId: v1_br_verify_challan_retrieve
       description: |-
-        Public: what anyone with the QR code sees about a challan (number, date, offices, item count). The code is the
-        credential, like a signed download link: with a wrong hash an anonymous caller gets 401 (a signed-in one 404).
+        Public: what anyone with the QR code sees about a paper (genuine or not, number, date, store, number of lines,
+        state). The random key in the address is the credential; any other key is a "not found" page.
       parameters:
       - in: path
         name: code
@@ -6723,6 +6794,12 @@ paths:
       - v1
       responses:
         '200':
+          content:
+            text/html:
+              schema:
+                type: string
+          description: ''
+        '404':
           content:
             text/html:
               schema:
@@ -21383,6 +21460,36 @@ components:
       properties:
         is_default:
           type: boolean
+    MemoWriteRequest:
+      type: object
+      properties:
+        office:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 20
+        digits:
+          type: integer
+        parts:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 10
+        valid_from:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 300
+      required:
+      - digits
+      - kind
+      - office
+      - parts
+      - valid_from
     MethodBaaEnum:
       enum:
       - WEIGHTED_AVERAGE

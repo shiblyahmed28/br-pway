@@ -51,7 +51,7 @@ def issue_100(w):  # noqa: F811
 def test_the_issue_reports_add_up_to_what_was_issued(org, w):  # noqa: F811
     issue_100(w)
     out = table(w.keeper, org, "direct_stock_out").rows
-    assert len(out) == 1 and out[0]["qty"] == D(100) and out[0]["voucher"].startswith("CH")
+    assert len(out) == 1 and out[0]["qty"] == D(100) and out[0]["voucher"].startswith("54.01.")
     assert out[0]["party"] and out[0]["work"]
     by_item = table(w.keeper, org, "item_issue_by_item")
     assert [r["qty"] for r in by_item.rows] == [D(100)] and by_item.totals["n"] == 1
@@ -87,7 +87,7 @@ def test_a_transfer_shows_in_the_report_and_the_ledgers_of_both_stores(org, lab)
     order = lab.made(200)
     lab.leave(order["id"], "ssae_lkm")
     rows = table(lab.sk_lkm, org, "transfer_report").rows
-    assert rows and rows[0]["qty"] == D(200) and rows[0]["challan"].startswith("CH")
+    assert rows and rows[0]["qty"] == D(200) and rows[0]["challan"].startswith("54.01.")
     sent = table(lab.sk_lkm, org, "ledger_summary").rows[0]
     assert sent["transfer_out"] == D(200)
 

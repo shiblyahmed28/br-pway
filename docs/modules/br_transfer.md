@@ -77,7 +77,7 @@ stateDiagram-v2
 | Event code | Default recipients |
 |---|---|
 | `br.transfer.requested` | APPROVER (sub-division) |
-| `br.transfer.ordered` | both offices SSAE+SK (in-app, SMS, email) |
+| `br.transfer.ordered` | both offices SSAE+SK and the officer who ordered (bell, push, SMS without the app) |
 | `br.transfer.report_submitted` | APPROVER (the posts of `br.transfer.inspect_approver_posts` above the receiving store) |
 | `br.transfer.dispatched` | destination |
 | `br.transfer.received` | source, orderer, requester (who asked for the transfer). The person whose store requisition it was asked for gets `br.req.stock_arrived` |
@@ -89,7 +89,7 @@ stateDiagram-v2
 - An order that waited for the old release step of the In-Charge (stage `WAITING_DISPATCH`, type `br_transfer_dispatch`) can still be answered, or the keeper asks for the code instead.
 - Inspection (`inspection_required`): set by the orderer's flag, or by `policy.inspection_required(destination, value)` (office override, system switch, value threshold). Receiving waits for an approved report and cannot exceed `accepted_qty` of the line.
 - Difference: stage `SHORTAGE`, approval type `br_transfer_shortage`. Approval writes the short and damaged quantity off in core (`resolve_discrepancy WRITE_OFF`) and closes the order.
-- Numbers: requests `TRQ…` (series `br.transfer_request`), challan from `br.challan`, gate pass from `br.gatepass` (when `br.gatepass.on_dispatch`).
+- Numbers: requests `TRQ…` (series `br.transfer_request`), order, challan and gate pass from the memo number of the sending store (14.1, `modules/memo_numbers.md`; the gate pass when `br.gatepass.on_dispatch`).
 
 ## Built in 5.2 (UI)
 `/br/transfer` (`TransferPage`: workflow strip, `FinderCard`, requests, active transfers, `RequestForm`, `OrderDrawer`) and `/br/transfer/:id` (`TransferDetailPage`: timeline, dispatch, inspection, receive, cancel, each shown to the role that holds the permission). The shortage link on a requisition line opens the request form prefilled (`?item=&qty=&office=&requisition=`). Menu: Daily work for dispatchers, Monitoring for order-only posts. Strings: `i18n/{bn,en}/br-transfer.json`. The order wording is always rendered in Bangla (it is printed on the challan).

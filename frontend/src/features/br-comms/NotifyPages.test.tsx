@@ -11,7 +11,10 @@ import TemplatesPage from './TemplatesPage';
 
 const MATRIX = {
   channels: ['IN_APP', 'EMAIL', 'SMS', 'PUSH'],
-  sms_provider: 'mock',
+  state: {
+    sms: { provider: 'mock', missing: [] as string[], used_today: 12, daily_limit: 1000 },
+    push: { provider: 'mock', missing: [] as string[], phones: 3 },
+  },
   events: [
     {
       code: 'br.user.created',
@@ -62,7 +65,9 @@ describe('NotificationMatrixPage', () => {
     );
     renderApp(<NotificationMatrixPage />);
     expect(await screen.findByText('Organisation and users')).toBeInTheDocument();
-    expect(screen.getByText('Mock (demo)')).toBeInTheDocument();
+    expect(screen.getAllByText('Mock (demo)')).toHaveLength(2); // SMS and push
+    expect(screen.getByText(/Today 12 of 1000/)).toBeInTheDocument();
+    expect(screen.getByText(/Phones with the app: 3/)).toBeInTheDocument();
     expect(screen.getByText('SSAE of the office')).toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Save changes' });
     expect(save).toBeDisabled();
@@ -94,7 +99,23 @@ describe('NotificationMatrixPage', () => {
     renderApp(<NotificationMatrixPage />);
     expect(await screen.findByText('সংগঠন ও ব্যবহারকারী')).toBeInTheDocument();
     expect(screen.getByText('অফিসের SSAE')).toBeInTheDocument();
-    expect(screen.getByText('মক (ডেমো)')).toBeInTheDocument();
+    expect(screen.getAllByText('মক (ডেমো)')).toHaveLength(2);
+    expect(screen.getByText(/আজ ১০০০টির মধ্যে ১২টি/)).toBeInTheDocument();
+  });
+
+  it('names the keys that are missing for a real provider', async () => {
+    const state = {
+      sms: { ...MATRIX.state.sms, provider: 'cloudxino' },
+      push: { provider: 'fcm', missing: ['FCM_SERVICE_ACCOUNT_FILE'], phones: 0 },
+    };
+    server.use(
+      http.get('*/api/v1/br/notify/matrix/', () => HttpResponse.json({ ...MATRIX, state })),
+    );
+    renderApp(<NotificationMatrixPage />);
+    expect(await screen.findByText('cloudxino')).toBeInTheDocument();
+    expect(
+      screen.getByText('fcm: not set up, missing in .env: FCM_SERVICE_ACCOUNT_FILE'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -144,6 +165,34 @@ describe('TemplatesPage', () => {
     version: 0,
     variables: ['office_name', 'ref'],
     ...over,
+  });
+
+  it('says why a push names no values', async () => {
+    server.use(
+      http.get('*/api/v1/br/notify/templates/', () =>
+        HttpResponse.json({
+          results: [
+            row({ variables: ['office_name'] }),
+            row({
+              channel: 'PUSH',
+              subject: 'P-Way MMS',
+              body: 'A paper is waiting.',
+              variables: [],
+            }),
+          ],
+        }),
+      ),
+      http.post('*/api/v1/br/notify/templates/preview/', () =>
+        HttpResponse.json({ subject: 'P-Way MMS', body: 'A paper is waiting.' }),
+      ),
+    );
+    renderApp(<TemplatesPage />);
+    expect(await screen.findByText('{{ office_name }}')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Channel' }));
+    await userEvent.click(await screen.findByTitle('Push'));
+    expect(await screen.findByText(/A push shows on a locked phone/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Subject')).toHaveValue('P-Way MMS');
+    expect(screen.queryByText('{{ office_name }}')).toBeNull();
   });
 
   it('previews the wording with sample values and counts SMS parts, then saves', async () => {
@@ -294,6 +343,22 @@ describe('DeliveriesPage', () => {
         within(screen.getByRole('dialog')).queryByRole('button', { name: 'Send again' }),
       ).toBeNull(),
     );
+  });
+
+  it('offers no resend for an SMS that was left out because the person has the app', async () => {
+    server.use(
+      http.get('*/api/v1/br/notify/deliveries/', () =>
+        HttpResponse.json({
+          count: 1,
+          results: [{ ...failed, status: 'SKIPPED', error: 'has_app' }],
+        }),
+      ),
+    );
+    renderApp(<DeliveriesPage />);
+    await userEvent.click(await screen.findByText('Abdul Karim'));
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText(/The person has the app/)).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: 'Send again' })).toBeNull();
   });
 
   it('offers no resend for a message that was sent', async () => {

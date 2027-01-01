@@ -45,8 +45,10 @@ BR_MAILPIT_PORT = _env.int("BR_MAILPIT_PORT", default=1025)
 SMS_PROVIDER = _env("SMS_PROVIDER", default="mock")
 SMS_API_KEY = _env("SMS_API_KEY", default="")
 SMS_API_SECRET = _env("SMS_API_SECRET", default="")  # CloudXino
-SMS_USERNAME = _env("SMS_USERNAME", default="")
 SMS_SENDER_ID = _env("SMS_SENDER_ID", default="")
+# Push to the phones of the app (14.5). `fcm` needs the service account file of the Firebase project.
+PUSH_PROVIDER = _env("PUSH_PROVIDER", default="mock")
+FCM_SERVICE_ACCOUNT_FILE = _env("FCM_SERVICE_ACCOUNT_FILE", default="")
 
 CELERY_BEAT_SCHEDULE["br-send-queued-emails"] = {  # type: ignore[has-type]
     "task": "br_comms.send_queued_emails",
@@ -76,6 +78,11 @@ CELERY_BEAT_SCHEDULE["br-waiting-papers"] = {  # type: ignore[has-type]
 CELERY_BEAT_SCHEDULE["br-monthly-return-daily"] = {  # type: ignore[has-type]
     "task": "br_reports.monthly_return_daily",
     "schedule": crontab(minute=0),  # hourly; runs at `br.jobs.return_hour` (06:00)
+}
+
+CELERY_BEAT_SCHEDULE["br-keep-return-files"] = {  # type: ignore[has-type]
+    "task": "br_reports.keep_return_files",
+    "schedule": crontab(minute=40),  # files of a submitted return that a stopped worker left unmade
 }
 
 CELERY_BEAT_SCHEDULE["br-scheduled-reports"] = {  # type: ignore[has-type]

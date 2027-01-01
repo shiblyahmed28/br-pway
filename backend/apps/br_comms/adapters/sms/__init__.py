@@ -9,7 +9,7 @@ from .base import SmsAdapter, SmsResult, count_segments
 
 __all__ = ["PROVIDERS", "SmsAdapter", "SmsResult", "count_segments", "get_sms_adapter"]
 
-PROVIDERS = ("mock", "cloudxino", "bulksmsbd", "mimsms", "sendmysms")
+PROVIDERS = ("mock", "cloudxino")
 
 
 def get_sms_adapter(provider: str | None = None) -> SmsAdapter:
@@ -22,16 +22,4 @@ def get_sms_adapter(provider: str | None = None) -> SmsAdapter:
         from .cloudxino import CloudXinoSmsAdapter
 
         return CloudXinoSmsAdapter()
-    if chosen == "bulksmsbd":
-        from .bulksmsbd import BulkSmsBdAdapter
-
-        return BulkSmsBdAdapter()
-    if chosen == "mimsms":
-        from .mimsms import MimSmsAdapter
-
-        return MimSmsAdapter()
-    if chosen == "sendmysms":
-        from .sendmysms import SendMySmsAdapter
-
-        return SendMySmsAdapter()
     raise ImproperlyConfigured(f"SMS_PROVIDER must be one of {', '.join(PROVIDERS)}; it is '{chosen}'.")

@@ -188,6 +188,7 @@ class BrIssueInfo(BaseModel, OrgOwnedModel):
     expects_recovery = models.BooleanField(default=False)
     expected_recovery_qty = models.DecimalField(max_digits=14, decimal_places=3, null=True, blank=True)
     challan_no = models.CharField(max_length=40, blank=True)
+    challan_year = models.PositiveSmallIntegerField(default=0, db_default=0)  # of a memo number; 0: older numbers
     # the codes asked for: {"issuer": challenge id, "receiver": challenge id}
     otp_challenges = models.JSONField(default=dict, blank=True)
     split_parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
@@ -209,7 +210,9 @@ class BrIssueInfo(BaseModel, OrgOwnedModel):
                 name="br_issue_km_order",
             ),
             models.UniqueConstraint(
-                fields=["organization", "challan_no"], condition=~Q(challan_no=""), name="uniq_br_issue_challan"
+                fields=["organization", "challan_no", "challan_year"],
+                condition=~Q(challan_no=""),
+                name="uniq_br_issue_challan_year",
             ),
         ]
         indexes = [models.Index(fields=["office", "stage"], name="br_issue_office_stage_idx")]
@@ -364,6 +367,7 @@ class BrReqIssue(BaseModel, OrgOwnedModel):
     issue = models.OneToOneField("workflow.RequisitionIssue", on_delete=models.PROTECT, related_name="br_issue")
     requisition = models.ForeignKey("workflow.Requisition", on_delete=models.PROTECT, related_name="+")
     challan_no = models.CharField(max_length=60)
+    challan_year = models.PositiveSmallIntegerField(default=0, db_default=0)  # of a memo number; 0: older numbers
     ready_at = models.DateTimeField(null=True, blank=True)
     collected_at = models.DateTimeField(null=True, blank=True)
     otp_challenge = models.CharField(max_length=64, blank=True)
@@ -372,7 +376,11 @@ class BrReqIssue(BaseModel, OrgOwnedModel):
     confirmed_at = models.DateTimeField(null=True, blank=True)  # when the In-Charge's code was right
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["organization", "challan_no"], name="br_reqissue_challan_uniq")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "challan_no", "challan_year"], name="br_reqissue_challan_year_uniq"
+            )
+        ]
 
 
 class ReturnStage(models.TextChoices):
@@ -605,4 +613,93 @@ class ReversalRequest(BaseModel, OrgOwnedModel):
                 condition=Q(stage__in=["WAITING", "SENT_BACK"]),
                 name="br_reversal_one_open",
             )
+        ]
+
+
+# ---------------------------------------------------------------- memo numbers (14.1, docs/modules/memo_numbers.md)
+class MemoKind(models.TextChoices):
+    MAIN = "MAIN", "Every paper without a number of its own"
+    CHALLAN = "CHALLAN", "Challan"
+    GATE_PASS = "GATE_PASS", "Gate pass"
+    TRANSFER_ORDER = "TRANSFER_ORDER", "Transfer order"
+    MONTHLY_RETURN = "MONTHLY_RETURN", "Monthly return"
+
+
+class MemoFile(BaseModel, OrgOwnedModel):
+    """One official file number, for example `54.01.0000.207.53.003.23`. It belongs to one store and is never given to
+    another. Kept in Latin digits; papers print it in Bangla."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    digits = models.PositiveSmallIntegerField()  # 18 or 22
+    text = models.CharField(max_length=40)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "text"], name="uniq_br_memo_file"),
+            models.CheckConstraint(condition=Q(digits__in=(18, 22)), name="br_memo_file_digits"),
+        ]
+
+    def __str__(self) -> str:
+        return self.text
+
+
+class MemoAssignment(BaseModel, OrgOwnedModel):
+    """From `valid_from` on, papers of this kind of the store carry this file number."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=20, choices=MemoKind.choices)
+    file = models.ForeignKey(MemoFile, on_delete=models.PROTECT, related_name="assignments")
+    valid_from = models.DateField()
+    reason = models.CharField(max_length=300)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["office", "kind", "valid_from"], name="uniq_br_memo_assignment"),
+        ]
+
+
+class MemoCounter(BaseModel, OrgOwnedModel):
+    """The last issue number of a file in one year. Changed only while the file row is locked."""
+
+    file = models.ForeignKey(MemoFile, on_delete=models.PROTECT, related_name="+")
+    year = models.PositiveSmallIntegerField()
+    last = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["file", "year"], name="uniq_br_memo_counter")]
+
+
+class MemoState(models.TextChoices):
+    GIVEN = "GIVEN", "Given"
+    CANCELLED = "CANCELLED", "Cancelled"
+
+
+class MemoEntry(BaseModel, OrgOwnedModel):
+    """One line of the register. The issue numbers restart on 1 January, so a number is told apart by number and year
+    (D-BR-138). Nothing is ever deleted here."""
+
+    office = models.ForeignKey("br_org.Office", on_delete=models.PROTECT, related_name="+")
+    file = models.ForeignKey(MemoFile, on_delete=models.PROTECT, related_name="entries")
+    year = models.PositiveSmallIntegerField()
+    seq = models.PositiveIntegerField()
+    number = models.CharField(max_length=40)
+    kind = models.CharField(max_length=20, choices=MemoKind.choices)
+    given_on = models.DateField()  # in Dhaka
+    receiver_bn = models.CharField(max_length=200, blank=True)
+    receiver_en = models.CharField(max_length=200, blank=True)
+    paper_type = models.CharField(max_length=30)  # direct_out, requisition_issue, transfer, monthly_return
+    paper_id = models.UUIDField()
+    state = models.CharField(max_length=10, choices=MemoState.choices, default=MemoState.GIVEN)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["file", "year", "seq"], name="uniq_br_memo_entry"),
+            models.CheckConstraint(condition=Q(seq__gte=1) & ~Q(kind="MAIN"), name="br_memo_entry_valid"),
+        ]
+        indexes = [
+            models.Index(fields=["office", "-given_on"], name="br_memo_office_day_idx"),
+            models.Index(fields=["number", "year"], name="br_memo_number_idx"),
+            models.Index(fields=["paper_id"], name="br_memo_paper_idx"),
         ]

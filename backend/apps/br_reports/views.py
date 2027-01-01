@@ -9,7 +9,6 @@ from typing import Any
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
-from rest_framework.exceptions import NotAuthenticated
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -20,20 +19,27 @@ from core.common.exceptions import NotFoundError, ValidationFailed
 from core.organizations.context import current_organization
 from core.rbac.api.permissions import RequiresPermission
 
-from . import bre1730, bre_render, catalogue, challan, english, export, papers, services_catalogue
+from . import (
+    bre_render,
+    catalogue,
+    challan,
+    english,
+    export,
+    papers,
+    public_page,
+    services_catalogue,
+    services_papers,
+)
 
 VIEW = "br.reports.view"
 
 
-def _verify_url(request: Request, number: str) -> str:
-    return request.build_absolute_uri(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")
-
-
 def _paper(request: Request, data: dict[str, Any]) -> HttpResponse:
-    if not data["number"]:
-        raise NotFoundError("This document has no number yet.")  # nothing is printed before the challan number is given
-    response = HttpResponse(challan.pdf(data, _verify_url(request, data["number"])), content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="{data["kind"]}-{data["number"].replace("/", "-")}.pdf"'
+    paper = services_papers.printed(
+        request.user, current_organization(request), data, request.build_absolute_uri("/")  # type: ignore[arg-type]
+    )
+    response = HttpResponse(paper.content, content_type=paper.content_type)
+    response["Content-Disposition"] = f'inline; filename="{paper.filename}"'
     return response
 
 
@@ -63,60 +69,24 @@ class TransferPaperView(APIView):
 
 
 class VerifyChallanView(APIView):
-    """Public: what anyone with the QR code sees about a challan (number, date, offices, item count). The code is the
-    credential, like a signed download link: with a wrong hash an anonymous caller gets 401 (a signed-in one 404)."""
+    """Public: what anyone with the QR code sees about a paper (genuine or not, number, date, store, number of lines,
+    state). The random key in the address is the credential; any other key is a "not found" page."""
 
     permission_classes = [AllowAny]
+    authentication_classes: list[Any] = []  # the same page for everybody
 
-    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
-        super().initial(request, *args, **kwargs)
-        try:
-            self.number = challan.number_of(str(kwargs.get("code", "")))
-        except NotFoundError:
-            if request.user and request.user.is_authenticated:
-                raise  # a signed-in person gets the plain 404
-            raise NotAuthenticated("This code does not open a challan.") from None
-        if request.method != "GET" and not (request.user and request.user.is_authenticated):
-            raise NotAuthenticated("This page is only read.")
-
-    @extend_schema(responses={(200, "text/html"): OpenApiTypes.STR}, auth=[])
+    @extend_schema(responses={(200, "text/html"): OpenApiTypes.STR, (404, "text/html"): OpenApiTypes.STR}, auth=[])
     def get(self, request: Request, code: str) -> HttpResponse:
-        if self.number.startswith("BRE1730-"):  # the code printed on a monthly return
-            return HttpResponse(bre_render.verify_page(self.number), content_type="text/html; charset=utf-8")
-        data = challan.lookup(self.number)
-        return HttpResponse(challan.verify_page(data), content_type="text/html; charset=utf-8")
-
-
-class Bre1730View(APIView):
-    """The B.R.E/1730 of one store for one month: `?office=<key>&month=YYYY-MM&fmt=json|pdf|xlsx`. A store outside the
-    caller's reach is 404."""
-
-    permission_classes = [RequiresPermission]
-    required_permission = {"get": VIEW}
-
-    @extend_schema(responses={200: OpenApiTypes.OBJECT, (200, "application/pdf"): OpenApiTypes.BINARY})
-    def get(self, request: Request) -> Any:
-        organization = current_organization(request)
-        offices = org_selectors.office_qs(request.user, organization, VIEW)  # type: ignore[arg-type]
-        office = offices.filter(key=request.query_params.get("office", ""), warehouse__isnull=False).first()
-        if office is None:
-            raise NotFoundError("Store not found.")
+        lang, status = request.query_params.get("lang", "bn"), 200
         try:
-            year, month = (int(x) for x in request.query_params.get("month", "").split("-"))
-            if not 2000 <= year <= 2100:
-                raise ValueError(year)
-            ret = bre1730.build_return(office, year, month)
-        except (ValueError, OverflowError):
-            raise ValidationFailed("`month` must be YYYY-MM.", message_bn="`month` হবে YYYY-MM।") from None
-        fmt = request.query_params.get("fmt", "json")
-        if fmt == "pdf":
-            kind, data = "application/pdf", bre_render.pdf(ret)
-        elif fmt == "xlsx":
-            kind, data = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bre_render.xlsx(ret)
-        else:
-            return Response(bre1730.as_dict(ret))
-        response = HttpResponse(data, content_type=kind)
-        response["Content-Disposition"] = f'attachment; filename="{bre_render.file_name(ret, fmt)}"'
+            if code.startswith("BRE1730-"):  # the code printed on a monthly return
+                page = bre_render.verify_page(challan.number_of(code))
+            else:
+                page = public_page.found(services_papers.public_facts(code), lang)
+        except NotFoundError:
+            page, status = public_page.unknown(lang), 404
+        response = HttpResponse(page, content_type="text/html; charset=utf-8", status=status)
+        response["Cache-Control"] = "no-store"
         return response
 
 

@@ -81,6 +81,7 @@ class TransferOrderInfo(BaseModel, OrgOwnedModel):
     officers_bn = models.CharField(max_length=500, blank=True, default="")  # who ordered it, for the challan remarks
     carrier = models.ForeignKey("br_org.Employee", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     inspection_required = models.BooleanField(default=False)
+    order_no = models.CharField(max_length=40, blank=True, default="", db_default="")  # the memo number of the order
     gate_pass_no = models.CharField(max_length=40, blank=True, default="")
     challan_no = models.CharField(max_length=40, blank=True, default="")
     prepared_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")

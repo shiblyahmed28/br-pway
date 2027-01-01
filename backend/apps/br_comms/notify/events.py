@@ -111,6 +111,15 @@ def register_all() -> None:
         variables=("cap", "send_on"),
         admin_copy=True,
     )
+    r(
+        "br.sms.near_limit",
+        "br_comms",
+        "এসএমএসের দৈনিক সীমা কাছে",
+        "Daily SMS limit is near",
+        ("ADMIN",),
+        variables=("used", "limit"),
+        admin_copy=True,
+    )
     # br_items
     r("br.opening.submitted", "br_items", "প্রারম্ভিক স্টক জমা", "Opening stock submitted", ("APPROVER",))
     r(
@@ -254,6 +263,14 @@ def register_all() -> None:
         ("REQUESTER",),
     )
     r("br.req.ready", "br_store", "মালামাল প্রস্তুত", "Items ready to collect", ("REQUESTER",))
+    r(
+        "br.req.issued",
+        "br_store",
+        "চাহিদার মালামাল দেওয়া হয়েছে",
+        "Items of a requisition were handed out",
+        ("REQUESTER",),
+        variables=("challan_no", "items"),
+    )
     _back = ("item_name", "qty", "uom")
     r("br.req.return_requested", "br_store", "ফেরতের অনুরোধ", "Return requested", _STORE, variables=_back)
     r("br.req.return_accepted", "br_store", "ফেরত গৃহীত", "Return accepted", ("REQUESTER",), variables=_back)
@@ -270,13 +287,14 @@ def register_all() -> None:
     )
     # br_transfer (the destination or the other store is named with `extra_office_ids`)
     r("br.transfer.requested", "br_transfer", "স্থানান্তরের অনুরোধ", "Transfer requested", ("APPROVER",))
-    r("br.transfer.ordered", "br_transfer", "স্থানান্তরের আদেশ", "Transfer ordered", _STORE, variables=_TRANSFER)
+    _moving = (*_STORE, "SUBJECT")  # SUBJECT: the officer who ordered it
+    r("br.transfer.ordered", "br_transfer", "স্থানান্তরের আদেশ", "Transfer ordered", _moving, variables=_TRANSFER)
     r(
         "br.transfer.dispatched",
         "br_transfer",
         "স্থানান্তর পাঠানো হয়েছে",
         "Transfer dispatched",
-        _STORE,
+        _moving,
         variables=_TRANSFER,
     )
     r(

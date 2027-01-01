@@ -226,3 +226,56 @@ Why: the rule in WORKFLOW.md could not be used, and stock may change only throug
 Context: `make check` ran vitest beside pytest, each on every core. On a busy machine the long form tests ran out of time twice (BUG-224).
 Decision: lint and the frontend tests run first, then pytest. The import speed test carries the mark `timing` and runs alone.
 Why: the time limits stay as they are and mean something. Cost: about five minutes more in `make ci`.
+
+### D-BR-138: A memo number is unique together with its year  (2026-12-31) · Status: accepted
+Context: `docs/WORKFLOW.md` lets the issue number start again on 1 January and also says a number is never used twice. With the same file number, `….২৩.১` comes back every January, and the database refused a repeated challan number: the first stock out of a new year would have failed.
+Decision (Shibly, 2026-12-31): number and year together are unique. The date on the paper tells the two apart, and the QR check holds the year.
+Not chosen: a new file number for every store each year, or no restart.
+
+### D-BR-139: When a paper gets its memo number, and when it is cancelled  (2026-12-31) · Status: accepted
+- One main number per store covers the four papers; a kind of paper may have its own. Kinds with the same number share one counter.
+- A transfer order takes its number from the sending store, because the officer who orders has no memo number.
+- A monthly return gets its number when it is submitted. Re-opening cancels it, and the next submit takes a new one.
+- The year is that of the day the number is given, in Dhaka, also for a late entry.
+- A move between stock categories is none of the four papers and keeps its own number series. Papers from before keep their number.
+- A live store without a memo number writes no numbered paper until the Admin has set one.
+- Demo numbers: Tongi has the number of its real challan, the office part of the others is made up.
+
+### D-BR-140: Original, copy, signatures and number of a challan and its gate pass  (2026-12-31) · Status: accepted
+Context: step 14.2 asks for the layout of the mockup, a random key in the QR code, "copy" on a reprint and a gate pass with the same number. Some details were open.
+- The original is the first print by the Store Keeper or SSAE of the store that wrote the paper. Anybody else gets a copy and does not use up the original.
+- The three places are those of the real Tongi challan: receiver, representative, supplier. The supplier is the SSAE whose code let the items go. This replaces D-BR-048 (11), which also printed the Store Keeper. The first build's emblem, item code and stock category are not on the mockup and are no longer printed.
+- The gate pass has the number of its challan. A number of its own only when the Admin set one for the kind "gate pass" (D-BR-139 gave it a new number every time).
+- The key is 128 random bits in `br_reports_paperprint`. Codes printed before still open, because printed papers cannot be changed.
+- A wrong key gives a "not found" page (404) to everybody. The route is therefore in the list of public routes of the permission tests; the key is its guard.
+
+### D-BR-141: Details of the B.R.E/1730 print  (2026-12-31) · Status: accepted
+Context: step 14.3 rebuilds the form from the mockup. These details were open.
+- All five categories are printed, also one with nothing in it, so nobody asks whether a page is missing.
+- The scale is the figure itself (65, 60, 50), not a percentage. A scale of the item or store wins over the one by condition. The made-up scales of the demo items are no longer seeded.
+- Differences from the mockup: the district and the memo number stand under "B.R.E/1730" (BR's form has the district, 14.1 added the memo number), signers are printed by name, and a check code is at the end. New items say "নতুন" where the mockup has "New", because BR papers are in Bangla. The closing balance is not bold. Mockup and print side by side: `docs/audits/phase-14-bre1730.png`.
+- Our internal issue and receipt numbers are printed only when there is no challan or voucher.
+- `/br/reports/bre1730/` and the setting `br.stock.over_sanction_warn` are removed (CO-261, CO-257).
+- A request may take 120 s instead of 30 s, for a very busy month.
+- The backend image holds its libraries compiled (`UV_COMPILE_BYTECODE=1`). It is 0.1 GB larger, and a new process no longer spends seconds of its first requests on compiling (BUG-226).
+- Every PDF is written by `core/common/pdf.py::write_pdf`. It moves a position step that WeasyPrint puts at the end of a text instruction to the next one, because the PDF engine of Chrome drops it (BUG-227). A test refuses another way of writing a PDF.
+
+### D-BR-142: Versions, receivers and jobs of the monthly return  (2027-01-01) · Status: accepted
+Context: step 14.4. docs/WORKFLOW.md says what happens; these details were open.
+- The files of a submitted return are made by the worker right after the submit, not while the SSAE waits: a busy store takes up to a minute. They are always made before the month can be opened again.
+- Returns submitted before this step get a version as well. Its files come from the ledger of the locked month. What was sent before an earlier re-opening was never stored and cannot be brought back.
+- Papers that wait no longer stop the check (this replaces that part of D-BR-048 (14) and D-BR-101, as docs/WORKFLOW.md wins). Papers of earlier months are listed too, and approved stock outs that were not handed out.
+- A level taken out of `br.return.recipients` gets nothing of a submitted return. It still reads in the app that a return is missing, without the draft by mail. At least one level stays on.
+- The notification matrix still decides the channel. Both must say yes.
+- Older months a store missed are drafted from its first return, or the month it went live. Last month is drafted for every live store, as before.
+
+### D-BR-143: Push, SMS and e-mail: who has the app, what a push says, the SMS limit  (2027-01-01) · Status: accepted
+Context: step 14.5 builds "Messages" of docs/WORKFLOW.md. These details were open.
+- A person "has the app" when one of their phones reported in during the last 60 days and push can reach it. A mock push beside a real SMS gateway does not count, or people would hear nothing. When Firebase reports that the app is gone from the last phone, the SMS goes after all.
+- SMS goes to people without the app only for the events of the table in docs/WORKFLOW.md. All other events are bell and push. The Admin can switch SMS on for more.
+- E-mail is off for approvals and papers, as the table names e-mail only for the monthly return. It stays on for a return that is missing, scheduled reports and the welcome of a new user. The Admin can switch it on again; switches the Admin had already changed were not touched.
+- The Store Keeper is no longer told of low stock: the table names the SSAE and the AEN/SAEN.
+- A push has a short text of its own per group of events, without names, items or quantities. The Admin may change the words but cannot put values into them.
+- SMS are counted in parts, because the gateway charges per part. Default limit 1000 parts a day, warning at 80% once a day. Above it, a message is not sent later either: the bell has it. Codes and login links always go and are counted.
+- Firebase is called directly over HTTPS with the existing `cryptography` package; no new package.
+- BulkSMSBD, MiM SMS and SendMySMS are removed (CO-209). They never sent anything.

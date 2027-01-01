@@ -116,7 +116,7 @@ def test_a_dispatch_makes_a_gate_pass_or_not(org, lab):  # noqa: F811
         sent = lab.leave(lab.made(10)["id"], "sk_lkm").json()
         assert sent["stage"] == "IN_TRANSIT" and sent["challan_no"]
         numbers.append(sent["gate_pass_no"])
-    assert numbers[0].startswith("GP") and not numbers[1]
+    assert ".53.003.23." in numbers[0] and not numbers[1]
 
 
 @pytest.mark.setting("br.map.default_view")
@@ -133,6 +133,16 @@ def test_the_sender_of_an_sms(org):
     put(org, "br.sms.sender", "RAILWAY")
     comms_services.send_sms("01911000456", "two")
     assert dict(SmsOutbox.objects.values_list("text", "sender")) == {"one": "BR PWAY", "two": "RAILWAY"}
+
+
+@pytest.mark.setting("br.sms.daily_limit")
+def test_the_daily_limit_of_sms(org):
+    assert comms_services.sms_limit() == 1000
+    assert comms_services.send_sms("01911000456", "one").status == "MOCKED"
+    put(org, "br.sms.daily_limit", 1)
+    assert comms_services.send_sms("01911000456", "two").error == "daily_limit"
+    put(org, "br.sms.daily_limit", 2)
+    assert comms_services.send_sms("01911000456", "two").status == "MOCKED"
 
 
 @pytest.mark.setting("br.email.daily_cap")

@@ -81,9 +81,10 @@ def test_history_lies_in_the_past_and_went_through_the_papers(told):
     issues = BrIssueInfo.objects.filter(office__key=CML)
     assert issues.filter(stage="POSTED").exclude(challan_no="").count() >= 5
     first = found(issues.order_by("created_at").first())
-    assert first.created_at < now - timedelta(days=20)  # the lists and reports go by the creation time
+    this_month = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    assert first.created_at < this_month  # the lists and reports go by the creation time
     logged = AuditLog.objects.filter(object_id=first.document_id, action="br_store.direct_out.posted").first()
-    assert logged is not None and logged.at < now - timedelta(days=20)
+    assert logged is not None and logged.at < this_month
     assert DailySnapshot.objects.filter(office__key=CML, issues_qty__gt=0).exists()
 
 
@@ -102,6 +103,13 @@ def test_returns_of_last_month_cumilla_still_a_draft(told):
     for row in rows.values():
         late = row.due_on < timezone.localdate()
         assert row.status == "LOCKED" or row.office.key == CML or row.status == ("NOT_SUBMITTED" if late else "DRAFT")
+
+
+def test_every_return_adds_up(told):
+    """14.3: opening + receipts - issues = closing = the next opening, for each store and month of the story."""
+    out = StringIO()
+    call_command("br_return_check", stdout=out)
+    assert "Returns verified" in out.getvalue()
 
 
 def test_nothing_is_sent_to_anybody(told, mailoutbox):

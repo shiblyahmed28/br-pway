@@ -136,6 +136,9 @@ function setup() {
   };
   server.use(
     http.get('*/api/v1/br/store-settings/', () => HttpResponse.json(SETTINGS)),
+    http.get('*/api/v1/br/store-settings/memo/', () =>
+      HttpResponse.json({ formats: {}, kinds: ['MAIN'], today: '2026-12-31', stores: [] }),
+    ),
     http.get('*/api/v1/br/store-settings/limits/', ({ request }) =>
       HttpResponse.json(
         new URL(request.url).searchParams.get('office')

@@ -241,6 +241,7 @@ beforeEach(async () => {
   fake.state.layers = [];
   fake.state.zoom = 5;
   fake.state.jumped = null;
+  fake.state.flown = null;
   await act(() => i18n.changeLanguage('en'));
   serveMe(meFixture({ permissions: [perm('br.map.view')] }));
   serve();
@@ -302,6 +303,19 @@ describe('RailMapPage', () => {
     expect(pins()).toHaveLength(2);
     await user.click(screen.getByRole('checkbox', { name: 'SSAE/WAY offices' }));
     await waitFor(() => expect(pins().every((m) => m.el.style.display === 'none')).toBe(true));
+  });
+
+  // BUG-236
+  it('goes to a place that was searched before the map had loaded', async () => {
+    const user = userEvent.setup();
+    renderApp(<RailMapPage />);
+    await screen.findByTestId('fake-map');
+    await user.type(screen.getByRole('textbox', { name: 'Search' }), 'আখা');
+    await screen.findByRole('button', { name: /Akhaura.*Station/ });
+    await user.keyboard('{Enter}');
+    expect(fake.state.flown).toBeNull();
+    await act(async () => fake.state.ready?.(fake.map));
+    await waitFor(() => expect(fake.state.flown).toMatchObject({ center: [91.2, 23.9], zoom: 9 }));
   });
 
   it('finds a station by Bangla name, flies there and opens its panel', async () => {

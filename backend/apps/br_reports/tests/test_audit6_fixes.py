@@ -139,7 +139,7 @@ def test_the_papers_of_a_return_are_not_built_for_someone_who_no_longer_reaches_
 
     from django.utils import timezone
 
-    from apps.br_reports import services
+    from apps.br_reports import services, services_versions
     from apps.br_reports.models import MonthlyReturn, ReturnStatus
 
     ret = MonthlyReturn.objects.create(
@@ -147,6 +147,9 @@ def test_the_papers_of_a_return_are_not_built_for_someone_who_no_longer_reaches_
         due_on=timezone.localdate() + timedelta(days=3), drafted_at=timezone.now(),
     )  # fmt: skip
     ok = Delivery(event_code="br.return.submitted", ref_id=str(ret.pk), recipient=lab.den)
+    with pytest.raises(notify.AttachmentGone):
+        services.papers(ok)  # nothing was ever submitted
+    services_versions.create(ret, None)
     assert len(services.papers(ok)) == 2
     outsider = Delivery(event_code="br.return.submitted", ref_id=str(ret.pk), recipient=lab.sk_cml)  # another store
     with pytest.raises(notify.AttachmentGone):

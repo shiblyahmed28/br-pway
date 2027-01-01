@@ -83,7 +83,7 @@ def test_received_in_november_and_entered_in_december_counts_in_november(org, w)
         november, december = row(w, 2026, 11), row(w, 2026, 12)
     assert november.received == D(110) and november.closing == D(110)  # the 100 of the 20th and these 10
     assert december.opening == D(110) and december.received == 0
-    assert "বিলম্বিত" not in " ".join(e.work for e in november.receipts)
+    assert "বিলম্বিত" not in " ".join(e.remark for e in november.receipts)
     move = InventoryMovement.objects.select_related("txn").get(qty_delta=10)
     assert move.counts_on == move.txn.real_date == NOV_29
     assert move.posted_at.astimezone(bre1730.DHAKA).date() == DEC_2  # the ledger keeps both
@@ -96,7 +96,7 @@ def test_with_november_submitted_it_counts_in_december_with_the_remark(org, w):
         november, december = row(w, 2026, 11), row(w, 2026, 12)
     assert november.closing == D(100)
     assert december.opening == D(100) and december.received == D(10)
-    assert "বিলম্বিত এন্ট্রি, ২৯ নভেম্বর ২০২৬" in december.receipts[0].work
+    assert "বিলম্বিত এন্ট্রি, ২৯ নভেম্বর ২০২৬" in december.receipts[0].remark
     move = InventoryMovement.objects.select_related("txn").get(qty_delta=10)
     assert move.txn.real_date == NOV_29 and move.counts_on == DEC_2
 

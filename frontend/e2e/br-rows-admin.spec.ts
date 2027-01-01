@@ -146,9 +146,9 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
     .getByRole('button', { name: 'Edit' })
     .click();
   await choose(drawer, 'Gauge', /MG|Metre/);
-  await drawer.getByLabel('Sanction scale (max holding)', { exact: true }).fill('300');
+  await drawer.getByLabel('Sanction scale', { exact: true }).fill('300');
   await choose(drawer, 'Add a store', /Kushtia/, 'Kushtia');
-  await drawer.getByLabel(/^Sanction scale \(max holding\) SSAE/).fill('40');
+  await drawer.getByLabel(/^Sanction scale SSAE/).fill('40');
   await drawer.getByLabel('Default IMP').fill('25');
   await drawer.getByRole('button', { name: 'Save' }).click();
   await expect(admin.getByText('Item saved.')).toBeVisible();
@@ -159,10 +159,8 @@ print("E2E " + json.dumps({"uom": str(i.base_uom_id), "cat": str(i.category_id)}
     .getByRole('row', { name: new RegExp(mine.code) })
     .getByRole('button', { name: 'Edit' })
     .click();
-  await expect(drawer.getByLabel('Sanction scale (max holding)', { exact: true })).toHaveValue(
-    /^300/,
-  );
-  await expect(drawer.getByLabel(/^Sanction scale \(max holding\) SSAE/)).toHaveValue(/^40/);
+  await expect(drawer.getByLabel('Sanction scale', { exact: true })).toHaveValue(/^300/);
+  await expect(drawer.getByLabel(/^Sanction scale SSAE/)).toHaveValue(/^40/);
   await expect(drawer.getByLabel('Default IMP')).toHaveValue(/^25/);
   await shot(admin, 'rows-item-edit');
 
@@ -244,7 +242,7 @@ test('TC-STORE-1 to 8: the store settings', async ({ browser }) => {
     'Work types',
     'Monthly return',
     'OTP and security',
-    'Number series and labels',
+    'Memo numbers',
   ])
     await expect(nav.getByText(name, { exact: true })).toBeVisible();
   type Settings = {
@@ -576,7 +574,34 @@ print("E2E " + json.dumps([float(b.on_hand) for b in InventoryBalance.objects.fi
     const admin = await as(browser, 'br.admin', '/br/org');
     await admin.getByRole('button', { name: /\(TST\)/ }).dispatchEvent('click');
     const going = admin.getByRole('region', { name: 'Going live' });
+    // TC-MEMO-1 to 3: without a memo number it stays closed; the number of another store is refused
     await expect(going.getByText('Ready', { exact: true })).toHaveCount(2);
+    await expect(going.getByRole('button', { name: 'Turn the store live' })).toBeDisabled();
+    expect((await call(admin, 'post', live)).status).toBe(409);
+    await admin.goto('/br/settings/store');
+    const memo = admin.locator('#s-num');
+    await memo.getByLabel('Find a store or number').fill('WAY-TST');
+    await expect(memo.getByText('No number yet')).toBeVisible();
+    await memo.getByRole('button', { name: 'Set number SSAE/WAY-TST' }).click();
+    const box = admin.getByRole('dialog');
+    const parts = { Ministry: '54', Department: '01', 'Area code': '0000', Subject: '53' };
+    for (const [part, value] of Object.entries(parts)) await box.getByLabel(part).fill(value);
+    await box.getByLabel('File serial').fill('003');
+    await box.getByLabel('Year file opened').fill('23');
+    await box.getByLabel('Office', { exact: true }).fill('101'); // the first store has it
+    await box.getByLabel('Reason').fill('given by BR');
+    await box.getByRole('button', { name: 'Preview' }).click();
+    await expect(box.getByRole('alert')).toContainText('belongs to');
+    await expect(box.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await box.getByLabel('Office', { exact: true }).fill('৯৯৯');
+    await box.getByRole('button', { name: 'Preview' }).click();
+    await expect(box.getByText('৫৪.০১.০০০০.৯৯৯.৫৩.০০৩.২৩.১')).toBeVisible();
+    await shot(admin, 'memo-preview');
+    await box.getByRole('button', { name: 'Save' }).click();
+    await expect(memo.getByText('54.01.0000.999.53.003.23')).toBeVisible();
+    await admin.goto('/br/org');
+    await admin.getByRole('button', { name: /\(TST\)/ }).dispatchEvent('click');
+    await expect(going.getByText('Ready', { exact: true })).toHaveCount(3);
     await shot(admin, 'rows-go-live');
     await going.getByRole('button', { name: 'Turn the store live' }).click();
     await admin.getByRole('tooltip').getByRole('button', { name: 'Turn the store live' }).click();
@@ -695,12 +720,12 @@ with transaction.atomic():
   const refused = facts<string>(`${BOSS}
 from django.test import override_settings
 from apps.br_comms import services as comms
-with override_settings(SMS_PROVIDER="bulksmsbd", SMS_API_KEY="", SMS_SENDER_ID=""):
+with override_settings(SMS_PROVIDER="cloudxino", SMS_API_KEY="", SMS_API_SECRET=""):
     try:
         row = comms.send_sms("01730000228", "x"); print("E2E " + json.dumps(str(getattr(row, "error", row))))
     except Exception as e:
         print("E2E " + json.dumps(str(e)))`);
-  expect(refused).toContain('is not configured: set SMS_API_KEY, SMS_SENDER_ID in .env');
+  expect(refused).toContain('is not configured: set SMS_API_KEY, SMS_API_SECRET in .env');
 
   type Cell = { event_code: string; recipient_kind: string; channel: string; enabled: boolean };
   const cell = (enabled: boolean): Cell => ({
@@ -875,4 +900,49 @@ test('TC-LIMIT-1 to 4: the Admin adds, changes and removes limits, copies them a
   } finally {
     await clean();
   }
+});
+
+test('COMMS-18 and 19: the Admin writes a push without values; a phone gets it in place of the SMS', async ({
+  browser,
+}) => {
+  const admin = await as(browser, 'br.admin', '/br/settings/templates');
+  await choose(admin, 'Event', 'Stock in approved', 'Stock in approved');
+  await choose(admin, 'Channel', 'Push');
+  await choose(admin, 'Language', 'English');
+  await expect(admin.getByText(/A push shows on a locked phone/)).toBeVisible();
+  const body = admin.getByLabel('Message', { exact: true });
+  await expect(body).toHaveValue('One of your papers was answered.');
+  await body.fill('{{ qty }} pieces approved');
+  await admin.getByRole('button', { name: 'Save wording' }).click();
+  await expect(admin.getByText(/it cannot name values of the paper/).last()).toBeVisible();
+  await body.fill('A stock in was answered.');
+  await admin.getByRole('button', { name: 'Save wording' }).click();
+  await expect(admin.getByText('Your own wording', { exact: true })).toBeVisible();
+  await shot(admin, 'push-wording');
+  await admin.getByRole('button', { name: 'Back to default' }).click();
+  await expect(admin.getByText('Default wording', { exact: true })).toBeVisible();
+
+  const keeper = await as(browser, 'sk.rb', '/br/dashboard');
+  type Sent = { event_code: string; channel: string; status: string };
+  const tell = async () => {
+    inBackend(`${BOSS}
+from apps.br_comms.notify.services import emit
+from core.accounts.models import User
+emit("br.stock_in.approved", office=Office.objects.get(key="${RB}"), context={"subject_user_id": str(User.objects.get(username="sk.rb").pk)})`);
+    const sent = ok(await call<{ results: Sent[] }>(keeper, 'get', '/notify/mine/?page_size=3'));
+    return sent.results
+      .filter((m) => m.event_code === 'br.stock_in.approved')
+      .map((m) => `${m.channel} ${m.status === 'SKIPPED' ? 'no' : 'yes'}`);
+  };
+  const phone = { token: `e2e-${Date.now()}`, platform: 'android' };
+  ok(await call(keeper, 'post', '/m/devices/', phone));
+  try {
+    expect((await tell()).sort()).toEqual(['IN_APP yes', 'PUSH yes', 'SMS no']);
+    await admin.goto('/br/settings/notifications');
+    await expect(admin.getByText(/Phones with the app: [1-9]/)).toBeVisible();
+    await shot(admin, 'channel-state');
+  } finally {
+    expect((await call(keeper, 'delete', '/m/devices/', phone)).status).toBe(204);
+  }
+  expect((await tell()).slice(0, 2).sort()).toEqual(['IN_APP yes', 'SMS yes']);
 });

@@ -79,14 +79,10 @@ def test_an_issue_challan_prints_a_bangla_pdf_and_the_code_opens_the_public_page
     data = challan.challan_for_issue(info)
     page = challan.html(data, "http://x/verify")
     assert number in data["number"] and "চালান" in page and "একশত" in page and bn_digits(number) in page
-    public = client.get(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/")  # no sign-in
-    text = public.content.decode()
-    assert public.status_code == 200 and bn_digits(number) in text and "<dt>আইটেম সংখ্যা</dt><dd>১</dd>" in text
-    assert data["to"] and data["to"] not in text  # the public page never shows the receiver's name and post
-    assert (
-        client.get(f"/api/v1/br/verify/challan/{number}.abcdefabcdef/").status_code == 401
-    )  # the code is the credential
-    assert client.post(f"/api/v1/br/verify/challan/{challan.verification_code(number)}/").status_code == 401
+    old = challan.verification_code(number)  # papers printed before 14.2 carry such a code and still open
+    assert bn_digits(number) in client.get(f"/api/v1/br/verify/challan/{old}/").content.decode()  # no sign-in
+    assert client.get(f"/api/v1/br/verify/challan/{number}.abcdefabcdef/").status_code == 404
+    assert client.post(f"/api/v1/br/verify/challan/{old}/").status_code == 405  # only read
 
 
 def test_a_transfer_prints_a_challan_and_a_gate_pass_for_its_two_stores_only(org, lab):  # noqa: F811
@@ -139,7 +135,9 @@ def test_the_qr_of_a_gate_pass_opens_its_verification_page_and_an_odd_paper_is_n
     order = lab.made(200)
     lab.leave(order["id"], "ssae_lkm")
     info = TransferOrderInfo.objects.get()
-    data = challan.lookup(info.gate_pass_no)  # the QR of a gate pass carries the gate pass number
+    info.gate_pass_no = "GP-2026-000009"  # before 14.1 a gate pass had a number series of its own
+    info.save()
+    data = challan.lookup(info.gate_pass_no)  # and its QR code carried that number
     assert data["kind"] == "gate_pass" and data["challan_no"] == info.challan_no
     code = challan.verification_code(info.gate_pass_no)
     assert challan.number_of(code) == info.gate_pass_no
@@ -185,13 +183,13 @@ def test_the_issue_challan_pdf_carries_a_date_in_dd_mm_yyyy_and_the_store_name(o
     info = BrIssueInfo.objects.get(document_id=doc["id"])
     res = send(w.sk, "get", f"/docs/issue/{info.pk}/challan.pdf")
     text = PdfReader(io.BytesIO(res.content)).pages[0].extract_text()
-    assert text.strip() and "/" in text  # dd/mm/yyyy has slashes; the layout is the mockup's
+    assert text.strip()
     data = challan.challan_for_issue(info)
-    assert bn_digits(data["date"].strftime("%d/%m/%Y")) in challan.html(data, "http://x/v")  # date as dd/mm/yyyy
+    assert bn_digits(data["date"].strftime("%d.%m.%Y")) in challan.html(data)  # as on BR's own challan
     # the layout of theme.html#challan (6.1): the recipient on the left, the remarks a column of the table
     page = challan.html(data, "http://x/v")
-    assert "<td class=r>তারিখ" in page and "<td colspan=2>প্রাপক" in page
-    assert "<th>মন্তব্য</th>" in page and "<td class=remark rowspan=1>" in page and "<p class=remarks>" not in page
+    assert "প্রাপকঃ" in page and ">মন্তব্য</th>" in page and "<td rowspan=1>" in page
+    assert [role for role, _ in data["signers"]] == ["গ্রহণকারী", "প্রতিনিধির স্বাক্ষর", "সরবরাহকারী"]
 
 
 def test_a_signature_is_printed_only_for_the_person_who_did_the_step(org, w):  # noqa: F811
@@ -253,7 +251,7 @@ def test_the_paper_names_who_acted_for_the_in_charge_and_for_whom(org, w):  # no
     signer = data["signers"][-1][1]
     assert (signer["name"], signer["acting"]) == ("সেলিম", "ভারপ্রাপ্ত, করিম এর পক্ষে")
     page = challan.html(data, "http://x/verify")
-    assert "(ভারপ্রাপ্ত, করিম এর পক্ষে)" in page and f", {office.name_bn}</h2>" in page
+    assert "(ভারপ্রাপ্ত, করিম এর পক্ষে)" in page and f"বাংলাদেশ রেলওয়ে, {office.place_bn}।" in page
     assert office.name_bn == "SSAE/WAY-কুমিল্লা"
 
 

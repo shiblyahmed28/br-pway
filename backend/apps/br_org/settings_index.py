@@ -53,11 +53,11 @@ SETTING_KEYS: tuple[str, ...] = (
     "br.email.daily_cap",
     "br.notify.body_retention_days",
     "br.sms.sender",
+    "br.sms.daily_limit",
     # br_items
     "br.chain.opening",
     "br.opening.location",
     "br.opening.rate_required",
-    "br.stock.over_sanction_warn",
     # br_store
     *(f"br.enforce.incharge_{txn}" for txn in TXN_TYPES),
     "br.enforce.inspection_transfer",

@@ -43,12 +43,12 @@ backend/apps/
                  services.py (create_office, sync_org_unit, create_office_roles, assign_user, scope helpers)
                  selectors.py (user_offices(user), office_qs(user), assert_office_access)
                  management/commands/ (seed_br_org, import_employees)
-  br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino,bulksmsbd,mimsms,sendmysms}.py
+  br_comms/      adapters/email.py, adapters/sms/{base,mock,cloudxino}.py, adapters/push/{base,mock,fcm}.py, devices.py (phones)
                  otp.py (OtpService: codes for a stock out) · notifier.py (login messages) · notify/ (catalogue, matrix, render, dispatch, log)
   br_login/      services.py (the login steps), services_guard.py (lock, limits), services_password.py, services_session.py (cookie, tokens, devices),
                  authentication.py, tasks.py, management/commands/ (set_login_password, list_login_numbers)
   br_items/      BrItemProfile, ItemOfficeSetting, ReorderLevel, CleanupBatch/Row, OpeningSession/Line
-  br_store/      StoreSettings helpers, PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper, `services_limits.py` = the one limit check
+  br_store/      StoreSettings helpers, PostLimit, WorkType, BrIssueInfo, RecoveryLink, SourceBatch, PoolTransfer, AuditSheet, ReversalRequest; `rulebook.py` = who approves every BR paper, `services_limits.py` = the one limit check, `services_memo.py` = memo numbers and their register
   br_transfer/   TransferRequest(+Line), TransferOrderInfo, InspectionReport
   br_purchase/   PurchaseRequisition(+Line), SupplyReceiptLink
   br_reports/    templates/ (challan, gate pass, bre1730), generators, MonthlyReturn, report catalogue registrations, schedules
@@ -102,7 +102,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 
 ## Extension points
 - New office levels or departments (Mechanical, Electrical): data only (`OfficeLevel` + role templates).
-- Real SMS gateway: implement one class in `br_comms/adapters/sms/`, then set `SMS_PROVIDER`.
+- Another SMS gateway or push service: one class in `br_comms/adapters/sms/` or `adapters/push/`, its name in `PROVIDERS`, then set `SMS_PROVIDER` or `PUSH_PROVIDER`.
 - HRM/SSO: replace `Employee` creation with a sync adapter; keep the model.
 - Flutter app (phase 18): the API under `/api/v1/`, with a client made from `docs/openapi.yaml`.
 - Splitting a module into a service: modules talk only through services, so the boundary already exists.
@@ -111,7 +111,7 @@ The project began on another product. Step 11.2 removed what no BR page, service
 - **Scope:** `br_org.selectors.office_qs(user)` everywhere. Tests in every app check cross-office denial.
 - **Audit:** core audit log on every change (settings changes included).
 - **Settings:** core settings registry, keys `br.*` (listed in each module doc). How they are read, changed and kept: `docs/modules/settings.md`.
-- **Numbers:** core number series; BR series keys `br.challan`, `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
+- **Numbers:** core number series; the memo numbers of the stores are in `br_store/services_memo.py` (`modules/memo_numbers.md`); BR series keys `br.challan` (moves between categories only), `br.req`, `br.tr`, `br.pr`, `br.ret`, `br.dmg`, `br.audit`.
 
 ## Tests and gates
 | Gate | Command | What runs |

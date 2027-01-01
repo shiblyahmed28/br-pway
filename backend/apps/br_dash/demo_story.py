@@ -31,7 +31,7 @@ from django.utils import timezone
 
 from apps.br_comms.notify.services import quiet
 from apps.br_items import services_opening
-from apps.br_items.models import BrItemProfile, OpeningSession, ReorderLevel
+from apps.br_items.models import OpeningSession, ReorderLevel
 from apps.br_org import services as org_services
 from apps.br_org.demo_cast import MATE, cast
 from apps.br_org.models import Employee, Office, OfficeLevel, OfficeStatus
@@ -538,13 +538,4 @@ def already_told(organization: Organization) -> bool:
     return InventoryTransaction.objects.filter(organization=organization).exists()
 
 
-def sanction(story: Story) -> None:
-    """A demo sanction (the "approved stock" column of B.R.E/1730) for the story's items; BR's come with the Excel import."""
-    for item in story.items:
-        if item.name_bn in STORY_RATES:
-            BrItemProfile.objects.filter(item=item, sanction_scale_default__isnull=True).update(
-                sanction_scale_default=Decimal(FIXED[HELPER][item.name_bn][2] * 4)
-            )
-
-
-__all__ = ["Story", "already_told", "month_starts", "sanction", "stores"]
+__all__ = ["Story", "already_told", "month_starts", "stores"]

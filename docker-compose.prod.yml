@@ -14,6 +14,7 @@ x-backend-env: &backend-env
   EMAIL_HOST: ${EMAIL_HOST:?set EMAIL_HOST}
   EMAIL_PORT: ${EMAIL_PORT:-587}
   ATTACHMENTS_ROOT: /app/var/attachments
+  FCM_SERVICE_ACCOUNT_FILE: /run/fcm.json  # the file named in .env, mounted below
   SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}  # only for a demo server: seed_demo asks for it
 
 x-backend-prod: &backend-prod
@@ -24,6 +25,7 @@ x-backend-prod: &backend-prod
   environment: *backend-env
   volumes: !override
     - attachments:/app/var/attachments  # one volume: the worker writes the report files the backend serves
+    - ${FCM_SERVICE_ACCOUNT_FILE:-/dev/null}:/run/fcm.json:ro
 
 # FUTURE(14.1): sizing for target load. FUTURE(14.3): monitoring, upgrades, offline image bundle.
 # FUTURE(14.2): pin images by digest after the security review.

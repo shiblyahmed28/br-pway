@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input, Select, Tag } from 'antd';
+import { Button, Checkbox, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -168,11 +168,6 @@ export default function CurrentStockPage() {
                 <td>
                   {`${r.item_code} · ${bn ? r.item_name_bn : r.item_name_en}`}
                   {r.below_reorder && ' ▼'}
-                  {r.over_sanction && (
-                    <Tag color="orange" title={t('stock.overSanction')}>
-                      {t('stock.overSanctionShort')}
-                    </Tag>
-                  )}
                 </td>
                 <td>{bn ? r.office_name_bn : r.office_name_en}</td>
                 <td>{t(`pool.${r.pool}`)}</td>

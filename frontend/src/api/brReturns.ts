@@ -7,6 +7,11 @@ import type { Page } from './paged';
 export type ReturnStatus =
   'DRAFT' | 'CHECKED' | 'SUBMITTED' | 'LOCKED' | 'NOT_SUBMITTED' | 'REOPEN_REQUESTED' | 'REOPENED';
 
+export interface Recipient {
+  user: string;
+  name_bn: string;
+  name_en: string;
+}
 export interface ReturnRow {
   id: string;
   office: string;
@@ -18,19 +23,51 @@ export interface ReturnRow {
   status: ReturnStatus;
   due_on: string;
   was_late: boolean;
-  checked_by: string;
+  checked_by_bn: string;
+  checked_by_en: string;
   checked_at: string | null;
-  submitted_by: string;
+  submitted_by_bn: string;
+  submitted_by_en: string;
   submitted_at: string | null;
   locked_at: string | null;
   sent_at: string | null;
-  sent_to: { user: string; name: string; email: string }[];
+  sent_to: Recipient[];
   reopen_reason: string;
   reopen_count: number;
+  memo_no: string;
+}
+/** An issue or receipt of the month that still waits: not in the figures, and not in the way of the submit. */
+export interface WaitingPaper {
+  id: string;
+  kind: 'ISSUE' | 'RECEIPT';
+  number: string;
+  /** Who gets the items, or where they came from: a paper that waits often has no number yet. */
+  who_bn: string;
+  who_en: string;
+  real_date: string;
+  stage: 'WAITING_INCHARGE' | 'WAITING_TIER' | 'READY';
+  /** Where this person can go on with it; empty when there is no page for them. */
+  link: string;
+}
+/** One submit of the month with its files as they were sent; the newest first. */
+export interface ReturnVersion {
+  number: number;
+  memo_no: string;
+  was_late: boolean;
+  submitted_by_bn: string;
+  submitted_by_en: string;
+  submitted_at: string | null;
+  sent_to: Recipient[];
+  reopened_by_bn: string;
+  reopened_by_en: string;
+  reopened_at: string | null;
+  reopen_reason: string;
 }
 export interface ReturnDetail extends ReturnRow {
-  pools: { code: string; name_bn: string; rows: number }[];
-  will_send_to: { user: string; name: string }[];
+  pools: { code: string; name_bn: string; name_en: string; rows: number }[];
+  will_send_to: Recipient[];
+  waiting: WaitingPaper[];
+  versions: ReturnVersion[];
   /** The keeper checks; the In-Charge only in a store without a keeper. */
   may_check: boolean;
 }
@@ -91,7 +128,12 @@ export const useRemindReturn = () => useStep('remind');
 export const useReopenReturn = () => useStep('reopen');
 export const useAnswerReturn = () => useStep('answer');
 
-/** The paper, as a blob for the preview frame. */
-export const returnPdf = (id: string) => apiBlob(`${BASE}/${id}/file/?fmt=pdf`);
-export const downloadReturn = (id: string, fmt: 'pdf' | 'xlsx', name: string) =>
-  downloadFile(`${BASE}/${id}/file/?fmt=${fmt}`, `${name}.${fmt}`);
+/** The paper as PDF: the whole return, or with `pool` one category of it. */
+export const returnPdf = (id: string, pool = '') =>
+  apiBlob(`${BASE}/${id}/file/?fmt=pdf${pool ? `&pool=${encodeURIComponent(pool)}` : ''}`);
+/** The whole return as a file; with `version` as it was sent at that submit. */
+export const downloadReturn = (id: string, fmt: 'pdf' | 'xlsx', name: string, version?: number) =>
+  downloadFile(
+    `${BASE}/${id}/file/?fmt=${fmt}${version ? `&version=${version}` : ''}`,
+    `${name}${version && version > 1 ? `-v${version}` : ''}.${fmt}`,
+  );

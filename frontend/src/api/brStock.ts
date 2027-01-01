@@ -5,7 +5,6 @@ import type { Page } from './paged';
 
 /** Typed client for the BR current stock and the approvals inbox (docs/API.md, prompt 4.8). */
 export interface StockRow {
-  over_sanction?: boolean;
   office: string;
   office_name_bn: string;
   office_name_en: string;

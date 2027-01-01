@@ -15,8 +15,9 @@ from django.utils import timezone
 from apps.br_comms.notify.services import emit
 from apps.br_org import services as org_services
 from apps.br_org.models import OfficeStatus
-from apps.br_store import services_code
-from apps.br_store.services_out import _invalid, engine_challan
+from apps.br_store import services_code, services_memo
+from apps.br_store.models import MemoKind
+from apps.br_store.services_out import _invalid
 from apps.inventory.models import StockTransfer
 from apps.inventory.services import transfers as core
 from apps.workflow.services import engine
@@ -24,13 +25,11 @@ from core.accounts.models import User
 from core.common.exceptions import InvalidState, PermissionDeniedError
 from core.organizations.models import Organization
 from core.settings_registry import selectors as settings_selectors
-from core.settings_registry import services as settings_services
 
 from .models import TransferOrderInfo, TransferStage
 from .services import (
     DISPATCH_PERM,
     DISPATCH_TYPE,
-    GATEPASS_SERIES,
     _carrier,
     _in_reach,
     _info,
@@ -118,11 +117,13 @@ def _dispatch(actor: User, organization: Organization, pk: uuid.UUID) -> Transfe
 
 
 def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> TransferOrderInfo:
-    challan = engine_challan(organization, info.source)
+    paper, receiver = ("transfer", info.pk), (info.destination.name_bn, info.destination.name_en)
+    challan = services_memo.give(info.source, MemoKind.CHALLAN, paper, receiver, actor=actor).number
     if settings_selectors.get("br.gatepass.on_dispatch", org=organization):
-        info.gate_pass_no = settings_services.next_number(
-            organization, GATEPASS_SERIES, timezone.localdate(), default_prefix="GP", warehouse_id=info.source.warehouse_id
-        )  # fmt: skip
+        # the number of the challan, unless the Admin gave the gate passes of this store a number of their own
+        info.gate_pass_no = challan
+        if not services_memo.same_number(info.source, MemoKind.CHALLAN, MemoKind.GATE_PASS):
+            info.gate_pass_no = services_memo.give(info.source, MemoKind.GATE_PASS, paper, receiver, actor=actor).number
     StockTransfer.objects.filter(pk=info.transfer_id).update(reference_no=challan)
     core.dispatch(org_services.system_actor(), organization, info.transfer_id, f"br-transfer-dispatch-{info.pk.hex}")
     info.challan_no, info.stage, info.updated_by = challan, TransferStage.IN_TRANSIT, actor
@@ -131,7 +132,8 @@ def _send(actor: Any, organization: Organization, info: TransferOrderInfo) -> Tr
     _record(actor, "dispatched", info, organization, challan_no=challan, gate_pass_no=info.gate_pass_no,
             confirmed_by=str(info.confirmed_by_id or ""))  # fmt: skip
     emit("br.transfer.dispatched", office=info.source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(info.destination_id)], **_words(info), "office": info.source.display_code,
+                  "subject_user_id": str(info.ordered_by_id)})  # fmt: skip
     return info
 
 

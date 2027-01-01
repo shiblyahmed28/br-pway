@@ -63,7 +63,7 @@ export function OrderDrawer({ source, search, template = '', requests, onClose }
       source: source.office_name_bn,
       item: only.line.item_name_bn,
       qty: only.qty,
-      uom: only.line.uom,
+      uom: only.line.uom_bn,
     };
   const wording = !values
     ? ''

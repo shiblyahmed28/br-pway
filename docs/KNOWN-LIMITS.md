@@ -20,6 +20,10 @@ What the system does not do, on purpose or because it is not worth the work now.
 - The Excel file of B.R.E/1730 has no page numbers. Excel files name the font Nirmala UI, which must exist on the computer that opens them.
 - Past days in the daily figures do not know what was reserved then, so "below reorder level" of an old day can differ from what the screen showed.
 
+## Messages
+- No real SMS and no real push has been sent yet; both wait for their keys. Try `make sms-check` and `make push-check` first.
+- Above the SMS limit of the day a message is not sent later either. The bell has it.
+
 ## People, map and connections
 - A person with no BR role sees a page that says there is no dashboard.
 - A person has a row in the list of people, not a page of their own.

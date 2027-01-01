@@ -1,7 +1,7 @@
 # Backend image. Targets: `dev` (compose; source is bind-mounted, includes test tools) and `prod` (8.7).
 FROM python:3.13-slim AS base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_COMPILE_BYTECODE=0 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
 RUN pip install --no-cache-dir uv==0.13.9
 # WeasyPrint (labels, later reports) lays out text with Pango; the fonts it prints with are in the repository.
@@ -19,7 +19,8 @@ RUN uv sync --frozen --no-install-project
 COPY . /app
 USER app
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--reload", "--access-logfile", "-"]
+# 120 s: the B.R.E/1730 of a very busy month takes longer than the 30 s gunicorn allows by itself
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--reload", "--timeout", "120", "--access-logfile", "-"]
 
 FROM base AS prod
 RUN uv sync --frozen --no-install-project --no-dev
@@ -28,4 +29,5 @@ COPY . /app
 RUN mkdir -p /app/var/attachments && chown -R app /app/var
 USER app
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
+# 120 s: the B.R.E/1730 of a very busy month takes longer than the 30 s gunicorn allows by itself
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120", "--access-logfile", "-"]

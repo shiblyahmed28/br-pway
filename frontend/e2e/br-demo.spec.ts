@@ -158,7 +158,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
 
   await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+$/);
   await expect(keeper.getByText(/were separated and wait for approval/)).toBeVisible();
   await shot(keeper, '5-challan-350');
   await keeper.getByRole('button', { name: 'Done' }).click();
@@ -188,7 +188,7 @@ test('3 to 5. 800 clips and 350 liners: the liners go out, the clips wait for th
   await row.getByRole('button', { name: 'Issue with OTP' }).click();
   await keeper.getByLabel('Code of the SSAE').fill(await codeFor(keeper, 'ssae.rb', asked));
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByTestId('challan-no')).toHaveText(/^CH\//);
+  await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+$/);
   await shot(keeper, '5-challan-800');
   await keeper.getByRole('button', { name: 'Done' }).click();
 });
@@ -359,6 +359,9 @@ test("9. Rajbari's monthly return is checked, submitted and locked", async ({ br
       .poll(() => filesMailedTo(store, who), { timeout: 60_000 })
       .toEqual(['pdf', 'xlsx']);
   }
+  // who checked and who sent it, by name and in the language of the page (CO-260)
+  await expect(store.getByText(/^Checked by: [A-Z]/)).toBeVisible();
+  await expect(store.getByText(/^Submitted by: [A-Z]/)).toBeVisible();
   await shot(store, '9-locked');
 });
 
@@ -407,6 +410,8 @@ test('10. every level has its dashboard, and a store of another sub-division is 
 test('11 and 12. the rail map tells who is responsible, in both languages', async ({ browser }) => {
   const page = await as(browser, 'adg.infra', '/br/map');
   await page.waitForLoadState('networkidle');
+  // the signs of the offices stand on the map once it has loaded, which takes long on a busy machine
+  await expect(page.locator('.maplibregl-marker').first()).toBeAttached({ timeout: 30_000 });
   await page.waitForTimeout(2500); // the map draws itself
   const details = page.getByRole('complementary', { name: 'Details' });
   await page.getByPlaceholder(/^Search station or office/).fill('Kushtia');

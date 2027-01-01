@@ -17,6 +17,7 @@ export interface RequestLine {
   item_name_bn: string;
   item_name_en: string;
   uom: string;
+  uom_bn: string;
   pool: string;
   grade: string;
   qty_needed: number;
@@ -72,6 +73,7 @@ export interface TransferOrder {
   resolver_office: OfficeRef;
   number: string;
   lines: OrderLine[];
+  order_no: string;
   challan_no: string;
   gate_pass_no: string;
   inspection_required: boolean;

@@ -42,9 +42,21 @@
     "sent": "Mailed to",
     "none": "No one yet"
   },
+  "waiting": {
+    "title": "Still waiting for this month",
+    "note": "These papers are not in the figures. You can submit without them. After the submit they count in the month they are posted, with the remark “late entry”.",
+    "ISSUE": "Stock out: {{about}}",
+    "RECEIPT": "Stock in: {{about}}",
+    "stage": {
+      "WAITING_INCHARGE": "waits for approval",
+      "WAITING_TIER": "waits for the AEN/SAEN",
+      "READY": "approved, not handed out yet"
+    }
+  },
   "preview": "Paper preview",
   "figuresLoading": "Reading the figures of the month…",
   "figuresFailed": "The figures could not be loaded.",
+  "previewLoading": "Making the paper…",
   "previewFailed": "The preview could not be loaded.",
   "pool": "{{name}} ({{n}} rows)",
   "noPools": "No stock or movement this month.",
@@ -58,6 +70,13 @@
     "answer": "Answer in Approvals",
     "approveReopen": "Approve re-opening",
     "refuseReopen": "Refuse"
+  },
+  "versions": {
+    "title": "Submitted versions",
+    "number": "Version",
+    "reopened": "Re-opened",
+    "files": "Files as sent",
+    "get": "{{file}} of version {{n}}"
   },
   "reopen": {
     "title": "Ask to re-open this month",
@@ -146,5 +165,8 @@
       "MONTHLY": "This report will cover the previous month."
     },
     "keeps": "The schedule will keep these filters: {{filters}}."
-  }
+  },
+  "memoNo": "Memo no.",
+  "checkedBy": "Checked by",
+  "submittedBy": "Submitted by"
 }

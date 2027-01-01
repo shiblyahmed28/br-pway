@@ -43,7 +43,7 @@ flowchart LR
 ## Events (notification catalogue)
 | Event code | Default recipients |
 |---|---|
-| `br.req.ready` | requester (SMS + in-app) |
+| `br.req.ready` | requester (bell, push, SMS without the app) |
 | `br.req.return_requested` | who answers it: the SSAE, or the AEN/SAEN (in-app) |
 | `br.req.return_accepted`, `br.req.return_refused` | requester |
 

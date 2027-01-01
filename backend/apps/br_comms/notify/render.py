@@ -1,7 +1,8 @@
 """Wording: default files under `templates/notify/<code>.<channel>.<lang>.txt`, the Admin's own rows over them.
 
 File format: for EMAIL the first line is `Subject: …`, then a blank line, then the body. Other channels are body only
-(IN_APP and PUSH may also start with `Subject:` for a title). Wording is a sandboxed Django template (core's
+(IN_APP may also start with `Subject:` for a title). PUSH has its own short texts (`push_text.py`). Wording is a
+sandboxed Django template (core's
 `notifications.sandbox`): `{{ office_name }}`, `{% if qty %}…{% endif %}`; no includes, no `load`."""
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from typing import Any
 from core.notifications import sandbox
 
 from ..models import NotifyTemplate
+from . import push_text
 from .catalogue import COMMON_VARIABLES, EventDef
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "notify"
@@ -27,13 +29,9 @@ class Wording:
     custom: bool  # True: the Admin's own row; False: the default file
 
 
-def _channel_file(channel: str) -> str:
-    return "IN_APP" if channel == "PUSH" else channel  # a push says what the in-app message says
-
-
 @lru_cache(maxsize=512)
 def _default_text(code: str, channel: str, lang: str) -> str | None:
-    path = TEMPLATE_DIR / f"{code}.{_channel_file(channel)}.{lang}.txt"
+    path = TEMPLATE_DIR / f"{code}.{channel}.{lang}.txt"
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
@@ -45,6 +43,8 @@ def split_subject(text: str) -> tuple[str, str]:
 
 
 def default_wording(code: str, channel: str, lang: str) -> Wording | None:
+    if channel == "PUSH":
+        return Wording(*push_text.default_text(code, lang), False)
     text = _default_text(code, channel, lang)
     if text is None:
         return None
@@ -54,7 +54,7 @@ def default_wording(code: str, channel: str, lang: str) -> Wording | None:
 
 def wording(code: str, channel: str, lang: str) -> Wording | None:
     """The Admin's row if there is one, else the default file; None when neither exists."""
-    row = NotifyTemplate.objects.filter(event_code=code, channel=_channel_file(channel), lang=lang).first()
+    row = NotifyTemplate.objects.filter(event_code=code, channel=channel, lang=lang).first()
     if row is not None:
         return Wording(row.subject, row.body, True)
     return default_wording(code, channel, lang)
@@ -63,6 +63,11 @@ def wording(code: str, channel: str, lang: str) -> Wording | None:
 def check(source: str) -> str | None:
     """None when `source` is acceptable wording, else the reason (sandbox syntax error)."""
     return sandbox.check(source)
+
+
+def names_a_value(source: str) -> bool:
+    """A push may not carry values: it shows on a locked phone."""
+    return "{{" in source or "{%" in source
 
 
 def sample_context(event: EventDef) -> dict[str, Any]:

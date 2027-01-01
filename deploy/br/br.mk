@@ -34,6 +34,13 @@ mail-test: ## Send a test e-mail in the current EMAIL_MODE: `make mail-test TO=y
 	@test -n "$(TO)" || { echo "usage: make mail-test TO=you@example.com"; exit 2; }
 	$(COMPOSE) exec backend python manage.py mail_test --to "$(TO)"
 
+.PHONY: sms-check push-check
+sms-check: ## Are the SMS keys right? `make sms-check to=01…` also sends one real SMS
+	$(COMPOSE) exec backend python manage.py sms_check $(if $(to),--to "$(to)")
+
+push-check: ## Send one real push to the phones of a person: `make push-check to=<user name or mobile number>`
+	$(COMPOSE) exec backend python manage.py push_check $(if $(to),--to "$(to)")
+
 .PHONY: br-setup
 br-setup: ## BR defaults on a fresh install (idempotent). `make br-setup a=--dry-run` shows the diff
 	$(COMPOSE) exec backend python manage.py br_setup $(a)

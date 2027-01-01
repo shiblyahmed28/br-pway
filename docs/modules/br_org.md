@@ -41,7 +41,7 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 7. **Shown name** (`naming.py`): the Admin types the place, the server writes `SSAE/WAY-<place>` by `br.store.name_format` into office, org unit, warehouse and role names. A change of the setting renames every store. No other code builds the name; two tests watch it (`test_naming.py`, `storeName.test.ts`).
 8. **Who holds a post** (`holders.holders(office, post, at)`): the acting person in place of the holder, else the holder; the SSAE for SK in a store without a keeper. Approvals, messages, transfers, returns, papers and the map ask here.
 9. **Acting person** (`services_acting.py`): named by the Admin or the officer one level up, for whole days, never two for one post on one day. The rights are a core role assignment for these days. Open approvals move when it begins and ends (at once, and by the job `br_org.follow_acting` at 00:01). The absent person still logs in but cannot answer approvals of that post. Papers show "ভারপ্রাপ্ত" and both names.
-10. **Going live** (`golive.py`): a store that is not LIVE refuses every movement (`store_not_live`); a PREPARING store takes only its opening stock. Checks are registered with `register_check`: an SSAE with a valid number, opening stock approved; the memo number joins in 14.1 (CO-245). An import of the organogram never changes a state.
+10. **Going live** (`golive.py`): a store that is not LIVE refuses every movement (`store_not_live`); a PREPARING store takes only its opening stock. Checks are registered with `register_check`: an SSAE with a valid number, the memo number (14.1), opening stock approved. An import of the organogram never changes a state.
 11. Creating a login for an employee sends a message (SMS or e-mail) that names the page of the first login. It holds no secret, so it does not expire. A login needs a mobile number.
 12. Every employee belongs to one office. Gang members also have a gang. Mobile numbers are unique and stored as `01XXXXXXXXX`.
 
@@ -68,16 +68,16 @@ Only a store passes through PREPARING; any other office is PROPOSED, LIVE or CLO
 | `br.approval.large_excess_times` | 3 | above how many times the limit that is (used since 13.2) |
 | `br.approval.reminder_days` | 1 | days before the approver is reminded |
 | `br.approval.den_after_days` | 3 | days before the DEN is told |
-| `br.sanction.new` | 65 | percent of the sanctioned scale by condition (used from 14.3) |
-| `br.sanction.sh` | 60 | percent of the sanctioned scale by condition (used from 14.3) |
-| `br.sanction.us` | 50 | percent of the sanctioned scale by condition (used from 14.3) |
+| `br.sanction.new` | 65 | the sanction scale printed on the B.R.E/1730 for new items, for all stores or one (used since 14.3) |
+| `br.sanction.sh` | 60 | the sanction scale printed on the B.R.E/1730 for S/H items, for all stores or one (used since 14.3) |
+| `br.sanction.us` | 50 | the sanction scale printed on the B.R.E/1730 for U/S items, for all stores or one (used since 14.3) |
 | `br.login.phone_days` | 30 | days a known phone needs no new code |
 | `br.login.web_otp` | `every_login` | when the website asks for the code; the Admin always needs it |
 | `br.login.browser_days` | 30 | days a known browser needs no new code |
 | `br.login.codes_per_number` | 5 | codes one mobile number may ask for in 10 minutes |
 | `br.login.tries_per_address` | 200 | logins from one network address in 10 minutes |
 | `br.entry.late_reason_days` | 3 | an older paper date needs a reason |
-| `br.return.recipients` | all four levels | who receives the monthly return (used from 14.4) |
+| `br.return.recipients` | all four levels | who receives the monthly return (read by br_reports, 14.4) |
 | `br.store.name_format` | `SSAE/WAY-{name}` | how a store is written in both languages; every store is renamed when it changes |
 | `br.challan.qr` | true | QR code on the challan (used from 14.2) |
 | `br.app.oldest_version` | empty | oldest app version that still works (used from 18.8) |

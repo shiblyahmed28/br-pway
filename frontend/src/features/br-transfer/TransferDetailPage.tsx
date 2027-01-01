@@ -162,6 +162,7 @@ export default function TransferDetailPage() {
           </tbody>
         </table>
         <div>
+          {t('detail.orderNo')}: {localizeDigits(o.order_no || '—', i18n.language)} ·{' '}
           {t('detail.challan')}: {localizeDigits(o.challan_no || '—', i18n.language)} ·{' '}
           {t('detail.gatePass')}: {localizeDigits(o.gate_pass_no || '—', i18n.language)}
         </div>

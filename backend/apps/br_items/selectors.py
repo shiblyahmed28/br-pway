@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.db.models import Q, QuerySet
 
 from apps.br_org.models import Office
-from apps.masterdata.models import Item
+from apps.masterdata.models import UOM, Item
 from core.organizations.models import Organization
 
 from .cleanup import normalize
@@ -348,3 +348,8 @@ def opening_overview(organization: Organization, offices: QuerySet[Office]) -> l
              "locked_at": session.locked_at if session else None}
         )  # fmt: skip
     return rows
+
+
+def unit_bn(unit: UOM) -> str:
+    """The unit as a BR paper names it (14.2): in Bangla. The code only when nobody gave a Bangla name."""
+    return unit.name_bn or unit.code

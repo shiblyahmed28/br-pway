@@ -8,8 +8,10 @@ from decimal import Decimal
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from apps.br_items.selectors import unit_bn
 from core.common.fonts import font_faces
 from core.common.lengths import format_ft_in
+from core.common.pdf import write_pdf
 
 from .models import AuditLine, AuditSheet
 
@@ -54,7 +56,7 @@ def html(sheet: AuditSheet) -> str:
                 bn(n),
                 x.item.code,
                 x.item.name_bn,
-                x.item.base_uom.code,
+                unit_bn(x.item.base_uom),
                 x.pool.name_bn,
                 x.grade.name_bn,
                 _qty(x, x.system_qty),
@@ -87,4 +89,4 @@ def html(sheet: AuditSheet) -> str:
 def pdf(sheet: AuditSheet) -> bytes:
     from weasyprint import HTML  # loads Pango: only when a PDF is asked for
 
-    return bytes(HTML(string=html(sheet)).write_pdf())
+    return write_pdf(HTML(string=html(sheet)))

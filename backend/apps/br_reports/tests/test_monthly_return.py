@@ -16,6 +16,8 @@ from apps.br_org.tests.test_scope import holder
 from apps.br_reports import lock, services
 from apps.br_reports.bre1730 import DHAKA
 from apps.br_reports.models import MonthlyReturn, ReturnStatus
+from apps.br_store import selectors_memo
+from apps.br_store.models import MemoEntry
 from apps.br_store.tests.test_direct_out import w  # noqa: F401  (fixture)
 from core.common.exceptions import ValidationFailed
 from core.organizations.tests.fixtures import client_for
@@ -82,7 +84,7 @@ def test_the_keeper_checks_the_in_charge_submits_and_the_month_locks(org, w):  #
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"
     assert send(w.sk, "post", f"{BASE}{ret.pk}/submit/").status_code == 403  # the In-Charge submits
     done = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()
-    assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by"]
+    assert done["status"] == "LOCKED" and done["locked_at"] and done["submitted_by_bn"]
     assert send(ssae, "post", f"{BASE}{ret.pk}/submit/").status_code == 409
 
 
@@ -168,6 +170,25 @@ def test_reopen_goes_to_the_den_and_unlocks_the_month_when_approved(org, w):  # 
     assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").json()["status"] == "CHECKED"  # the cycle can run again
 
 
+def test_a_return_has_a_memo_number_from_submit_until_it_is_opened_again(org, w):  # noqa: F811
+    ret = run(w)
+    assert ret.memo_no == ""  # a draft has none
+    ssae = client_for(w.incharge, org)
+    first = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()["memo_no"]
+    entry = MemoEntry.objects.get(paper_type="monthly_return", paper_id=ret.pk)
+    assert first == entry.number and entry.kind == "MONTHLY_RETURN" and entry.receiver_bn
+    send(ssae, "post", f"{BASE}{ret.pk}/reopen/", {"reason": "A challan was missed."})
+    services.answer(w.den, w.org, ret.pk, "APPROVE", "ok")
+    ret.refresh_from_db()
+    entry.refresh_from_db()
+    assert ret.memo_no == "" and entry.state == "CANCELLED" and "A challan was missed." in entry.cancel_reason
+    assert selectors_memo.register_row(entry)["cancel_reason_en"] == "Month re-opened: A challan was missed."
+    send(w.sk, "post", f"{BASE}{ret.pk}/check/")
+    second = send(ssae, "post", f"{BASE}{ret.pk}/submit/").json()["memo_no"]
+    assert second.rsplit(".", 1)[0] == first.rsplit(".", 1)[0]
+    assert int(second.rsplit(".", 1)[1]) == entry.seq + 1
+
+
 def test_the_approver_answers_a_reopen_from_the_monthly_return_endpoint(org, w):  # noqa: F811
     ret = run(w)
     ssae = client_for(w.incharge, org)
@@ -227,9 +248,8 @@ def test_the_ce_and_the_adg_are_mailed_the_submitted_return_by_default(org, w): 
     assert {ce.pk, adg.pk, w.aen.pk, w.den.pk} <= got
 
 
-def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w, monkeypatch):  # noqa: F811
+def test_the_check_refuses_a_changed_opening(org, w, monkeypatch):  # noqa: F811
     from types import SimpleNamespace as NS
-    from unittest import mock
 
     from apps.br_reports import bre1730, services
     from core.common.exceptions import ValidationFailed
@@ -243,27 +263,7 @@ def test_the_check_refuses_documents_still_waiting_and_a_changed_opening(org, w,
     this_month = NS(sections=[section])
     monkeypatch.setattr(bre1730, "build_return", lambda *a, **k: last_month)
     with pytest.raises(ValidationFailed) as caught:  # opening 5 but last month closed at 9
-        services._check_continuity_and_open_documents(ret, this_month)
+        services._check_continuity(ret, this_month)
     assert caught.value.details[0]["code"] == "opening_mismatch"
     row.opening = D(9)
-    services._check_continuity_and_open_documents(ret, this_month)  # equal: fine, no waiting documents in the lab
-    with mock.patch("apps.br_store.models.BrIssueInfo.objects") as issues:
-        issues.filter.return_value.count.return_value = 2
-        with pytest.raises(ValidationFailed) as caught:
-            services._check_continuity_and_open_documents(ret, this_month)
-    assert caught.value.details[0]["code"] == "open_documents"  # D-BR-048 (14)
-
-
-def test_what_waits_today_does_not_hold_up_the_return_of_an_earlier_month(org, w):  # noqa: F811
-    """An issue of 25 December that was not finished refused the check of November's return (D-BR-101)."""
-    from apps.br_store.models import BrIssueInfo
-
-    w.go(w.create(10)["id"], "submit")
-    waiting = BrIssueInfo.objects.get(stage="READY")
-    last_day = today().replace(day=1) - timedelta(days=1)
-    ret = make(w, year=last_day.year, month=last_day.month)
-    assert send(w.sk, "post", f"{BASE}{ret.pk}/check/").status_code == 200
-    MonthlyReturn.objects.filter(pk=ret.pk).update(status=ReturnStatus.DRAFT)
-    BrIssueInfo.objects.filter(pk=waiting.pk).update(real_date=last_day)
-    refused = send(w.sk, "post", f"{BASE}{ret.pk}/check/")  # it counts in that month: finish it first
-    assert refused.status_code == 400 and refused.json()["error"]["details"][0]["code"] == "open_documents"
+    services._check_continuity(ret, this_month)  # equal: fine

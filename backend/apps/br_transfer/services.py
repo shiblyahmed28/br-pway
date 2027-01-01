@@ -24,7 +24,8 @@ from apps.br_org import selectors as org_selectors
 from apps.br_org import services as org_services
 from apps.br_org.approvals import ancestor
 from apps.br_org.models import Employee, Office, OfficeStatus
-from apps.br_store import policy
+from apps.br_store import policy, selectors_memo, services_memo
+from apps.br_store.models import MemoKind
 from apps.br_store.services_limits import lock_store
 from apps.br_store.services_out import Line, _allocate, _invalid, _quantity, _uuid
 from apps.inventory.models import InventoryBalance, StockGrade, StockPool, TransferState
@@ -61,7 +62,7 @@ REPORT_OWNER = "br_transfer.inspection"  # core files: photos and papers of an i
 APPROVER_POSTS_SETTING = "br.transfer.inspect_approver_posts"
 DAMAGE_APPROVE, INCHARGE_APPROVE = "br.damage.approve", "br.store.approve"
 DISPATCH_TYPE, SHORTAGE_TYPE = "br_transfer_dispatch", "br_transfer_shortage"
-REQUEST_SERIES, GATEPASS_SERIES = "br.transfer_request", "br.gatepass"
+REQUEST_SERIES = "br.transfer_request"
 ZERO = Decimal(0)
 VIEW_PERMS = (
     "br.transfer.view",
@@ -391,7 +392,7 @@ def _order_text(organization: Organization, dest: Office, source: Office, lines:
     """One item is named with its quantity; several are listed on the challan, so the sentence says how many."""
     first = lines[0]
     item = first.item.name_bn or first.item.name_en
-    qty, uom = f"{first.qty.normalize():f}", first.item.base_uom.code
+    qty, uom = f"{first.qty.normalize():f}", item_selectors.unit_bn(first.item.base_uom)
     if len(lines) > 1:
         item, qty, uom = "তালিকার", str(len(lines)), "প্রকার মালামাল"
     values = {"item": item, "qty": qty, "uom": uom, "source": source.name_bn, "destination": dest.name_bn}
@@ -489,6 +490,10 @@ def order(actor: User, organization: Organization, request_id: uuid.UUID, data: 
             f"Between these two stores the {who} of {where_en} orders. Pass the request on.",
             message_bn=f"এই দুই স্টোরের মধ্যে স্থানান্তরের আদেশ দেন {where_bn} এর {who}। অনুরোধটি তাঁকে পাঠান।",
         )
+    order_id = services_memo.new_paper_id()
+    memo = services_memo.give(  # before the stock rows are locked
+        source, MemoKind.TRANSFER_ORDER, ("transfer", order_id), (dest.name_bn, dest.name_en), actor=actor
+    )
     lock_store(source)
     lines, asked = _order_lines(organization, request, data.get("lines"))
     _check_spare(organization, source, lines)
@@ -513,7 +518,7 @@ def order(actor: User, organization: Organization, request_id: uuid.UUID, data: 
         )
     names = [*request.passed_by, printed_name(actor, orderer.office, post)]
     info = TransferOrderInfo.objects.create(
-        organization=organization, transfer=transfer, request=request, source=source, destination=dest,
+        id=order_id, order_no=memo.number, organization=organization, transfer=transfer, request=request, source=source, destination=dest,
         stage=TransferStage.ORDERED, ordered_by=actor, ordered_by_role=post, resolver_office=orderer.office,
         order_text_bn=text, officers_bn="; ".join(dict.fromkeys(names))[:500],
         carrier=_carrier(organization, data.get("carrier"), required=False, offices=(source, dest)),
@@ -539,7 +544,8 @@ def order(actor: User, organization: Organization, request_id: uuid.UUID, data: 
         lines=[{"item": x.item.code, "qty": str(x.qty)} for x in lines],
     )  # fmt: skip
     emit("br.transfer.ordered", office=source, actor=actor, ref=("br_transfer.order", str(info.pk)),
-         context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code})  # fmt: skip
+         context={"extra_office_ids": [str(dest.pk)], **_words(info), "office": source.display_code,
+                  "subject_user_id": str(info.ordered_by_id)})  # fmt: skip
     return info
 
 
@@ -589,6 +595,7 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> TransferOr
     core.cancel(org_services.system_actor(), organization, info.transfer_id)
     info.stage, info.updated_by = TransferStage.CANCELLED, actor
     info.save()
+    services_memo.cancel(actor, "transfer", info.pk, selectors_memo.ORDER_CANCELLED)
     for line in info.lines.exclude(request_line=None):
         assert line.request_line_id is not None
         wanted = TransferRequestLine.objects.select_for_update().get(pk=line.request_line_id)

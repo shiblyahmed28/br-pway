@@ -28,6 +28,7 @@ from core.settings_registry import selectors as settings_selectors
 from core.settings_registry import services as settings_services
 
 pytestmark = pytest.mark.django_db
+MEMO = r"54\.01\.0000\.\d{3}\.53\.003\.23\.\d+"
 
 CML = "SSAE/WAY-CML"
 URL = "/direct-out/"
@@ -134,7 +135,7 @@ def test_within_limit_goes_straight_to_the_code_and_posts(org, w):
     done = w.finish(doc["id"])
     assert done.status_code == 200, done.json()
     body = done.json()
-    assert body["stage"] == "POSTED" and re.match(r"^CH", body["challan_no"]) and body["number"]
+    assert body["stage"] == "POSTED" and re.fullmatch(MEMO, body["challan_no"]) and body["number"]
     assert holds(doc["id"]) == []
     balance = InventoryBalance.objects.get(warehouse=w.store.office.warehouse, item=w.store.item)
     assert balance.on_hand == D(1900) and balance.reserved == 0
@@ -412,8 +413,8 @@ def test_challan_numbers_are_unique_and_in_sequence(org, w):
         doc = w.create(5)
         w.go(doc["id"], "submit")
         numbers.append(w.finish(doc["id"]).json()["challan_no"])
-    assert len(set(numbers)) == 3 and numbers == sorted(numbers)
-    assert all(re.match(r"^CH", n) for n in numbers)
+    assert all(re.fullmatch(MEMO, n) for n in numbers)
+    assert [int(n.rsplit(".", 1)[1]) for n in numbers] == [1, 2, 3]  # the issue number of the store
 
 
 def test_a_posted_document_cannot_be_posted_or_cancelled_again(org, w):

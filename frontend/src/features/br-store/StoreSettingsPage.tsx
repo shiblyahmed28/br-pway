@@ -16,6 +16,7 @@ import { ErrorState, LoadingState } from '@/components/states';
 import { localizeDigits } from '@/i18n/digits';
 import { ChainsSection } from './ChainsSection';
 import { LimitsSection } from './LimitsSection';
+import { MemoSection } from './MemoSection';
 import { BR_STORE_NS, registerBrStoreStrings } from './i18n';
 import './br-store.css';
 
@@ -28,7 +29,7 @@ const toAnswer = (v: boolean | null): Answer => (v === null ? 'default' : v ? 'o
 const fromAnswer = (a: Answer): boolean | null => (a === 'default' ? null : a === 'on');
 
 /** Store settings (docs/mockup/theme.html#settings): enforcement switches with per-store overrides, issue limits,
- *  approval chains, work types; the monthly return, OTP and number series sections point to their own screens. */
+ *  approval chains, work types, memo numbers; the monthly return and OTP sections point to their own screens. */
 export default function StoreSettingsPage() {
   const { t } = useTranslation(BR_STORE_NS);
   const settings = useStoreSettings();
@@ -69,11 +70,7 @@ export default function StoreSettingsPage() {
             <p className="br-set-note">{t('settings.otp.note')}</p>
             <Link to="/admin/settings">{t('settings.otp.link')}</Link>
           </div>
-          <div className="br-set-card" id="s-num">
-            <h2>{t('settings.nav.num')}</h2>
-            <p className="br-set-note">{t('settings.num.note')}</p>
-            <Link to="/admin/settings/numbering">{t('settings.num.link')}</Link>
-          </div>
+          <MemoSection />
         </div>
       </div>
     </div>

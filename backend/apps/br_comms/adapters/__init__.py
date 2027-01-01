@@ -1,4 +1,4 @@
-"""br_comms adapters: e-mail and SMS transports. A setting (`EMAIL_MODE`, `SMS_PROVIDER`) chooses the implementation."""
+"""br_comms adapters: e-mail, SMS and push. A setting (`EMAIL_MODE`, `SMS_PROVIDER`, `PUSH_PROVIDER`) chooses each."""
 
 
 class NotConfigured(Exception):

@@ -13,6 +13,8 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost',
     // empty: the browser that belongs to this version of Playwright
     channel: process.env.E2E_CHANNEL || undefined,
+    // a click must not meet a dialog that is still growing (BUG-235)
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

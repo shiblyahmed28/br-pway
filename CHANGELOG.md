@@ -4,6 +4,58 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 14.99 Audit of phase 14
+- Fixed: the message "items handed out" of a requisition names the challan number and the items (BUG-232).
+- Fixed: numbers of papers stand in Bangla digits in Bangla messages (BUG-233).
+- Fixed: the English memo register names the cause of a cancelled number in English (BUG-234).
+- Changed: dialogs and menus open without animation in a browser that asks for less motion; the browser tests use that (BUG-235).
+- Fixed: the rail map goes to a place that was searched before the map had loaded (BUG-236).
+
+### 14.5 SMS, push, bell and e-mail
+- Codes go by SMS, everything else by push and bell. Only people without the app get other messages by SMS; the monthly return goes by e-mail. The defaults follow the table in `docs/WORKFLOW.md`.
+- Push messages through Firebase, with a mock while there is no key. A push names no person, item or quantity. Phones without the app any more are forgotten, and the SMS goes instead.
+- New messages: items handed out (to the requester), and a transfer ordered or sent (to the officer who ordered it).
+- A limit for SMS per day, with a warning to the Admin at 80%. Codes always go.
+- The Admin page shows whether SMS and push are real, a mock or without a key. `make sms-check` and `make push-check` send one real message.
+- Removed: the SMS gateways BulkSMSBD, MiM SMS and SendMySMS, which were only shells (CO-209).
+- After the update: `migrate` (`docs/DEPLOY.md`, "E-mail and SMS").
+
+### 14.4 Monthly return: check, submit, lock, re-open
+- Every submit keeps its PDF and Excel as they were sent. After a re-opening both versions stay, with the reason, and can be downloaded from the page.
+- Papers of the month that still wait are listed with a link. They no longer stop the check or the submit; afterwards they count as a late entry.
+- The setting "Who receives the monthly return" works now (CO-234).
+- The daily job makes up drafts of months that were missed while the server stood still, tries again after a failure, and never reminds twice.
+- Fixed: a return that waits for the DEN's answer no longer looks as if it was not sent (BUG-229).
+- After the update: `migrate`. The worker makes the files of returns submitted earlier, 20 an hour.
+
+### 14.3 B.R.E/1730 as BR prints it
+- The monthly return follows the form: emblem, period and store, five stock categories in one PDF, each with its own page and serial numbers, quantities in columns of their own, one line for each paper of an item, late entries under remarks, signatures on the last page (CO-202). The Excel has the same columns, one sheet per category.
+- The sanction scale is printed by condition: new 65, S/H 60, U/S 50, unless the Admin set another one for the item or store (CO-233). Nothing warns about it any more; the setting is gone (CO-257).
+- The category tabs of the page now show the paper of that category; before, they did nothing.
+- `make return-check` proves that every return adds up with the ledger and with the next month.
+- Fixed: in the PDF viewer of Chrome the letters of "ট্রেন", "ট্রলি" and the like lay on top of each other, on every paper (BUG-227).
+- Fixed: the category tabs of the monthly return follow the language of the page (BUG-228).
+- Fixed: the first clicks after a start were slow, because each server process compiled the Python libraries again. The image now holds them compiled (BUG-226).
+- Removed: the address `/br/reports/bre1730/`, which no screen used (CO-261).
+- After the update: a host Nginx needs `proxy_read_timeout 130s;` (`docs/DEPLOY.md`).
+
+### 14.2 Challan, gate pass and the check of a paper
+- The challan and gate pass follow the form in the mockup: receiver, representative and supplier sign, the remarks are one joined cell, long papers repeat the heading.
+- The gate pass carries the number of its challan, unless the store has a separate number for gate passes.
+- The first print by the store is the original; every later print says "অনুলিপি" with the time. A reversed paper prints "বাতিল".
+- The QR code holds a random key. Its public page, in Bangla and English, shows only whether the paper is genuine, its number, date, store, number of lines and state. The setting "Print the QR code" now works (CO-236).
+- Units are printed in Bangla on every BR paper; "টা (nos)" became "টি" (CO-255).
+- The monthly return names who checked and who sent it in the language of the page, and in Bangla on the paper (CO-260).
+- Fixed: the challan for office use names its receiver (BUG-225).
+- After the update: `migrate`. Codes on papers printed earlier still open.
+
+### 14.1 Memo numbers
+- The Admin sets the official memo number of each store: 18 or 22 digits, every part in its own field, a preview in Bangla digits, a start date and a reason (CO-226). A kind of paper can have a number of its own.
+- Challans, gate passes, transfer orders and monthly returns carry the memo number and an issue number that starts at 1 every 1 January. Older papers keep their number.
+- New page "Memo register": every number with its paper, date, receiver and state, also as Excel. A reversed stock out, a cancelled order and a re-opened month leave their number there as cancelled.
+- A store without a memo number cannot go live (CO-245).
+- After the update: `migrate`. Then set the memo number of every live store at once: without it no stock out, transfer order or monthly return is written. The demo gets its numbers from `make seed-br`.
+
 ### 13.99 Audit of phase 13
 - The login page takes no code while the last one belongs to an earlier try; it says to wait and ask for a new one (BUG-215).
 - A page that was still open during an update loads itself again instead of ending in an error (BUG-216).

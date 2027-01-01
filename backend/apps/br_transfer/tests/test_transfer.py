@@ -22,6 +22,7 @@ from apps.br_org.tests.found import found
 from apps.br_org.tests.test_api import send
 from apps.br_org.tests.test_scope import holder
 from apps.br_store import chains, rulebook
+from apps.br_store.models import MemoEntry
 from apps.br_transfer import services, services_arrival, services_send
 from apps.br_transfer.models import TransferOrderInfo, TransferRequest
 from apps.inventory.models import InventoryBalance, StockTransfer, TransferState
@@ -169,9 +170,13 @@ def test_laksam_to_cumilla_from_request_to_receipt(org, lab):
     assert lab.go(order["id"], "otp", "sk_lkm", {}).status_code == 400  # a carrier is needed
     assert lab.leave(order["id"], "sk_lkm").json()["stage"] == "IN_TRANSIT"  # the SSAE's code, no approval
     sent = lab.get(order["id"]).json()
-    assert (
-        sent["stage"] == "IN_TRANSIT" and sent["challan_no"].startswith("CH") and sent["gate_pass_no"].startswith("GP")
-    )
+    assert sent["stage"] == "IN_TRANSIT" and [
+        int(sent[k].split(".")[-1]) for k in ("order_no", "challan_no", "gate_pass_no")
+    ] == [
+        1,
+        2,
+        2,
+    ]  # the gate pass goes with the challan, under the same number (14.2)
     assert (
         lab.on_hand(lab.lkm) == D(300)
         and StockTransfer.objects.get(pk=TransferOrderInfo.objects.get().transfer_id).reference_no == sent["challan_no"]
@@ -321,6 +326,8 @@ def test_cancel_gives_the_stock_and_the_quantity_back(org, lab):
     request = lab.request(100)
     order = lab.order(request, 100).json()
     assert lab.go(order["id"], "cancel", "aen").json()["stage"] == "CANCELLED"
+    entry = MemoEntry.objects.get(number=order["order_no"])  # of the sending store; it stays in the register
+    assert (entry.office, entry.kind, entry.state) == (lab.lkm.office, "TRANSFER_ORDER", "CANCELLED")
     assert send(lab.c["aen"], "get", f"{REQ}{request['id']}/").json()["status"] == "OPEN"
     assert lab.order(request, 100).status_code == 201
     held = InventoryBalance.objects.get(warehouse=lab.lkm.office.warehouse, item=lab.cml.item, status__code="AVAILABLE")
@@ -632,7 +639,8 @@ def test_a_carrier_from_another_store_is_refused(org, lab):
 def test_the_order_wording_is_in_bangla_digits(org, lab):
     order = lab.made(200)
     text = order["order_text_bn"]
-    assert "২০০" in text and not any(c in text for c in "0123456789")
+    assert "২০০ টি" in text and not any(c in text for c in "0123456789")
+    assert "nos" not in text.lower()  # the unit in Bangla too (CO-255)
 
 
 def test_the_officer_who_ordered_hears_of_the_receipt_and_of_a_shortage(org, lab):

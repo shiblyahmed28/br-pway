@@ -26,7 +26,7 @@ Stock is kept per **store (SSAE/WAY) + item + category + condition**.
 - **Condition** (grade): New, S/H, U/S.
 - **Stock states** (six): free, reserved, quality inspection, blocked, returns, in transfer.
 - Offices form a tree: HQ → Chief Engineer zone → DEN (division) → AEN/SAEN (sub-division) → SSAE/WAY (store). Every person sees only their own office and the offices below it.
-- Each issue or transfer gets a **challan number** `CH/<store>/<year>/<number>`. It is the "Voucher" of the monthly return B.R.E/1730.
+- Each issue or transfer gets a **challan number**: the memo number of the store and an issue number, for example `54.01.0000.207.53.003.23.12`. The issue number starts at 1 every 1 January. It is the "Voucher" of the monthly return B.R.E/1730.
 - Printed forms (challan, gate pass, B.R.E/1730) are always in Bangla.
 
 ```mermaid
@@ -313,9 +313,19 @@ flowchart TD
   B --> C[Store In-Charge: Submit]
   C --> D[Month is locked for this store]
   D --> E[PDF and Excel made, mailed to AEN/SAEN, DEN, Chief Engineer, ADG]
-  D --> F[Re-open needs DEN approval]
-  G[After the due date] --> H[Nightly job marks not submitted]
+  D --> F[SSAE asks with a reason, the DEN re-opens]
+  F --> B
+  G[After the 20th] --> H[Shown as not submitted, can still be sent]
 ```
+
+- The draft is there on the 1st. Reminders come every day from 5 days before the 20th.
+- **Still waiting for this month** lists stock in and stock out of that month which nobody approved or handed out yet. Press one to finish it. You can also submit without them: they then count in the month they are posted, as a late entry.
+- **Submitted versions** keeps the PDF and Excel of every submit as they were sent. When the DEN re-opens the month and it is sent again, both versions stay, with the reason.
+- The Admin chooses who receives the return: Master settings > Who receives the monthly return.
+- The tabs show the paper of one stock category. **PDF** and **Excel** give the whole return: five categories, each with its own pages or sheet.
+- Each paper of an item has its own line. A late entry says so under "মন্তব্য".
+- The sanction scale is filled in by condition: new 65, S/H 60, U/S 50. The Admin changes it under Master settings, or for one item or store in the Item master. It is only printed; nothing warns or stops.
+- Keeper, SSAE and AEN/SAEN sign on the last page.
 
 ### 5.8 Opening stock
 
@@ -350,12 +360,12 @@ flowchart TD
 | Organogram `/br/org` | Offices by level. **New office** (level, name, code, parent); the office card shows its roles (`SSAE-TST`, `SK-TST`) and **Assign user**. Offices are never deleted. |
 | Users & roles `/br/users` | **New user** (name, mobile, e-mail, designation, office, role): a message about the first login is sent. A login needs a mobile number of the person's own. Row actions: lock login, unlock code entry (codes for a stock out), send the message again, roles. People are never deleted, only made inactive. |
 | Acting persons `/br/acting` | Who acts for the SSAE, AEN, SAEN or DEN while they are away: post, person, first and last day, reason. Codes and approvals go to the acting person on these days, papers show both names. The officer one level up can do the same for the posts below. **End now** gives the post back. |
-| Going live (in the office card of the organogram) | A new store is "In preparation" and moves no stock. The card lists what is missing: an SSAE with a valid mobile number, approved opening stock. When nothing is missing, **Turn the store live**. |
+| Going live (in the office card of the organogram) | A new store is "In preparation" and moves no stock. The card lists what is missing: an SSAE with a valid mobile number, a memo number, approved opening stock. When nothing is missing, **Turn the store live**. |
 | Gangs `/br/gangs` | Gangs and their members (Mate, Keyman, Wayman). |
 | Item master `/br/items`, Clean-up `/br/items/cleanup` | Item codes, units, groups; groups of look-alike items to merge. The Store Keeper and Store In-Charge see the item list read only. |
 | Store settings `/br/settings/store` | Enforcement switches (Store In-Charge approval, inspection on receipt; system default plus office override, per transaction type), limits (see below), approval chains, work types. Each change of a rule asks for a reason and counts for new papers only. Only the Admin can open this page. |
-| Notification matrix `/br/settings/notifications` | Who gets which message, by e-mail, SMS or in the system. |
-| Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. |
+| Notification matrix `/br/settings/notifications` | Who gets which message: in the system, as a push on the phone, by SMS or e-mail. The top lines say whether SMS and push really work, and how many SMS went today. |
+| Message wording `/br/settings/templates` | Bangla and English text of every message, with a preview. A push cannot name values, because it shows on a locked phone. |
 | Delivery log `/br/settings/deliveries` | What was sent, to whom, success or failure. |
 | Audit log `/admin/audit` | Who did what and when; cannot be edited. |
 | Mock SMS outbox `/br/dev/sms-outbox` | Demo only: the SMS texts that a real gateway would send. |
@@ -365,6 +375,14 @@ flowchart TD
 1. Choose "Every store" or one store. A store's own limit comes before the one for every store, a person's own before that of the post, an item's before that of the category.
 2. **Add limit**: for whom, item or category, the quantities. An empty box limits nothing.
 3. **Copy to other SSAE/WAY** copies the limits of the posts. **Download Excel**, change the rows, **Bring in Excel**: the page first shows what would change and which rows are wrong; nothing is saved before "Save these limits".
+
+**Memo numbers** (Store settings > Memo numbers): the official number that BR gave the store. Papers print it with an issue number at the end.
+1. Find the store, press **Set number**. Leave "Every paper without its own number", or choose one kind of paper that has a number of its own.
+2. Choose 18 or 22 digits and fill in each part. Choose the date it starts on and write the reason.
+3. **Preview** shows how the first paper will look, or says why the number cannot be used. **Save** opens only after the preview.
+4. The arrow beside a store shows its earlier and coming numbers. A number that is on no paper yet can be removed.
+
+**Memo register** `/br/memo-register` (everybody who sees reports, for the own stores): each number that was given, with paper, date, receiver and state. Cancelled numbers stay. **Download Excel** takes the rows of the filters.
 
 **New user flow**
 

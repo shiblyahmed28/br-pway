@@ -119,7 +119,7 @@ register_master(
         "New 65, S/H 60, U/S 50", "নতুন ৬৫, এস/এইচ ৬০, ইউ/এস ৫০", True,
         "Printed in the monthly return by condition. It does not block or warn.",
         "মাসিক রিটার্নে মালের অবস্থা অনুযায়ী ছাপা হবে। এটি কিছু আটকায় না, সতর্কও করে না।",
-        ("br.sanction.new", "br.sanction.sh", "br.sanction.us"), built_in="14.3",
+        ("br.sanction.new", "br.sanction.sh", "br.sanction.us"),
     ),
     # ------------------------------------------------------------ OTP and login
     MasterRow(
@@ -179,7 +179,7 @@ register_master(
         "AEN/SAEN, DEN, CE, HQ", "এইএন/এসএইএন, ডিইএন, সিই, সদর দপ্তর", False,
         "These offices get the PDF and Excel when a month is submitted.",
         "মাস জমা হলে এই দপ্তরগুলো পিডিএফ ও এক্সেল পাবে।",
-        ("br.return.recipients",), built_in="14.4",
+        ("br.return.recipients",),
     ),
     MasterRow(
         "return_reopen", MONTH, "Who can re-open a month", "কে মাস পুনরায় খুলতে পারবেন", "DEN", "ডিইএন", False,
@@ -192,7 +192,7 @@ register_master(
         "memo_numbers", PAPERS, "Memo numbers", "স্মারক নম্বর", "Must be filled in", "পূরণ করতে হবে", True,
         "Printed on every paper of the store. A store cannot go live without it.",
         "স্টোরের প্রতিটি কাগজে ছাপা হবে। এটি ছাড়া স্টোর চালু করা যাবে না।",
-        place="/admin/settings/numbering", built_in="14.1",
+        place="/br/settings/store",
     ),
     MasterRow(
         "store_name_format", PAPERS, "Store name format", "স্টোরের নামের ধরন",
@@ -212,7 +212,7 @@ register_master(
         "challan_qr", PAPERS, "Print the QR code", "কিউআর কোড ছাপানো", "On", "চালু", False,
         "When on, the challan carries a QR code that shows whether it is genuine.",
         "চালু থাকলে চালানে কিউআর কোড থাকবে, যা দিয়ে চালানটি আসল কি না দেখা যাবে।",
-        ("br.challan.qr",), built_in="14.2",
+        ("br.challan.qr",),
     ),
     # ------------------------------------------------------------ messages and app
     MasterRow(

@@ -67,7 +67,7 @@ def test_catalogue_complete():
     for code in events_published_on_the_bus():
         assert catalogue.get_event(code), f"bus event {code} has no catalogue entry"
     for event in catalogue.all_events():
-        for channel in ("IN_APP", "EMAIL", "SMS"):
+        for channel in catalogue.CHANNELS:
             for lang in catalogue.LANGS:
                 text = render.default_wording(event.code, channel, lang)
                 assert text is not None, f"{event.code} has no {channel} wording in {lang}"
@@ -240,10 +240,9 @@ def test_nothing_is_sent_before_the_transaction_commits(org, boss):
     assert Delivery.objects.get(event_code="br.opening.submitted", channel="EMAIL").status == DeliveryStatus.PENDING
 
 
-def test_push_is_stored_for_a_device_that_does_not_exist_yet(org, boss):
-    switch(boss, "br.req.ready", "REQUESTER", "PUSH")
+def test_a_person_without_a_phone_gets_no_push(org):
     emit("br.req.ready", office=office(org), context={"requester_user_id": str(user("01730000228").pk)})
-    assert Delivery.objects.get(event_code="br.req.ready", channel="PUSH").status == DeliveryStatus.PENDING_DEVICE
+    assert not Delivery.objects.filter(event_code="br.req.ready", channel="PUSH").exists()
 
 
 def test_a_missing_address_is_recorded_as_skipped_not_lost(org, boss):
@@ -351,7 +350,7 @@ def test_a_bad_address_fails_at_once_without_retries(org, boss):
 
 
 def test_an_unconfigured_sms_provider_fails_at_once(org, boss, settings):
-    settings.SMS_PROVIDER = "bulksmsbd"
+    settings.SMS_PROVIDER = "cloudxino"
     switch(boss, "br.req.ready", "REQUESTER", "SMS")
     emit("br.req.ready", office=office(org), context={"requester_user_id": str(user("01730000228").pk)})
     row = Delivery.objects.get(event_code="br.req.ready", channel="SMS")
@@ -433,7 +432,7 @@ def test_a_mail_held_back_by_the_daily_cap_says_so_in_the_log(org, boss, monkeyp
 
 # ---------------------------------------------------------------- matrix and wording
 def test_set_cells_checks_everything_before_changing_anything(org, boss):
-    good = {"event_code": "br.req.ready", "recipient_kind": "REQUESTER", "channel": "PUSH", "enabled": True}
+    good = {"event_code": "br.req.ready", "recipient_kind": "REQUESTER", "channel": "EMAIL", "enabled": True}
     for bad in (
         {**good, "event_code": "br.nope"},
         {**good, "channel": "FAX"},
@@ -442,7 +441,7 @@ def test_set_cells_checks_everything_before_changing_anything(org, boss):
     ):
         with pytest.raises(ValidationFailed):
             services.set_cells(boss, [good, bad])
-    assert not MatrixCell.objects.filter(event_code="br.req.ready", channel="PUSH").exists()
+    assert not MatrixCell.objects.filter(event_code="br.req.ready", channel="EMAIL").exists()
 
 
 def test_the_admin_may_add_another_post_row(org, boss, django_capture_on_commit_callbacks):
@@ -644,4 +643,4 @@ def test_a_message_speaks_the_readers_language_and_shows_no_internal_id(org):
     assert "ফিস প্লেট ৪০ NOS" in row.body and pk not in row.body
     assert row.link == f"/br/approvals?id={pk}"
     emit("br.audit.submitted", office=office(org), ref=("br_store.audit", pk), context={**ids, "no": "PV-1"})
-    assert "PV-1" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body
+    assert "PV-১" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body

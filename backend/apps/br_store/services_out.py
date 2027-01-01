@@ -63,8 +63,8 @@ from core.common.lengths import parse_ft_in
 from core.organizations.models import Organization
 from core.settings_registry import services as settings_services
 
-from . import rulebook, services_code, services_dates, services_limits
-from .models import BrIssueInfo, IssueStage, ReceiverKind, ReceiverParty, RequestVia, WorkType
+from . import rulebook, services_code, services_dates, services_limits, services_memo
+from .models import BrIssueInfo, IssueStage, MemoKind, ReceiverKind, ReceiverParty, RequestVia, WorkType
 
 logger = logging.getLogger(__name__)
 in_charge = services_code.in_charge
@@ -73,6 +73,7 @@ SOURCE_TYPE = "br.direct_out"
 INCHARGE_TYPE = "br_direct_out_incharge"
 TIER_TYPE = "br_direct_out_tier"
 SERIES = "br.challan"
+OFFICE_USE_BN = "অফিসের কাজ"  # the receiver of a stock out for office use, on papers and in the memo register
 ISSUE = "br.store.issue"
 INCHARGE_APPROVE = "br.store.approve"
 TIER_APPROVE = "br.issue.approve"
@@ -750,7 +751,7 @@ def summary(info: BrIssueInfo) -> dict[str, str]:
     out: dict[str, str] = {}
     for lang in ("bn", "en"):
         person = info.employee
-        office_use = "অফিসের কাজ" if lang == "bn" else "office use"
+        office_use = OFFICE_USE_BN if lang == "bn" else "office use"
         out[f"who_{lang}"] = (
             ((person.name_bn if lang == "bn" else person.name_en) or person.name_bn) if person else office_use
         )
@@ -840,7 +841,11 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocume
     if info.stage != IssueStage.READY or info.document.state != DocumentState.DRAFT:
         raise InvalidState()
     document, office = info.document, info.office
-    challan = engine_challan(organization, office)
+    words = summary(info)
+    memo = services_memo.give(
+        office, MemoKind.CHALLAN, ("direct_out", document.pk), (words["who_bn"], words["who_en"]), actor=actor
+    )
+    challan = memo.number
     document.reference_no = challan
     document.remarks = f"চালান {challan}. {document.remarks}"[:1000]
     document.save(update_fields=["reference_no", "remarks"])
@@ -848,10 +853,10 @@ def _post(actor: User, organization: Organization, pk: uuid.UUID) -> StockDocume
         KIND, actor, organization, pk, _version(pk), f"br-direct-out-{pk.hex}",
         real_date=info.real_date, counts_on=services_dates.counting_day(office, info.real_date),
     )  # fmt: skip
-    info.challan_no, info.stage, info.updated_by = challan, IssueStage.POSTED, actor
+    info.challan_no, info.challan_year = challan, memo.year
+    info.stage, info.updated_by = IssueStage.POSTED, actor
     info.save()
     _record(actor, "posted", document, organization, challan_no=challan)
-    words = summary(info)
     receiver = info.employee
     emit(
         "br.direct_out.posted", office=office, actor=actor, ref=("br_store.directout", str(pk)),
@@ -878,7 +883,8 @@ def issue_of_the_past(actor: User, organization: Organization, office: Office, d
 
 
 def engine_challan(organization: Organization, office: Office) -> str:
-    """The next challan number of the series `br.challan` (inside the posting transaction: no gaps, no duplicates)."""
+    """The next number of the series `br.challan`, for a move between stock categories: it is no challan, gate pass,
+    order or return, so it takes no memo number (inside the posting transaction: no gaps, no duplicates)."""
     return settings_services.next_number(
         organization, SERIES, timezone.localdate(), default_prefix="CH", warehouse_id=_wh(office)
     )

@@ -28,6 +28,7 @@ const request = {
       item_name_bn: 'ফিস প্লেট',
       item_name_en: 'Fish plate',
       uom: 'NOS',
+      uom_bn: 'টি',
       pool: 'IMP',
       grade: 'NEW',
       qty_needed: 200,
@@ -186,7 +187,7 @@ describe('Transfer pages', () => {
     const drawer = await screen.findByRole('dialog');
     await user.click(within(drawer).getByRole('button', { name: 'Place order' }));
     await screen.findByText('Transfer ordered.');
-    expect(sent[0]).toMatchObject({ order_text: '২০০ NOS ফিস প্লেট: লাকসাম হতে Cumilla' });
+    expect(sent[0]).toMatchObject({ order_text: '২০০ টি ফিস প্লেট: লাকসাম হতে Cumilla' });
   });
 
   it('asks for several items in one request and leaves out a row that was removed', async () => {

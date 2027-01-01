@@ -47,7 +47,6 @@ stateDiagram-v2
 | Key | Default | Meaning |
 |---|---|---|
 | `br.chain.opening` | `[office_in_charge, sub_division]` | approval chain |
-| `br.stock.over_sanction_warn` | true | warn above sanction scale |
 | `br.opening.location` | empty | full code of the location that receives the opening stock; empty or not found in a store: the store's receiving place |
 | `br.opening.rate_required` | false | a unit rate is required on every opening line (BR will give real rates, Q3) |
 
@@ -65,7 +64,7 @@ stateDiagram-v2
 - `selectors.reorder_level(item, pool, office)` (office, then default, then none) and `selectors.sanction_scale(item, office)` (office, then item default).
 - `services.check_reorder` runs after every posting (core `inventory.posted` event) and emits `br.stock.below_reorder` once per crossing.
 - API: `/br/items/{id}/profile/`, `/office-settings/`, `/reorder-levels/` (docs/API.md). Item attachments (procurement documents, drawings) use core's files with owner type `masterdata.item`; nothing new is built.
-- The stock page warns above the sanction scale (`br.stock.over_sanction_warn`). `docs/WORKFLOW.md` wants no warning; it goes in 14.3 (CO-257).
+- The sanction scale is only printed on the B.R.E/1730. Nothing warns or blocks on it (14.3, CO-257). An item without a scale of its own gets the one of its condition (`br.sanction.*`).
 
 ## Built in 3.2: clean-up of the pilot list
 Source `docs/data/items-526-raw.tsv` (526 rows: slno, item, category, condition). Result of the rules: **335 unique items**, 30 flagged rows (the 31 `[NULL]` conditions, one of which has its condition in the name). Command `item_cleanup --file <tsv> [--export <xlsx>]` makes a draft batch and prints the report; `/br/items/cleanup` reviews it; Approve creates the items (`approve_batch`, all or nothing). `export_clean_items` writes `fixtures/items_clean.json`, which the seed step `items_clean` imports (skipped when `BR_SEED_ITEMS` is false).

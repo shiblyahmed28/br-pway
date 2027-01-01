@@ -26,7 +26,7 @@ from core.audit import services as audit
 from core.common.exceptions import InvalidState, NotFoundError, PermissionDeniedError
 from core.organizations.models import Organization
 
-from . import hooks, rulebook
+from . import hooks, rulebook, selectors_memo, services_memo
 from .models import (
     AuditSheet,
     AuditStage,
@@ -301,6 +301,7 @@ def _on_approved(actor: Any, organization: Organization, pk: uuid.UUID, comment:
     owner = rulebook.posts_as(row.created_by, row.office, ASK)
     made = [posting.reverse_transaction(t, owner, row.reason).transaction for t in target.transactions]
     KINDS[row.kind][1](actor, target)
+    services_memo.cancel(actor, row.kind, row.paper_id, f"{selectors_memo.REVERSED}: {row.reason}")
     row.reversal, row.stage, row.note, row.updated_by = made[0], ReversalStage.DONE, comment[:500], actor
     row.save()
     _record(actor, "done", row, reversal=made[0].number, approver=str(actor.pk))

@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Input, Modal, Select, Tabs, Tag } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import {
   downloadReturn,
   returnPdf,
@@ -13,6 +14,8 @@ import {
   useSubmitReturn,
   type ReturnRow,
   type ReturnStatus,
+  type ReturnVersion,
+  type WaitingPaper,
 } from '@/api/brReturns';
 import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
@@ -57,14 +60,14 @@ const daysLeft = (due: string) =>
   Math.round((new Date(`${due}T00:00:00`).getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
 
 /** The preview frame: the paper comes through the API with the user's sign-in, so it is fetched as a blob. */
-function Paper({ id }: { id: string }) {
+function Paper({ id, pool }: { id: string; pool: string }) {
   const { t } = useTranslation(BR_REPORTS_NS);
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let made = '';
     let live = true;
-    returnPdf(id)
+    returnPdf(id, pool)
       .then((blob) => {
         if (!live || !blob) return;
         made = URL.createObjectURL(blob);
@@ -75,11 +78,98 @@ function Paper({ id }: { id: string }) {
       live = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [id]);
+  }, [id, pool]);
   if (failed) return <p role="alert">{t('previewFailed')}</p>;
   return url ? (
     <iframe title={t('preview')} src={url} style={{ width: '100%', height: 560, border: 0 }} />
-  ) : null;
+  ) : (
+    <p role="status">{t('previewLoading')}</p>
+  );
+}
+
+/** What is not in the figures yet. It stands above the submit and does not stop it. */
+function Waiting({ papers }: { papers: WaitingPaper[] }) {
+  const { t, i18n } = useTranslation(BR_REPORTS_NS);
+  return (
+    <section aria-label={t('waiting.title')}>
+      <h2>{t('waiting.title')}</h2>
+      <p>{t('waiting.note')}</p>
+      <ul>
+        {papers.map((p) => {
+          const who = i18n.language === 'bn' ? p.who_bn : p.who_en;
+          const about = [localizeDigits(p.number, i18n.language), who].filter(Boolean).join(', ');
+          const text = t(`waiting.${p.kind}`, { about });
+          return (
+            <li key={p.id}>
+              {p.link ? <Link to={p.link}>{text}</Link> : text},{' '}
+              {formatDay(p.real_date, i18n.language)}, {t(`waiting.stage.${p.stage}`)}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Every submit of the month, each with the files as they were sent. */
+function Versions({
+  versions,
+  onFile,
+}: {
+  versions: ReturnVersion[];
+  onFile: (fmt: 'pdf' | 'xlsx', version: number) => void;
+}) {
+  const { t, i18n } = useTranslation(BR_REPORTS_NS);
+  const bn = i18n.language === 'bn';
+  return (
+    <section aria-label={t('versions.title')}>
+      <h2>{t('versions.title')}</h2>
+      <table className="br-table">
+        <thead>
+          <tr>
+            <th>{t('versions.number')}</th>
+            <th>{t('submittedBy')}</th>
+            <th>{t('memoNo')}</th>
+            <th>{t('versions.reopened')}</th>
+            <th>{t('versions.files')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {versions.map((v) => (
+            <tr key={v.number}>
+              <td>{localizeDigits(v.number, i18n.language)}</td>
+              <td>
+                {bn ? v.submitted_by_bn : v.submitted_by_en},{' '}
+                {formatDay(v.submitted_at, i18n.language)}{' '}
+                {v.was_late && <Tag color="red">{t('late')}</Tag>}
+              </td>
+              <td>{v.memo_no ? localizeDigits(v.memo_no, i18n.language) : '—'}</td>
+              <td>
+                {v.reopened_at
+                  ? `${bn ? v.reopened_by_bn : v.reopened_by_en}, ${formatDay(v.reopened_at, i18n.language)}: ${v.reopen_reason}`
+                  : '—'}
+              </td>
+              <td>
+                {(['pdf', 'xlsx'] as const).map((fmt) => (
+                  <Button
+                    key={fmt}
+                    size="small"
+                    aria-label={t('versions.get', {
+                      file: t(`actions.${fmt}`),
+                      n: localizeDigits(v.number, i18n.language),
+                    })}
+                    onClick={() => onFile(fmt, v.number)}
+                  >
+                    {t(`actions.${fmt}`)}
+                  </Button>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
 }
 
 function Detail({ row }: { row: ReturnRow }) {
@@ -96,10 +186,24 @@ function Detail({ row }: { row: ReturnRow }) {
   const [why, setWhy] = useState('');
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
+  const [tab, setTab] = useState('');
   const num = (v: number) => localizeDigits(v, i18n.language);
-  const d = detail.data ?? { ...row, pools: [], will_send_to: [], may_check: false };
+  const d = detail.data ?? {
+    ...row,
+    pools: [],
+    will_send_to: [],
+    waiting: [],
+    versions: [],
+    may_check: false,
+  };
+  const bn = i18n.language === 'bn';
   const left = daysLeft(d.due_on);
-  const closed = d.status === 'SUBMITTED' || d.status === 'LOCKED';
+  const signers = [
+    ['checkedBy', bn ? d.checked_by_bn : d.checked_by_en, d.checked_at],
+    ['submittedBy', bn ? d.submitted_by_bn : d.submitted_by_en, d.submitted_at],
+  ] as const;
+  const asked = d.status === 'REOPEN_REQUESTED'; // it is still locked until the DEN says yes
+  const closed = d.status === 'SUBMITTED' || d.status === 'LOCKED' || asked;
   const run = async (work: Promise<unknown>) => {
     try {
       await work;
@@ -109,6 +213,7 @@ function Detail({ row }: { row: ReturnRow }) {
     }
   };
   const name = `BRE1730-${d.office_code}-${d.year}-${String(d.month).padStart(2, '0')}`;
+  const pool = tab || d.pools[0]?.code || ''; // the category on the screen
   const people = closed ? d.sent_to : d.will_send_to;
   return (
     <section aria-label={`${d.office_code} ${d.year}-${d.month}`}>
@@ -134,33 +239,54 @@ function Detail({ row }: { row: ReturnRow }) {
               : t('due.late', { n: num(-left) })}{' '}
         {d.was_late && <Tag color="red">{t('late')}</Tag>}
       </p>
+      {d.memo_no ? (
+        <p>
+          <strong>{t('memoNo')}:</strong> {localizeDigits(d.memo_no, i18n.language)}
+        </p>
+      ) : null}
+      {signers.map(([label, name, at]) =>
+        name ? (
+          <p key={label}>
+            <strong>{t(label)}:</strong> {name}, {formatDay(at, i18n.language)}
+          </p>
+        ) : null,
+      )}
       <p>
         <strong>{closed ? t('recipients.sent') : t('recipients.title')}:</strong>{' '}
-        {people.length ? people.map((p) => <Tag key={p.user}>{p.name}</Tag>) : t('recipients.none')}
+        {people.length
+          ? people.map((p) => <Tag key={p.user}>{bn ? p.name_bn : p.name_en}</Tag>)
+          : t('recipients.none')}
       </p>
-      {d.status === 'REOPEN_REQUESTED' && (
-        <p role="status">{t('reopen.pending', { reason: d.reopen_reason })}</p>
-      )}
+      {asked && <p role="status">{t('reopen.pending', { reason: d.reopen_reason })}</p>}
+      {d.waiting.length > 0 && <Waiting papers={d.waiting} />}
       <div className="br-actions">
         {can('br.return.check') && d.may_check && OPEN.includes(d.status) && (
-          <Button type="primary" onClick={() => run(check.mutateAsync({ id: d.id }))}>
+          <Button
+            type="primary"
+            loading={check.isPending}
+            onClick={() => run(check.mutateAsync({ id: d.id }))}
+          >
             {t('actions.check')}
           </Button>
         )}
         {can('br.return.submit') && d.status === 'CHECKED' && (
-          <Button type="primary" onClick={() => run(submit.mutateAsync({ id: d.id }))}>
+          <Button
+            type="primary"
+            loading={submit.isPending}
+            onClick={() => run(submit.mutateAsync({ id: d.id }))}
+          >
             {t('actions.submit')}
           </Button>
         )}
-        {can('br.return.submit') && closed && (
+        {can('br.return.submit') && closed && !asked && (
           <Button onClick={() => setAsking(true)}>{t('actions.reopen')}</Button>
         )}
-        {!closed && d.status !== 'REOPEN_REQUESTED' && !can('br.return.submit') && (
+        {!closed && !can('br.return.submit') && (
           <Button onClick={() => run(remind.mutateAsync({ id: d.id }))}>
             {t('actions.remind')}
           </Button>
         )}
-        {can('br.return.reopen_approve') && d.status === 'REOPEN_REQUESTED' && (
+        {can('br.return.reopen_approve') && asked && (
           <>
             <Button
               type="primary"
@@ -176,19 +302,30 @@ function Detail({ row }: { row: ReturnRow }) {
         <Button onClick={() => run(downloadReturn(d.id, 'pdf', name))}>{t('actions.pdf')}</Button>
         <Button onClick={() => run(downloadReturn(d.id, 'xlsx', name))}>{t('actions.xlsx')}</Button>
       </div>
+      {d.versions.length > 0 && (
+        <Versions
+          versions={d.versions}
+          onFile={(fmt, version) => void run(downloadReturn(d.id, fmt, name, version))}
+        />
+      )}
       {!detail.data ? (
         <p role="status">{t(detail.isError ? 'figuresFailed' : 'figuresLoading')}</p>
-      ) : d.pools.length === 0 ? (
+      ) : d.pools.every((p) => p.rows === 0) ? (
         <p>{t('noPools')}</p>
       ) : (
         <Tabs
+          activeKey={pool}
+          onChange={setTab}
           items={d.pools.map((p) => ({
             key: p.code,
-            label: t('pool', { name: p.name_bn, n: num(p.rows) }),
+            label: t('pool', { name: bn ? p.name_bn : p.name_en, n: num(p.rows) }),
           }))}
         />
       )}
-      <Paper key={d.id} id={d.id} />
+      {/* one category at a time, drawn again when a step puts a name on it */}
+      {(detail.data ?? detail.isError) && (
+        <Paper key={`${pool}-${d.status}`} id={d.id} pool={pool} />
+      )}
       <Modal
         open={refusing}
         title={t('reopen.refuseTitle')}

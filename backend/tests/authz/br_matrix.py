@@ -73,6 +73,10 @@ EXPECTED: dict[str, int] = {
     "api/v1/br/store-settings/limits/excel/": 403,
     "api/v1/br/limits/check/": 403,
     "api/v1/br/store-settings/limits/<uuid:limit_id>/": 403,
+    "api/v1/br/store-settings/memo/": 403,
+    "api/v1/br/store-settings/memo/<uuid:pk>/": 403,
+    "api/v1/br/memo-register/": 403,
+    "api/v1/br/memo-register/excel/": 403,
     "api/v1/br/store-settings/chains/": 403,
     "api/v1/br/store-settings/approver/": 403,
     "api/v1/br/store-settings/work-types/": 403,
@@ -203,7 +207,6 @@ EXPECTED: dict[str, int] = {
     # 6.1: the papers need br.reports.view; the verification page is open with a valid code (the code is the credential)
     "api/v1/br/docs/issue/<uuid:pk>/challan.pdf": 403,
     "api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf": 403,
-    "api/v1/br/reports/bre1730/": 403,
     "api/v1/br/reports/catalogue/": 403,
     "api/v1/br/reports/<str:code>/": 403,
     "api/v1/br/report-schedules/": 403,
@@ -303,6 +306,11 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ),
     ("api/v1/br/store-settings/limits/<uuid:limit_id>/", "patch"): "br.settings.manage",
     ("api/v1/br/store-settings/limits/<uuid:limit_id>/", "delete"): "br.settings.manage",
+    ("api/v1/br/store-settings/memo/", "get"): "br.settings.manage",
+    ("api/v1/br/store-settings/memo/", "post"): "br.settings.manage",
+    ("api/v1/br/store-settings/memo/<uuid:pk>/", "delete"): "br.settings.manage",
+    ("api/v1/br/memo-register/", "get"): "br.reports.view",
+    ("api/v1/br/memo-register/excel/", "get"): "br.reports.view",
     ("api/v1/br/store-settings/chains/", "put"): "br.settings.manage",
     ("api/v1/br/store-settings/approver/", "put"): "br.settings.manage",
     ("api/v1/br/store-settings/work-types/", "get"): "br.settings.manage",
@@ -445,7 +453,6 @@ REQUIRES: dict[tuple[str, str], str | tuple[str, ...]] = {
     ("api/v1/br/item-cleanup/<uuid:batch_id>/export/", "get"): "br.items.manage",
     ("api/v1/br/docs/issue/<uuid:pk>/challan.pdf", "get"): "br.reports.view",
     ("api/v1/br/docs/transfer/<uuid:pk>/<str:kind>.pdf", "get"): "br.reports.view",
-    ("api/v1/br/reports/bre1730/", "get"): "br.reports.view",
     ("api/v1/br/reports/catalogue/", "get"): "br.reports.view",
     ("api/v1/br/reports/<str:code>/", "get"): "br.reports.view",
     ("api/v1/br/report-schedules/", "get"): "br.reports.schedule",
@@ -499,5 +506,6 @@ PUBLIC = frozenset(
         "api/v1/auth/code/confirm/",
         "api/v1/auth/password/",
         "api/v1/auth/refresh/",
+        "api/v1/br/verify/challan/<path:code>/",  # 14.2: the random key in the QR code is the guard
     }
 )

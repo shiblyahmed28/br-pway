@@ -136,19 +136,17 @@ def test_a_rejection_through_the_inbox_closes_the_document(org, w):
     assert send(w.sk, "post", f"/approvals/{row['id']}/act/", {"action": "NOPE"}).status_code == 400
 
 
-@pytest.mark.setting("br.stock.over_sanction_warn")
-def test_a_line_above_its_sanctioned_scale_is_flagged_unless_the_warning_is_off(org, w):
+def test_nothing_warns_about_the_sanction_scale(org, w):
+    """CO-257: BR has not said what the scale means, so it is printed on the B.R.E/1730 and nowhere a warning."""
     from apps.br_items.models import BrItemProfile
+    from core.settings_registry import registry
 
     BrItemProfile.objects.update_or_create(
         item=w.store.item, organization=org, defaults={"sanction_scale_default": D(1)}
     )
-    assert mine(w, rows(w.sk))[0]["over_sanction"] is True  # any stock is above a scale of 1
-    BrItemProfile.objects.filter(item=w.store.item).update(sanction_scale_default=D(10**9))
-    assert mine(w, rows(w.sk))[0]["over_sanction"] is False
-    BrItemProfile.objects.filter(item=w.store.item).update(sanction_scale_default=D(1))
-    w.set("br.stock.over_sanction_warn", False)
-    assert mine(w, rows(w.sk))[0]["over_sanction"] is False
+    line = mine(w, rows(w.sk))[0]
+    assert D(str(line["on_hand"])) > D(1) and not [k for k in line if "over" in k]
+    assert not [d.key for d in registry.definitions() if "over_sanction" in d.key]
 
 
 def test_the_batched_scale_and_level_lookups_equal_the_one_by_one_selectors(org, w, django_assert_max_num_queries):

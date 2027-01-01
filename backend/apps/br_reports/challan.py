@@ -1,9 +1,10 @@
 # ruff: noqa: E501
-"""br_reports: the Bangla government challan and gate pass (6.1). A BR paper is always in Bangla, digits too (rule 10).
+"""br_reports: the Bangla government challan and gate pass. A BR paper is always in Bangla, digits too (rule 10).
 
-`challan_for_issue` / `challan_for_transfer` build one plain dict (so the paper and the verification page cannot
-disagree); `html`, `pdf` and `verify_page` turn it into the paper. The verification code is the challan number plus a
-keyed hash, so nothing new is stored and a guessed number does not open a page."""
+`challan_for_issue`, `challan_for_req_issue`, `challan_for_transfer` and `challan_for_receipt` build one plain dict, so
+the paper and the public page cannot disagree; `html` and `pdf` turn it into the paper as in docs/mockup/theme.html.
+Printing (the random key of the QR code, original or copy) is in `services_papers.py`, the public page in
+`public_page.py` (14.2)."""
 
 from __future__ import annotations
 
@@ -20,44 +21,54 @@ from django.conf import settings
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
+from apps.br_items.selectors import unit_bn
 from apps.br_org import holders
 from apps.br_org.models import Employee, Office
-from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue
-from apps.br_store.services_out import confirmed_by
-from apps.br_transfer.models import TransferOrderInfo
+from apps.br_store.models import BrIssueInfo, BrReceiptInfo, BrReqIssue, ReceiptStage
+from apps.br_store.services_out import OFFICE_USE_BN, confirmed_by
+from apps.br_transfer.models import TransferOrderInfo, TransferStage
+from apps.inventory.models import InventoryTransaction
 from apps.masterdata import selectors as masterdata_selectors
 from core.common.exceptions import NotFoundError
 from core.common.fonts import font_faces
+from core.common.pdf import write_pdf
 from core.files.selectors import open_file
 
 from .numwords import bn_digits, quantity_text, quantity_words
 
 Kind = Literal["challan", "gate_pass", "receipt"]
 DHAKA = ZoneInfo("Asia/Dhaka")
+_FONT = "font-family:ChallanBangla,ChallanLatin;font-size:9pt"
 CSS = (
-    "@page{size:A4;margin:14mm}body{font-family:ChallanBangla,ChallanLatin;font-size:11pt;color:#000}"
-    ".top{text-align:center}.top img,.top .emblem{height:18mm;width:18mm;display:inline-block}"
-    ".emblem{border:1px dashed #000;border-radius:50%}h1{font-size:15pt;margin:1mm 0}h2{font-size:12pt;margin:0}"
-    "h3{font-size:14pt;text-align:center;margin:4mm 0;text-decoration:underline}"
-    ".facts{width:100%}.facts td{padding:1mm 0}.facts td.r{text-align:right}"
-    "table.lines{width:100%;border-collapse:collapse}.lines th,.lines td{border:1px solid #000;padding:2mm;vertical-align:top}"
-    ".lines td.n{text-align:right}.lines td.remark{width:28%;font-size:10pt}.signs{display:flex;justify-content:space-between;margin-top:8mm}"
-    ".sign{display:block}.sign i{display:block;height:14mm;text-align:center}.sign img{max-height:13mm;max-width:46mm}"
-    ".signs div{border-top:1px solid #000;padding-top:1mm;min-width:48mm;text-align:center}"
-    ".qr{margin-top:6mm}.qr img{height:24mm;width:24mm}.qr small{display:block;font-size:8pt}"
+    "@page{size:A4;margin:16mm 14mm}"
+    "body{font-family:ChallanBangla,ChallanLatin;font-size:11pt;color:#000;margin:0}"
+    ".top{text-align:center;line-height:1.6}.top u{text-underline-offset:1mm}"
+    ".facts{display:flex;justify-content:space-between;margin:5mm 0 2mm}"
+    "h1{font-size:14pt;text-align:center;margin:4mm 0 3mm;text-decoration:underline;text-underline-offset:1mm}"
+    "table{width:100%;border-collapse:collapse}tfoot td{padding:0;height:0;border-width:1px 0 0}th,td{border:1px solid #000;padding:1.6mm 2mm;vertical-align:top}"
+    "th{text-align:center;vertical-align:middle}tr{break-inside:avoid}td.c{text-align:center}"
+    ".signs{display:flex;justify-content:space-between;margin-top:10mm;break-inside:avoid;break-before:avoid}"
+    ".sign{width:52mm;text-align:center}.sign i{display:block;height:14mm}.sign img{max-height:13mm;max-width:46mm}"
+    ".sign div{border-top:1px solid #000;padding-top:1mm}.sign small{display:block;font-size:9pt}"
+    ".qr{margin-top:6mm;font-size:9pt;break-inside:avoid}.qr img{height:24mm;width:24mm;display:block}"
+    ".void{position:fixed;top:95mm;left:0;right:0;text-align:center;font-size:80pt;font-weight:700;color:#D9D9D9;"
+    "transform:rotate(-30deg);z-index:-1}"
 )
+RECEIVER, CARRIER, SUPPLIER = "গ্রহণকারী", "প্রতিনিধির স্বাক্ষর", "সরবরাহকারী"  # the three places of BR's challan
+CANCELLED_BN = "বাতিল"
 TITLE = {"challan": "চালান", "gate_pass": "গেট পাস", "receipt": "মাল প্রাপ্তির রসিদ"}
 
 
 # ---------------------------------------------------------------- the verification code
 def verification_code(number: str) -> str:
-    """`<number>.<12 hex>`: the number and a keyed hash of it. Opaque to a guesser, nothing is stored."""
+    """`<number>.<12 hex>`: the number and a keyed hash of it. The B.R.E/1730 prints it, and challans did before 14.2:
+    papers of that time still open."""
     mac = hmac.new(settings.SECRET_KEY.encode(), f"br-challan:{number}".encode(), hashlib.sha256).hexdigest()[:12]
     return f"{number}.{mac}"
 
 
 def number_of(code: str) -> str:
-    """The challan number inside a code, or 404 when the hash does not match."""
+    """The number inside such a code, or 404 when the hash does not match."""
     number, _, _mac = code.rpartition(".")
     if not number or not hmac.compare_digest(verification_code(number), code):
         raise NotFoundError("Challan not found.")
@@ -147,6 +158,10 @@ def _incharge_signed(office: Office, document_id: Any, confirmed: tuple[Any, Any
     return _signed(_incharge(office, user), user)
 
 
+def _reversed(transaction: InventoryTransaction | None) -> bool:
+    return transaction is not None and InventoryTransaction.objects.filter(reverses=transaction).exists()
+
+
 def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[str]) -> dict[str, str]:
     is_ft = uom.code in ft_in
     return {
@@ -154,8 +169,9 @@ def _line(item: Any, uom: Any, qty: Decimal, pool: Any, grade: Any, ft_in: set[s
         "code": item.code,
         "pool": pool.name_bn or pool.code,
         "grade": grade.name_bn or grade.code,
-        "qty": quantity_text(qty, is_ft) + ("" if is_ft else f" {uom.name_bn or uom.code}"),
+        "qty": quantity_text(qty, is_ft),
         "words": quantity_words(qty, is_ft),
+        "unit": "" if is_ft else unit_bn(uom),  # feet and inches name themselves
     }
 
 
@@ -174,24 +190,24 @@ def challan_for_issue(info: BrIssueInfo, kind: Kind = "challan") -> dict[str, An
     elif info.gang is not None:
         to = f"গ্যাং নং {bn_digits(info.gang.number)}"
         receiver = {"name": to, "post": ""}
-    else:
-        party = document.counterparty
-        to = (party.name_bn or party.name_en) if party else ""
-        receiver = {"name": to, "post": ""}
+    else:  # the same words as in the memo register
+        to = OFFICE_USE_BN
+        receiver = {"name": "", "post": ""}
     transaction = getattr(document, "transaction", None)
     return {
         "kind": kind,
+        "paper": ("direct_out", info.document_id),
+        "cancelled": _reversed(transaction),
         "number": info.challan_no,
         "date": _stamp(getattr(transaction, "created_at", None) or info.created_at),
         "office": info.office,
         "to": to,
-        "to_public": "",  # the public page never shows a person's name
         "lines": lines,
         "remarks": info.work_desc_bn or info.work_type.name_bn,
         "signers": [
-            ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _signed(_keeper(info.office, info.created_by), info.created_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.document_id, confirmed_by(info))),
+            (RECEIVER, receiver),
+            (CARRIER, _person(None)),
+            (SUPPLIER, _incharge_signed(info.office, info.document_id, confirmed_by(info))),
         ],
     }
 
@@ -239,17 +255,18 @@ def challan_for_req_issue(made: Any, kind: Kind = "challan") -> dict[str, Any]:
     confirmed = (made.confirmed_by, made.confirmed_at) if made.confirmed_by_id else None
     return {
         "kind": kind,
+        "paper": ("requisition_issue", made.pk),
+        "cancelled": _reversed(made.issue.transaction),
         "number": made.challan_no,
         "date": _stamp(made.created_at),
         "office": info.office,
         "to": to,
-        "to_public": "",
         "lines": lines,
         "remarks": info.work_type.name_bn if info.work_type else "",
         "signers": [
-            ("গ্রহণকারী", receiver),
-            ("স্টোর কিপার", _signed(_keeper(info.office, made.issue.issued_by), made.issue.issued_by)),
-            ("স্টোর ইনচার্জ", _incharge_signed(info.office, info.requisition_id, confirmed)),
+            (RECEIVER, receiver),
+            (CARRIER, _person(None)),
+            (SUPPLIER, _incharge_signed(info.office, info.requisition_id, confirmed)),
         ],
     }
 
@@ -261,12 +278,13 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
     confirmed = (info.confirmed_by, info.confirmed_at) if info.confirmed_by_id else None
     return {
         "kind": kind,
+        "paper": ("transfer", info.pk),
+        "cancelled": info.stage == TransferStage.CANCELLED,
         "number": number,
         "challan_no": info.challan_no,
         "date": _stamp(info.dispatched_at or info.created_at),
         "office": info.source,
         "to": info.destination.name_bn,
-        "to_public": info.destination.name_bn,  # an office, not a person
         "lines": [
             _line(x.item, x.item.base_uom, x.qty, x.pool, x.grade, ft_in)
             for x in info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no")
@@ -275,12 +293,11 @@ def challan_for_transfer(info: TransferOrderInfo, kind: Kind = "challan") -> dic
         "remarks": " ".join(
             x for x in (info.order_text_bn, f"আদেশদাতা: {info.officers_bn}।" if info.officers_bn else "") if x
         ),
-        "carrier": _person(info.carrier),
         "signers": [
-            ("গ্রহণকারী", _person(_staff(info.destination, "OPERATOR"))),
-            ("বাহক", _person(info.carrier)),
+            (RECEIVER, _person(_staff(info.destination, "OPERATOR"))),
+            (CARRIER, _person(info.carrier)),
             (
-                "স্টোর ইনচার্জ",
+                SUPPLIER,
                 (
                     _incharge_signed(info.source, info.pk, confirmed)
                     if confirmed
@@ -309,11 +326,12 @@ def challan_for_receipt(info: BrReceiptInfo) -> dict[str, Any]:
     )
     return {
         "kind": "receipt",
+        "paper": ("receipt", document.pk),
+        "cancelled": info.stage == ReceiptStage.REVERSED,
         "number": document.number,
         "date": info.received_on,
         "office": info.office,
         "to": info.from_whom,
-        "to_public": "",
         "lines": lines,
         "remarks": papers,
         "signers": [
@@ -329,125 +347,101 @@ def qr_data_uri(url: str) -> str:
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
-def _emblem() -> str:
-    from pathlib import Path
-
-    for candidate in (Path(__file__).parent / "assets" / "gov-emblem.png",):
-        if candidate.exists():
-            return str(
-                format_html('<img src="data:image/png;base64,{}">', base64.b64encode(candidate.read_bytes()).decode())
-            )
-    return '<div class="emblem"></div>'  # the neutral placeholder: never an imitation of the emblem
+def _margin(place: str, text: str) -> str:
+    """A line in the margin of every page. `text` is ours: no quotes in it."""
+    return f"@page{{@{place}{{content:'{text}';{_FONT}}}}}"
 
 
-def html(data: dict[str, Any], verify_url: str) -> str:
+def _page_marks(data: dict[str, Any], copy_at: datetime | None) -> str:
+    """The number on the pages that follow; "copy" with the time, and "cancelled", on every page."""
+    number = "".join(c for c in str(data["number"]) if c.isalnum() or c in " ./-")
+    pages = "content:'পৃষ্ঠা ' counter(page,bengali) '/' counter(pages,bengali)"
+    marks = [f"@page{{@bottom-right{{{pages};{_FONT}}}}}"]
+    marks.append(_margin("top-left", f"{TITLE[data['kind']]} নং- {bn_digits(number)}"))
+    marks.append("@page:first{@top-left{content:none}}")
+    if copy_at is not None:
+        at = bn_digits(copy_at.astimezone(DHAKA).strftime("%d/%m/%Y %H:%M"))
+        marks.append(_margin("top-right", f"অনুলিপি, ছাপা {at}"))
+    if data["cancelled"]:
+        marks.append(_margin("top-center", CANCELLED_BN))
+    return "".join(marks)
+
+
+def html(data: dict[str, Any], verify_url: str = "", copy_at: datetime | None = None) -> str:
+    """The paper as in theme.html (`challan`). Without `verify_url` it has no QR code; `copy_at` marks a copy."""
     kind: Kind = data["kind"]
     office: Office = data["office"]
-    count = len(data["lines"])
-    # The remarks are the last column, one cell spanning every row, as on theme.html#challan (6.1).
+    # The remarks are the last column, one cell joined over every row.
     rows = format_html_join(
         "",
-        "<tr><td class=n>{}</td><td>{} ({})<br>{}</td><td>{}</td><td class=n>{}</td><td>{}</td>{}</tr>",
+        "<tr><td class=c>{}</td><td>{}</td><td class=c>{}</td><td>{} ({}) {}</td>{}</tr>",
         (
             (
-                bn_digits(n), x["name"], x["code"], x["pool"], x["grade"], x["qty"], x["words"],
-                format_html("<td class=remark rowspan={}>{}</td>", count, data["remarks"]) if n == 1 else "",
+                bn_digits(f"{n:02d}"), x["name"], x["grade"], x["qty"], x["words"], x["unit"],
+                format_html("<td rowspan={}>{}</td>", len(data["lines"]), data["remarks"]) if n == 1 else "",
             )
             for n, x in enumerate(data["lines"], start=1)
         ),
     )  # fmt: skip
     signs = format_html_join(
         "",
-        "<span class=sign><i>{}</i><div>{}<br>{}<br>{}{}</div></span>",
+        "<div class=sign><i>{}</i><div>{}<small>{}</small><small>{}</small>{}</div></div>",
         (
             (
                 format_html('<img src="{}">', p["sign"]) if p.get("sign") else "",
                 role,
                 p["name"],
                 p["post"],
-                format_html("<br>({})", p["acting"]) if p.get("acting") else "",
+                format_html("<small>({})</small>", p["acting"]) if p.get("acting") else "",
             )
             for role, p in data["signers"]
         ),
     )
-    extra = f"চালান নং: {bn_digits(data['challan_no'])}" if kind == "gate_pass" and data.get("challan_no") else ""
+    style = font_faces("ChallanLatin", "ChallanBangla") + CSS + _page_marks(data, copy_at)
+    ref = data.get("challan_no") if kind == "gate_pass" else ""
     return str(
         format_html(
-            "<!doctype html><html lang=bn><head><meta charset=utf-8><title>{}</title><style>{}</style></head><body>"
-            "<div class=top>{}<h1>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</h1><h2>বাংলাদেশ রেলওয়ে</h2>"
-            "<h2>উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়, বাংলাদেশ রেলওয়ে, {}</h2></div>"
-            "<h3>{}</h3>"
-            "<table class=facts><tr><td>নং: {}</td><td class=r>তারিখ: {}</td></tr><tr><td colspan=2>{}: {}</td></tr>"
-            "<tr><td colspan=2>{}</td></tr></table>"
-            "<table class=lines><thead><tr><th>ক্রম</th><th>বিবরণ</th><th>অবস্থা</th><th>পরিমাণ</th><th>কথায়</th><th>মন্তব্য</th></tr></thead>"
-            "<tbody>{}</tbody></table><div class=signs>{}</div>"
-            "{}</body></html>",
-            f"{TITLE[kind]} {data['number']}",
-            mark_safe(font_faces("ChallanLatin", "ChallanBangla") + CSS),  # noqa: S308  (our own style sheet)
-            mark_safe(_emblem()),  # noqa: S308  (our own markup)
-            office.name_bn,
+            "<!doctype html><html lang=bn><head><meta charset=utf-8><title>{} {}</title><style>{}</style></head><body>"
+            "{}<div class=top>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার<br>উর্ধ্বতন উপ-সহকারী প্রকৌশলী/পথ এর কার্যালয়<br>"
+            "<u>বাংলাদেশ রেলওয়ে, {}।</u></div>"
+            "<div class=facts><span>নং- {}</span><span>তারিখঃ {} ইং</span></div><div>{}ঃ {}</div>{}<h1>{}</h1>"
+            "<table><thead><tr><th style='width:9%'>ক্রমিক</th><th>মালের বিবরণ</th><th style='width:12%'>ধরণ</th>"
+            "<th style='width:25%'>পরিমাণ</th><th style='width:25%'>মন্তব্য</th></tr></thead>"
+            "<tbody>{}</tbody><tfoot><tr><td colspan=5></td></tr></tfoot></table><div class=signs>{}</div>{}</body></html>",
             TITLE[kind],
+            data["number"],
+            mark_safe(style),  # noqa: S308  (our own style sheet)
+            format_html("<div class=void>{}</div>", CANCELLED_BN) if data["cancelled"] else "",
+            office.place_bn,
             bn_digits(data["number"]),
-            bn_digits(data["date"].strftime("%d/%m/%Y")),
+            bn_digits(data["date"].strftime("%d.%m.%Y")),
             "প্রেরক" if kind == "receipt" else "প্রাপক",
             data["to"],
-            extra,
+            format_html("<div>চালান নং- {}</div>", bn_digits(ref)) if ref and ref != data["number"] else "",
+            TITLE[kind],
             rows,
             signs,
             (
-                ""
-                if kind == "receipt"  # a receipt has no public verification page
-                else format_html(
-                    '<div class=qr><img src="{}"><small>যাচাই করুন: {}</small></div>',
+                format_html(
+                    '<div class=qr><img src="{}">কাগজটি আসল কি না, কোডটি স্ক্যান করে দেখুন।</div>',
                     qr_data_uri(verify_url),
-                    verify_url,
                 )
+                if verify_url
+                else ""
             ),
         )
     )
 
 
-def pdf(data: dict[str, Any], verify_url: str) -> bytes:
+def pdf(data: dict[str, Any], verify_url: str = "", copy_at: datetime | None = None) -> bytes:
     from weasyprint import HTML  # loads Pango: only when a PDF is asked for
 
-    return bytes(HTML(string=html(data, verify_url)).write_pdf())
-
-
-VERIFY_CSS = (
-    "body{font-family:ChallanBangla,ChallanLatin;margin:0;background:#F4F7F5;color:#1C2430}"
-    ".bar{background:#006A4E;color:#fff;padding:14px 20px;font-size:20px}"
-    ".card{max-width:560px;margin:20px auto;background:#fff;border-radius:12px;padding:20px 24px;"
-    "box-shadow:0 1px 4px rgba(0,0,0,.12)}"
-    ".ok{color:#006A4E;font-size:22px;margin:0 0 12px}"
-    "dl{display:grid;grid-template-columns:8em 1fr;gap:8px 12px;margin:0}dt{color:#5B6675}dd{margin:0}"
-)
-
-
-def verify_page(data: dict[str, Any]) -> str:
-    """What anyone with the QR code sees: number, date, the two offices and the count of items. Nothing else.
-    Themed like the app (the BR green bar and a card); still one plain HTML page that needs no script."""
-    return str(
-        format_html(
-            "<!doctype html><html lang=bn><head><meta charset=utf-8>"
-            "<meta name=viewport content='width=device-width,initial-scale=1'><title>যাচাই</title>"
-            "<style>{}</style></head><body><div class=bar>বাংলাদেশ রেলওয়ে</div><div class=card>"
-            "<h2 class=ok>{} যাচাই: সঠিক</h2><dl><dt>নং</dt><dd>{}</dd><dt>তারিখ</dt><dd>{}</dd>"
-            "<dt>প্রেরক</dt><dd>{}</dd><dt>প্রাপক</dt><dd>{}</dd><dt>আইটেম সংখ্যা</dt><dd>{}</dd></dl>"
-            "</div></body></html>",
-            mark_safe(font_faces("ChallanLatin", "ChallanBangla") + VERIFY_CSS),  # noqa: S308
-            TITLE[data["kind"]],
-            bn_digits(data["number"]),
-            bn_digits(data["date"].strftime("%d/%m/%Y")),
-            data["office"].name_bn,
-            data.get("to_public") or "—",
-            bn_digits(len(data["lines"])),
-        )
-    )
+    return write_pdf(HTML(string=html(data, verify_url, copy_at)))
 
 
 def lookup(number: str) -> dict[str, Any]:
-    """The data of the challan with this number (an issue or a transfer), or 404. A number given in two organisations
-    is not shown (it cannot be told apart)."""
+    """For a code printed before 14.2: the challan with this number (an issue or a transfer), or 404. A number given
+    twice is not shown (it cannot be told apart)."""
     issues = list(BrIssueInfo.objects.filter(challan_no=number).select_related("organization")[:2])
     transfers = list(TransferOrderInfo.objects.filter(challan_no=number).select_related("organization")[:2])
     if not issues and not transfers:  # the QR of a gate pass carries the gate pass number

@@ -13,6 +13,7 @@ from django.utils.safestring import mark_safe
 from apps.masterdata import selectors as masterdata
 from core.common.fonts import font_faces
 from core.common.lengths import format_ft_in
+from core.common.pdf import write_pdf
 from core.settings_registry import selectors as settings_selectors
 
 from .models import Requisition
@@ -106,4 +107,4 @@ def html(requisition: Requisition) -> str:
 def pdf(requisition: Requisition) -> bytes:
     from weasyprint import HTML  # loads Pango: only when a PDF is asked for
 
-    return bytes(HTML(string=html(requisition)).write_pdf())
+    return write_pdf(HTML(string=html(requisition)))

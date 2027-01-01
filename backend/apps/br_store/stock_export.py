@@ -11,6 +11,7 @@ from django.utils.safestring import mark_safe
 from openpyxl import Workbook
 
 from core.common.fonts import font_faces
+from core.common.pdf import write_pdf
 
 COLUMNS = (
     "office",
@@ -87,4 +88,4 @@ def pdf(rows: list[dict[str, Any]]) -> bytes:
         head,
         body,
     )
-    return bytes(HTML(string=str(doc)).write_pdf())
+    return write_pdf(HTML(string=str(doc)))

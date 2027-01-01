@@ -149,7 +149,7 @@ test('TC-STORE-9, 10, 11, 12: within the limit, over it, both in one paper, and 
       codes: codes(real),
     });
     expect(done.status, done.text).toBe(200);
-    expect(done.body.challan_no).toMatch(/^CH\//);
+    expect(done.body.challan_no).toMatch(/\.53\.003\.23\.\d+$/);
   };
   const make = async (lines: [string, string, number][]) => {
     const made = await call<Doc>(keeper, 'post', '/direct-out/', issue(lines));
@@ -522,7 +522,7 @@ test('TC-STORE-23 and 24: damage is blocked and written off or given back; a cat
   await answer(officer, moved.body.id);
   const done = (await call<Doc>(keeper, 'get', `/pool-moves/${moved.body.id}/`)).body;
   expect(done.stage).toBe('POSTED');
-  expect(done.challan_no).toMatch(/^CH\//);
+  expect(done.challan_no).toMatch(/^CH\//); // a move between categories is no memo paper
   expect([held(CHAIR, 'SAR'), held(CHAIR, 'PET')]).toEqual([sar + 100, imp - 100]);
 });
 
@@ -661,7 +661,7 @@ print("E2E " + json.dumps(str(row.document_id) if row else ""))`);
   expect((await call(lkm, 'get', `/direct-out/${own.id}/`)).status).toBe(404);
 });
 
-test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by the DEN', async ({
+test('TC-RETURN-02 to 05: the DEN opens a month again; it is sent again and both versions stay', async ({
   browser,
 }) => {
   const incharge = await as(browser, 'ssae.rb', '/br/monthly');
@@ -695,6 +695,57 @@ test('TC-RETURN-02: re-opening is asked, refused, asked again and approved by th
   await reply('Approve');
   await expect(incharge.getByText('Re-opened').first()).toBeVisible();
   await shot(incharge, 'rows-reopened');
+
+  // a stock out of that month still waits: it is shown with a link, and is not in the way (TC-RETURN-04)
+  type Month = { id: string; year: number; month: number };
+  const [month] = ok(
+    await call<{ results: Month[] }>(incharge, 'get', '/monthly-returns/?status=REOPENED'),
+  ).results;
+  const last = new Date(Date.UTC(month!.year, month!.month, 0)).toISOString().slice(0, 10);
+  const keeper = await people.keeper(browser);
+  const late = { ...issue([[CHAIR, 'PET', 1]]), real_date: last, late_reason: 'Written late' };
+  const open = ok(await call<Doc>(keeper, 'post', '/direct-out/', late));
+  ok(await call<Doc>(keeper, 'post', `/direct-out/${open.id}/submit/`));
+  const show = async (page: Page, status: RegExp) => {
+    await page.goto('/br/monthly');
+    await page
+      .getByRole('row', { name: status })
+      .first()
+      .getByRole('button', { name: 'Open' })
+      .click();
+  };
+  await show(keeper, /Re-opened/);
+  const waits = keeper.getByRole('region', { name: 'Still waiting for this month' });
+  await expect(waits.getByRole('link', { name: /^Stock out/ }).first()).toBeVisible();
+  await shot(keeper, 'return-waiting');
+  await keeper.getByRole('button', { name: 'Mark as checked' }).click();
+  await expect(keeper.getByText('Checked').first()).toBeVisible({ timeout: 30_000 });
+
+  // sent again: the first version is still there, as it was sent (TC-RETURN-03)
+  await show(incharge, /Checked/);
+  await incharge.getByRole('button', { name: 'Submit' }).click();
+  const kept = incharge.getByRole('region', { name: 'Submitted versions' });
+  await expect(kept.getByRole('row')).toHaveCount(3, { timeout: 30_000 });
+  await expect(kept.getByText(/A challan was missed/)).toBeVisible();
+  await expect(incharge.getByRole('region', { name: 'Still waiting for this month' })).toHaveCount(
+    0,
+  );
+  for (const [version, name] of [
+    [1, /-\d{4}-\d{2}\.pdf$/],
+    [2, /-v2\.pdf$/],
+  ] as const) {
+    // by name: a browser without a PDF viewer also "downloads" the preview of the page, under a random name
+    const [file] = await Promise.all([
+      incharge.waitForEvent('download', {
+        predicate: (d) => name.test(d.suggestedFilename()),
+        timeout: 60_000, // the files are made once, after the submit
+      }),
+      kept.getByRole('button', { name: `PDF of version ${version}` }).click(),
+    ]);
+    expect(await file.failure()).toBeNull();
+  }
+  await shot(incharge, 'return-versions');
+  await call(keeper, 'post', `/direct-out/${open.id}/cancel/`);
 });
 
 test('TC-DASH-03 and TC-SCHED-02: headquarters narrows to Kushtia; a keeper has no schedules', async ({
@@ -754,7 +805,7 @@ print("E2E", StockReservation.objects.filter(state="ACTIVE", item__name_bn="${CH
   expect(open()).toBe(holds + 1); // still one open issue
   await keeper.getByLabel('Code of the SSAE').fill(code);
   await keeper.getByRole('button', { name: 'Confirm' }).click();
-  await expect(keeper.getByText(/CH\//).first()).toBeVisible();
+  await expect(keeper.getByText(/\.53\.003\.23\.\d+/).first()).toBeVisible();
   await shot(keeper, 'rows-quick-out-done');
   expect(held(CHAIR, 'PET')).toBe(before - 2);
 });
@@ -1013,7 +1064,7 @@ test('TC-REQ-1 to 4: the mate asks, the SSAE approves, the keeper puts it ready,
     await expect(keeper.getByText('The code is wrong.')).toBeVisible();
     await box.fill(await codeFor(keeper, 'ssae.rb', asked));
     await keeper.getByRole('button', { name: 'Confirm' }).click();
-    await expect(keeper.getByTestId('challan-no')).toContainText('CH/');
+    await expect(keeper.getByTestId('challan-no')).toHaveText(/\.53\.003\.23\.\d+/);
     await shot(keeper, 'req-challan');
     const [paper] = await Promise.all([
       keeper.waitForEvent('download'),
@@ -1065,6 +1116,121 @@ test('TC-REQ-5: with the approval of the SSAE switched off a request goes straig
   } finally {
     rule('br.enforce.incharge_req_issue', null);
   }
+});
+
+test('TC-MEMO-4 and 5: the register lists every number of the own stores and goes out as Excel', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/memo-register');
+  type Row = { number: string; year: number; office: string; kind: string; state: string };
+  const list = async (page: Page, q = '') =>
+    ok(
+      await call<{ count: number; results: Row[] }>(
+        page,
+        'get',
+        `/memo-register/?page_size=200${q}`,
+      ),
+    );
+  const all = await list(keeper);
+  expect(all.count).toBeGreaterThan(0);
+  expect(new Set(all.results.map((r) => r.office))).toEqual(new Set(['SSAE/WAY-RB']));
+  // the numbers start at 1 again each year, so a number is one paper only together with its year
+  expect(new Set(all.results.map((r) => `${r.year} ${r.number}`)).size).toBe(all.results.length);
+  const one = all.results.find((r) => r.kind === 'CHALLAN' && r.state === 'GIVEN')!;
+  await choose(keeper, 'Year', new RegExp(`^(${one.year}|${one.year.toLocaleString('en')})$`));
+  await keeper.getByLabel('Find a number or receiver').fill(one.number);
+  await keeper.keyboard.press('Enter');
+  const row = keeper
+    .getByRole('row')
+    .filter({ has: keeper.getByText(one.number, { exact: true }) });
+  await expect(row).toContainText('Given');
+  await shot(keeper, 'memo-register');
+  const [paper] = await Promise.all([
+    keeper.waitForEvent('download'),
+    row.getByRole('button', { name: /Open paper/ }).click(),
+  ]);
+  expect(paper.suggestedFilename()).toBe(`${one.number}.pdf`);
+  const [file] = await Promise.all([
+    keeper.waitForEvent('download'),
+    keeper.getByRole('button', { name: 'Download Excel' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('memo-register.xlsx');
+  await choose(keeper, 'State', 'Cancelled');
+  await expect(row).toHaveCount(0);
+});
+
+test('TC-CHALLAN-1 to 3: a second print is a copy, and the QR code shows that the paper is genuine', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  await keeper.goto('/br/memo-register');
+  await choose(keeper, 'Paper', 'Challan');
+  await choose(keeper, 'State', 'Given');
+  const open = keeper.getByRole('button', { name: /Open paper/ }).first();
+  await expect(open).toBeVisible();
+  const number = await open.evaluate(
+    (b) => /[\d.]*\.53\.003\.23\.\d+/.exec(b.closest('tr')!.textContent ?? '')![0],
+  );
+  const printed = () =>
+    facts<{ key: string; copies: number; original: boolean; hidden: string[] }>(`
+import json
+from apps.br_reports.models import PaperPrint
+from apps.br_reports import services_papers
+from apps.br_store.models import MemoEntry
+memo = MemoEntry.objects.filter(number="${number}").latest("year")  # the register shows the newest first
+row = PaperPrint.objects.get(paper_id=memo.paper_id, kind="challan")
+paper = services_papers._paper(row)
+names = [paper["to"], *[p["name"] for _, p in paper["signers"]], *[x["name"] for x in paper["lines"]], *[x["words"] for x in paper["lines"]]]
+print("E2E " + json.dumps({"key": row.key, "copies": row.copies, "original": bool(row.original_at), "hidden": [n for n in names if n]}))`);
+  const print = () => Promise.all([keeper.waitForEvent('download'), open.click()]);
+  await print();
+  const first = printed();
+  expect(first.original).toBe(true);
+  await print();
+  expect(printed()).toEqual({ ...first, copies: first.copies + 1 }); // the same key, one more copy
+
+  // anybody with a phone: no sign-in
+  const anybody = await (
+    await browser.newContext({ viewport: { width: 390, height: 844 } })
+  ).newPage();
+  await anybody.goto(`/api/v1/br/verify/challan/${first.key}/`);
+  await expect(anybody.getByRole('heading', { name: 'আসল চালান' })).toBeVisible();
+  await expect(anybody.getByText('বহাল')).toBeVisible();
+  const said = await anybody.locator('main').innerText();
+  for (const name of first.hidden) expect(said).not.toContain(name);
+  await shot(anybody, 'challan-check');
+  await anybody.getByRole('link', { name: 'English' }).click();
+  await expect(anybody.getByRole('heading', { name: 'Genuine challan' })).toBeVisible();
+  await expect(anybody.getByText(number, { exact: true })).toBeVisible();
+  const guessed = await anybody.goto(`/api/v1/br/verify/challan/${first.key.slice(0, -1)}/`);
+  expect(guessed!.status()).toBe(404);
+  await expect(anybody.getByRole('heading', { name: 'কাগজটি পাওয়া যায়নি' })).toBeVisible();
+  await anybody.context().close();
+});
+
+test('TC-BRE-1 and 2: each category of the monthly return has its own paper, and the Excel five sheets', async ({
+  browser,
+}) => {
+  const keeper = await people.keeper(browser);
+  const paper = (pool: string) =>
+    keeper.waitForResponse((r) => r.url().includes('/file/?fmt=pdf') && r.url().includes(pool), {
+      timeout: 60_000,
+    });
+  const first = paper('pool=IMP');
+  await keeper.goto('/br/monthly');
+  expect((await first).headers()['content-type']).toBe('application/pdf');
+  await expect(keeper.getByRole('tab')).toHaveCount(5); // also a category with nothing in it
+  const petty = paper('pool=PET');
+  await keeper.getByRole('tab', { name: /Petty Stock/ }).click();
+  expect((await petty).status()).toBe(200);
+  await expect(keeper.getByTitle('Paper preview')).toBeVisible();
+  await shot(keeper, 'return-category');
+  const [file] = await Promise.all([
+    keeper.waitForEvent('download', { timeout: 60_000 }),
+    keeper.getByRole('button', { name: 'Excel', exact: true }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^BRE1730-.*\.xlsx$/);
 });
 
 test('TC-OUT-1: the SSAE says "not my instruction"; the issue is gone and the keeper is told', async ({

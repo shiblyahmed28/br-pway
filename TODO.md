@@ -30,12 +30,12 @@ Marks: `[ ]` not started, `[~]` in progress, `[x]` done, with results, for examp
 - [x] 13.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus f6c1415)
 
 ### Phase 14: Official papers and messages
-- [ ] 14.1 Memo number management {opus}
-- [ ] 14.2 Challan, gate pass and genuineness check {sonnet}
-- [ ] 14.3 B.R.E/1730 as BR prints it {opus}
-- [ ] 14.4 Draft, check, submit, lock, re-open {sonnet}
-- [ ] 14.5 SMS, push, bell and e-mail {sonnet}
-- [ ] 14.99 Phase audit {opus}
+- [x] 14.1 Memo number management {opus} (ci ok e2e ok manual ok model:opus 292b983)
+- [x] 14.2 Challan, gate pass and genuineness check {sonnet} (ci ok e2e ok manual ok model:opus a253e0e)
+- [x] 14.3 B.R.E/1730 as BR prints it {opus} (ci ok e2e ok manual ok model:opus efad1b7)
+- [x] 14.4 Draft, check, submit, lock, re-open {sonnet} (ci ok e2e ok manual ok model:opus 7b13522)
+- [x] 14.5 SMS, push, bell and e-mail {sonnet} (ci ok e2e ok manual ok model:opus 26d5af5)
+- [x] 14.99 Phase audit {opus} (ci ok e2e ok manual ok model:opus d6bbc69)
 
 ### Phase 15: New web screens
 - [ ] 15.1 Theme, shell and shared parts {opus}
@@ -87,14 +87,14 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | ID | Type | Found in | Target | What is missing | Done when | Status |
 |----|------|----------|--------|-----------------|-----------|--------|
 | CO-201 | gap | review | 13.6 | A transfer order holds one item only | an order with three items prints one challan with three lines | done |
-| CO-202 | gap | review | 14.3 | The B.R.E/1730 print does not match BR's form | page image next to the mockup, differences listed and accepted | open |
+| CO-202 | gap | review | 14.3 | The B.R.E/1730 print does not match BR's form | page image next to the mockup, differences listed and accepted | done |
 | CO-203 | gap | review | 13.1 | The Store In-Charge's own entries skip approval | table test shows AEN/SAEN is always asked | done |
 | CO-204 | gap | first build | 15.4 | Forms start with the category Imprest even when the item cannot be held there | the category follows the chosen item | open |
 | CO-205 | gap | first build | 15.9 | "Something went wrong" was seen once on the office page right after sign-in | cause fixed, or a test shows it cannot happen | open |
 | CO-206 | manual-test | first build | 19.3 | The production files were never started | a clean machine reaches the login page | open |
 | CO-207 | gap | review | 11.1 | 18 old markers in the code have no row here, so the status check fails | each one is solved, reworded or has its own row, and the status check passes without weakening the script | done |
 | CO-208 | gap | first build | 11.1 | The timing test `test_500_units_are_issued_in_under_three_seconds` fails when the machine is busy (3.05 to 3.7 s against a limit of 3 s) | the test passes reliably in `make ci` without being skipped or weakened | done |
-| CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | open |
+| CO-209 | stub | first build | 14.5 | Three SMS gateways (BulkSMSBD, MiM SMS, SendMySMS) are only shells; CloudXino is the real one | each shell is built against the vendor's API or removed, and the settings list only gateways that work | done |
 | CO-210 | gap | first build | 11.3 | A setting can be stored per store and per item, but no API sets such a value | `setting(key, office)` reads store values and the API writes them; the unused item column has a use or a reason | done |
 | CO-211 | gap | first build | 11.2 | The BR pages are served by the shell because the router of the old base has no place for them | the BR routes stand in the router and `BrOutlet` is gone or only draws the page | done |
 | CO-212 | gap | first build | 12.1 | Wrong sign-in codes are counted per code only; docs/WORKFLOW.md locks the login for 15 minutes after five | a test shows the lock, its end after 15 minutes, and that a new code does not reset the count | done |
@@ -111,17 +111,17 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
 | CO-225 | manual-test | 11.2 | 11.99 | The "Page not found" screen of a removed page was not seen in Chrome: the browser tool refused to show `/inventory/stock` | the screen is seen in Chrome in both languages, or Shibly has looked at it | done |
-| CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | open |
+| CO-226 | gap | 11.3 | 14.1 | Memo numbers: the row of the settings table points to the number series only | the memo number format and the number of each store are set on the settings page and a test prints both | done |
 | CO-227 | gap | 11.3 | 12.1 | The settings for the phone login (days, website code, known browser) are stored but nothing reads them, and codes go by e-mail, not SMS | the login reads `br.login.*`; `br.otp.channel` gets the default of docs/WORKFLOW.md; each has a two-way test and leaves `WAITING` | done |
 | CO-228 | gap | 11.3 | 13.3 | `br.approval.direct_out` is stored but not read; the stock-out code goes to the issuer by default and the choice `incharge` acts like `issuer` | both follow docs/WORKFLOW.md, with two-way tests | done |
 | CO-229 | gap | 11.3 | 13.1 | `br.approval.reminder_days` and `br.approval.den_after_days` are stored but not read | a waiting paper reminds after the first and tells the DEN after the second, with two-way tests | done |
 | CO-230 | gap | 11.3 | 13.2 | `br.approval.den_large_excess` is stored but not read, and limits per post and per person are not there | the DEN signs above the large excess when it is on (two-way test); the limits per post and person exist | done |
 | CO-231 | gap | 11.3 | 13.5 | `br.approval.in_*`, `br.approval.direct_in` and `br.entry.late_reason_days` are stored but not read | each kind of stock in follows its switch and a late paper needs a reason, with two-way tests | done |
 | CO-232 | gap | 11.3 | 13.4 | `br.enforce.incharge_req_issue` is stored but requisitions do not read it (see BUG-202) | a two-way test at one store | done |
-| CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | open |
-| CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | open |
+| CO-233 | gap | 11.3 | 14.3 | `br.sanction.new`, `.sh` and `.us` are stored but not read | the return prints the scale by condition, with two-way tests | done |
+| CO-234 | gap | 11.3 | 14.4 | `br.return.recipients` is stored but not read | a level taken out gets no return, with a two-way test | done |
 | CO-235 | gap | 11.3 | 12.3 | `br.store.name_format` is stored but not read | every place shows the name by the setting, with a two-way test | done |
-| CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | open |
+| CO-236 | gap | 11.3 | 14.2 | `br.challan.qr` is stored but not read | a challan prints with and without the QR code in a test | done |
 | CO-237 | gap | 11.3 | 18.8 | `br.app.oldest_version` is stored but not read | an older app is told to update, with a two-way test | open |
 | CO-238 | gap | 11.3 | 17.4 | `br.summary.enabled` and `br.summary.day` are stored but not read | the monthly summary follows both, with two-way tests | open |
 | CO-239 | gap | 11.3 | 17.1 | Critical items and KPI targets are rows of the settings table without a place to set them | the Admin sets both through the API and the figures follow, with tests | open |
@@ -130,7 +130,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-242 | gap | 12.1 | 12.2 | Requests the web page makes on its own (new messages) would keep a session open for ever | the web app sends `X-Background` with them, and a browser test or screen test shows it | done |
 | CO-243 | gap | 12.1 | 12.2 | A login number of a person without a staff record (`LoginAccount.mobile`) can later be given to a staff record of somebody else, who then wins | the staff form refuses a number that another person signs in with, with a test | done |
 | CO-244 | gap | 12.2 | 15.2 | A signed-in person cannot change the password on the website or see and end the own logged-in browsers and phones; the server can do both (`/auth/password/change/`, `/auth/devices/`) | the user menu opens a page for both, in Bangla and English, with a Playwright test | open |
-| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | open |
+| CO-245 | gap | 12.3 | 14.1 | A store can go live without a memo number, because memo numbers do not exist yet | the memo number is registered as a check with `golive.register_check`, and a test shows a store without one is refused | done |
 | CO-246 | gap | 12.99 | 13.4 | The stock figure an approver sees on a requisition adds up every condition: 883 new and 7 unserviceable read as 890 | the figure is shown by condition and category, or leaves unserviceable stock out, with a test | done |
 | CO-247 | gap | 12.99 | 15.8 | Doubled or wrong office words for a Chief Engineer: the header says "Chief Engineer Chief Engineer East", and the dashboard says "Central HQ" though only the own zone is shown | both name the zone once, in both languages, with a screen test | open |
 | CO-248 | gap | 13.1 | 13.3 | The SSAE still approves a keeper's direct stock out before the code; docs/WORKFLOW.md replaces that step by the code of the SSAE. The same for the release of a transfer (13.6) | the code goes to the SSAE, the step is gone from the rule book for a stock out, and CO-250 has the transfer | done |
@@ -140,13 +140,14 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-252 | gap | 13.5 | 15.5 | The stock in form starts every item in the Imprest category, also an item that may only be held in another one; the server then refuses it | the form offers only the categories of the chosen item and starts with the right one, with a test | open |
 | CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
 | CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | done |
-| CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | open |
+| CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | done |
 | CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | open |
-| CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | open |
+| CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | done |
 | CO-258 | gap | 13.99 | 19.3 | After an update the roles get new rights only when somebody runs `br_sync_roles` by hand. When it is forgotten people silently miss rights: on the demo here the CE could not order transfers from 13.6 on | the update command does it itself, or the health check reports missing rights, with a test | open |
 | CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
-| CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | open |
-| CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | open |
+| CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | done |
+| CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | done |
+| CO-262 | gap | 14.99 | 15.1 | Messages in Bangla show the code of the unit too ("ফিস প্লেট ২৫ NOS") | bell, SMS, push and e-mail in Bangla name the unit in Bangla, as the papers do since CO-255, with a test | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -173,8 +174,20 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-220 | English digits on the Bangla page of the physical count | in Bangla open a count, send one without a reason, open one that was sent / Bangla digits in the number, the message and the counted figure / "PV-2026-000002", "1টি", "10" | 13.99 | done |
 | BUG-222 | Stock that came in after the approval cannot be put ready | approve 12, count the store down to 5, take 100 in, press "Items ready" / 12 ready / "There is no stock to issue", or only the part that was held, until the 15-minute job has run | 13.99 | done |
 | BUG-223 | The new route `transfer-stores` was missing from the two permission tables of the tests | run `backend/tests/authz` / every route has its row / three tests fail (the route itself was closed to people without the right) | 13.99 | done |
+| BUG-225 | The challan of a stock out for office use prints no receiver | as the SSAE stock out for "Office use", open the challan / "প্রাপক" says office use, as the memo register does / the line is empty (older than 14.1) | 14.2 | done |
 | BUG-224 | The gates failed on a busy machine without a fault in the product | run `make ci` and `make e2e` beside other work / same result as alone / the frontend tests ran beside pytest and out of time, the import speed was measured beside eight workers, the browser tests clicked a list that was closing | 13.99 | done |
 | BUG-221 | Quantities typed in Bangla digits are not counted with on three pages | in Bangla receive a transfer and type ৪৫ of 50 / 5 short and a box for the reason / no shortage, no reason, the server refuses; the count shows no difference and stock in no value | 13.99 | done |
+| BUG-226 | Two browser tests of the Admin time out when other projects load the machine | run `make e2e` while other stacks run their browser tests / 66 pass / "User created" and "Mock (demo)" came just after the 5 seconds a check waits (office tree 3.1 s instead of 0.2 s); the next full run passed 66 of 66; it failed again in 14.3: the image held no compiled libraries, so each server process compiled them during its first requests (fixed; a real delay, but not proven to be the cause of the failed test). Then found with traces: the test's click on the role was lost while the list was drawn again, and its Enter for the search opened a second empty form when the closing panel gave the focus back. Both corrected in `br-admin.spec.ts`: 22 of 22 repeats pass, 4 of 6 before | 14.99 | done |
+| BUG-227 | Letters with "ট্র" overlap in the PDF viewer of Chrome | open any BR paper with "ট্রেন" or "ট্রলি" in Chrome, e.g. the Relief Train stock of the monthly return / the word is readable, as in other viewers / "ন" stood on top of "ট্র", on every PDF since the first build | 14.3 | done |
+| BUG-228 | The category tabs of the monthly return have Bangla names on the English page | open the monthly return in English / "Relief Train Stock (4 rows)" / "রিলিফ ট্রেন স্টক (4 rows)" | 14.3 | done |
+| BUG-229 | A return whose re-opening is asked says "19 days left" and "It will be mailed to" | as the SSAE submit a return, ask to re-open it / "Submitted" and "Mailed to": it is sent and stays locked until the DEN answers / the page treated it as not sent | 14.4 | done |
+| BUG-230 | "Send again" sends an SMS to a person who has the app | open a skipped SMS ("has the app") in the delivery log, press Send again / no SMS: only people without the app get one / it was sent | 14.5 | done |
+| BUG-231 | A login test fails on a slow machine | `make ci` beside other work / the answers for a known and an unknown number are the same / the test compared a running countdown, 59 and 58 seconds; the product was right | 14.5 | done |
+| BUG-232 | The message for an issued requisition does not name the challan number and the items | hand out a requisition, read the bell of the requester / the challan number and the items, as for a direct stock out (docs/WORKFLOW.md) / only the number of the requisition | 14.99 | done |
+| BUG-233 | Numbers of papers stand in English digits in Bangla messages | read the bell in Bangla after a stock out / "চালান ৫৪.০১…", numbers follow the language / "চালান 54.01…" | 14.99 | done |
+| BUG-234 | The English memo register gives the cause of a cancelled number in Bangla | reverse a stock out, open the register in English / "Reversed: …" / "রিভার্স: …" | 14.99 | done |
+| BUG-235 | A browser test clicks beside the button of a dialog that is still opening | `make e2e` while other projects load the machine / the transfer request is sent / the button was 24 by 9 pixels at the click (trace of `br-demo.spec.ts` step 7); dialogs now open at once for a browser that asks for less motion, and the browser tests ask for it | 14.99 | done |
+| BUG-236 | The rail map does not go to a place that is searched while the map still loads | open the rail map on a slow machine, search Kushtia at once / the map goes there / the details open, the map stays on the whole country (found by the browser test of demo step 11) | 14.99 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -302,6 +315,23 @@ Work goes on with the value in the third column.
 - 11.1: the decisions and the changelog of the first build were moved to the archive in full, and new files begin with phase 11.
 - 13.99 (D-BR-136): the officer who orders for a store that is not live writes the request in its name, and may then order it as well. The SSAE of the sending store still confirms with the code. A live store always asks for itself.
 - 13.99 (D-BR-136): importing opening stock from the old Excel import page is refused for the stores. The Opening stock page, which has its own Excel file, is the way.
+- 14.1 (D-BR-138): the issue number starts again each January, so the same number comes back; number and year together are unique. Chosen by Shibly on 31 December 2026.
+- 14.1 (D-BR-139): a transfer order takes its number from the sending store. A monthly return gets its number when it is submitted; when the DEN re-opens the month that number is cancelled and the next submit takes a new one.
+- 14.1 (D-BR-139): a live store without a memo number writes no stock out, transfer order or monthly return until the Admin has set the number.
+- 14.2 (D-BR-140): only the store's own keeper or SSAE takes the original of a challan. When somebody else opens it first, that print is a copy and the original is still there for the store.
+- 14.2 (D-BR-140): the gate pass has the same number as its challan. It gets another one only when the Admin sets a separate number for gate passes.
+- 14.2 (D-BR-140): the challan is signed by receiver, representative and supplier, as on the real one. The supplier is the SSAE; the name of the Store Keeper, the item code, the stock category and the emblem are no longer printed on it.
+- 14.2 (D-BR-140): the unit "টা (nos)" is now "টি" everywhere.
+- 14.3 (D-BR-141): the monthly return prints all five categories, also an empty one, and keeps the district and memo number, which the mockup does not show.
+- 14.3 (D-BR-141): the scale 65, 60, 50 is printed as it is, not as a percentage. A scale set for an item or store wins.
+- 14.4 (D-BR-142): papers that still wait no longer stop the keeper's check. They are shown with a link; after the submit they count in the month they are posted, as a late entry.
+- 14.4 (D-BR-142): a level taken out of "Who receives the monthly return" gets nothing when a month is submitted. It still sees in the app that a return is missing, but does not get the draft by mail.
+- 14.4 (D-BR-142): what was sent before an earlier re-opening, in the time before this step, was not stored and cannot be shown.
+- 14.5 (D-BR-143): e-mails about approvals are switched off, because docs/WORKFLOW.md names e-mail only for the monthly return. People without the app get an SMS instead. The Admin can switch e-mail on again.
+- 14.5 (D-BR-143): at most 1000 SMS parts a day, a warning at 80%. Above it only codes are sent. The Admin can change the number.
+- 14.5 (D-BR-143): a person whose phone did not report in for 60 days gets SMS again.
+- 14.5 (D-BR-143): the Store Keeper is no longer told of low stock, only the SSAE and AEN/SAEN, as the table in docs/WORKFLOW.md says.
+- 14.99: the issue number starts at 1 again each January, but the file number before it stays until the Admin sets a new one. So the same full number can stand on a paper of 2026 and one of 2027. If BR changes the file number each year, the Admin has to enter the new one for 1 January.
 
 ## Change requests
 | ID | Title | Requested by / date | Status | Doc |

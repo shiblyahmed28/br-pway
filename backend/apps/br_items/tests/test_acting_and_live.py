@@ -131,7 +131,7 @@ def prepare(office):
 def test_a_store_goes_live_only_when_every_check_says_yes(w):
     prepare(w.office)
     checks = {c["code"]: c["ok"] for c in golive.readiness(w.office)}
-    assert checks == {"in_charge": True, "opening": False}
+    assert checks == {"in_charge": True, "memo_number": True, "opening": False}
     with pytest.raises(ConflictError) as error:
         golive.go_live(w.office, actor=w.admin)
     assert error.value.code == "not_ready"
@@ -184,7 +184,11 @@ def test_the_admin_turns_a_store_live_through_the_api_and_others_do_not(w):
     prepare(w.office)
     admin = client_for(w.admin, w.org)
     data = get(admin, f"/offices/{CML}/live/").json()
-    assert data["status"] == "PREPARING" and {c["code"] for c in data["checks"]} == {"in_charge", "opening"}
+    assert data["status"] == "PREPARING" and {c["code"] for c in data["checks"]} == {
+        "in_charge",
+        "memo_number",
+        "opening",
+    }
     assert error_code(send(admin, "post", f"/offices/{CML}/live/")) == "not_ready"
     for user in (w.ssae, w.aen):
         assert send(client_for(user, w.org), "post", f"/offices/{CML}/live/").status_code == 403
