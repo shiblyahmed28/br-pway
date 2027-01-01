@@ -70,7 +70,7 @@ export function ReviewSection({
                 </td>
                 <td className="num">{localizeDigits(l.qty, i18n.language)}</td>
                 <td>
-                  <Tag color={over ? 'gold' : 'green'}>
+                  <Tag color={over ? 'gold' : 'blue'}>
                     {over ? t('out.review.needsApproval') : t('out.review.within')}
                   </Tag>
                 </td>

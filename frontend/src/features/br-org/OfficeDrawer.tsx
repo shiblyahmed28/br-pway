@@ -68,7 +68,7 @@ function RoleCard({
     <div className="br-org-role" data-testid={`role-${role.code}`}>
       <div className="br-org-role-head">
         <span className="br-org-role-name">{role.code}</span>
-        <Tag color={role.role_type === 'END_USER' ? 'green' : 'purple'}>
+        <Tag color={role.role_type === 'END_USER' ? 'blue' : 'default'}>
           {t(`roleType.${role.role_type}`, { defaultValue: role.role_type })}
         </Tag>
       </div>
@@ -93,7 +93,7 @@ function RoleCard({
             <div>
               <div className="br-org-pn">
                 {bn ? h.name_bn : h.name_en}{' '}
-                {h.acting && <Tag color="orange">{t('drawer.acting')}</Tag>}
+                {h.acting && <Tag color="gold">{t('drawer.acting')}</Tag>}
               </div>
               <div className="br-org-sub">
                 {bn ? h.designation_bn : h.designation_en}
@@ -197,7 +197,7 @@ export function OfficeDrawer({ officeKey, node, actions, onClose, onEdit, onChil
               <dd>
                 <Tag
                   color={
-                    { LIVE: 'blue', PREPARING: 'gold', PROPOSED: 'orange', CLOSED: 'red' }[o.status]
+                    { LIVE: 'blue', PREPARING: 'gold', PROPOSED: 'gold', CLOSED: 'red' }[o.status]
                   }
                 >
                   {t(`status.${o.status}`)}

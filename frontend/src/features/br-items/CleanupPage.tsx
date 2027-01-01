@@ -1,3 +1,4 @@
+import { unitName } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input, Popconfirm, Select, Switch, Table, Tag, Upload } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
@@ -124,7 +125,7 @@ export default function CleanupPage() {
           disabled={!draft}
           value={unit}
           aria-label={`${t('cleanup.col.unit')} ${group.key}`}
-          options={UNITS.map((u) => ({ value: u, label: t(`cleanup.units.${u}`) }))}
+          options={UNITS.map((u) => ({ value: u, label: unitName(u, i18n.language) }))}
           onChange={(next: string) => save(group, { unit_code: next })}
         />
       ),
@@ -253,7 +254,7 @@ export default function CleanupPage() {
               />{' '}
               {t('cleanup.flaggedOnly')}
             </label>
-            <Tag color={draft ? 'blue' : 'green'}>{t(`cleanup.status.${batch.status}`)}</Tag>
+            <Tag color={draft ? 'blue' : 'blue'}>{t(`cleanup.status.${batch.status}`)}</Tag>
             <span className="br-cleanup-spacer" />
             <Button onClick={() => void downloadCleanupMapping(batch.id)}>
               {t('cleanup.export')}

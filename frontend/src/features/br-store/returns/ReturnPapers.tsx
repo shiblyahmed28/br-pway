@@ -1,3 +1,4 @@
+import { qtyText } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,6 @@ import {
 } from '@/api/brUnused';
 import { errorText } from '@/api/errors';
 import { PoolChip } from '@/features/br-items/PoolChip';
-import { formatQty } from '@/i18n/decimal';
 import { latinDigits, localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
 import { ReversalButton } from './ReversalButton';
@@ -80,7 +80,7 @@ function Row({ r }: { r: ReturnPaper }) {
             onChange={(e) => setQty(e.target.value)}
           />
         ) : (
-          `${formatQty(String(r.qty), lang, r.uom)} ${r.uom}`
+          qtyText(r.qty, r.uom, lang)
         )}
       </td>
       <td>

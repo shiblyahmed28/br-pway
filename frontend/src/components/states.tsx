@@ -1,5 +1,7 @@
-import { Alert, Button, Empty, Skeleton } from 'antd';
+import { Button, Skeleton } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import './ui/ui.css';
 
 /** Shared loading, empty and error states: every page has all three (AGENTS.md). */
 export function LoadingState() {
@@ -13,15 +15,10 @@ export function LoadingState() {
 
 export function EmptyState({ title, text }: { title: string; text?: string }) {
   return (
-    <Empty
-      image={Empty.PRESENTED_IMAGE_SIMPLE}
-      description={
-        <div>
-          <b>{title}</b>
-          {text && <div className="muted">{text}</div>}
-        </div>
-      }
-    />
+    <div className="ui-state">
+      <b>{title}</b>
+      {text && <p>{text}</p>}
+    </div>
   );
 }
 
@@ -36,12 +33,29 @@ export function ErrorState({
 }) {
   const { t } = useTranslation();
   return (
-    <Alert
-      type="error"
-      showIcon
-      title={title}
-      description={text}
-      action={onRetry ? <Button onClick={onRetry}>{t('retry')}</Button> : undefined}
-    />
+    <div className="ui-notice bad ui-state" role="alert">
+      <b>{title}</b>
+      {text && <p>{text}</p>}
+      {onRetry && <Button onClick={onRetry}>{t('retry')}</Button>}
+    </div>
+  );
+}
+
+/** A page that could not be shown: not found, not allowed, broken. */
+export function PageMessage({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="ui-sheet ui-page-message">
+      <h1>{title}</h1>
+      <p>{text}</p>
+      <div>{children}</div>
+    </section>
   );
 }

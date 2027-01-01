@@ -11,7 +11,7 @@ import { useWords } from './words';
 
 /** Unused items: the person says what comes back; the In-Charge of the store answers, then it is stock again. */
 export default function ReturnPage() {
-  const { t, pick, digits, qty } = useWords();
+  const { t, pick, digits, qtyUnit } = useWords();
   const { message } = AntApp.useApp();
   const list = useReturnable();
   const ask = useAskReturn();
@@ -45,11 +45,11 @@ export default function ReturnPage() {
         <ul className="br-m-list">
           {rows.map((r) => (
             <li key={`${r.requisition}-${r.line_no}`} className="br-m-item wrap">
-              <Pic icon="ret" tone="teal" />
+              <Pic icon="ret" tone="blue" />
               <div className="grow">
                 <b>{pick(r.item_name_bn, r.item_name_en)}</b>
                 <small>
-                  {digits(r.number)} · {t('return.left', { n: qty(r.can_return), uom: r.uom })}
+                  {digits(r.number)} · {t('return.left', { n: qtyUnit(r.can_return, r.uom) })}
                 </small>
               </div>
               {!same(r) && (
@@ -109,7 +109,7 @@ export default function ReturnPage() {
 
 /** One earlier request and its answer. Sent back, the quantity is corrected here. */
 function Asked({ r }: { r: ReturnPaper }) {
-  const { t, pick, digits, qty } = useWords();
+  const { t, pick, digits, qtyUnit } = useWords();
   const { message } = AntApp.useApp();
   const correct = useCorrectReturn();
   const cancel = useCancelReturn();
@@ -125,10 +125,10 @@ function Asked({ r }: { r: ReturnPaper }) {
   const what = pick(r.item_name_bn, r.item_name_en);
   return (
     <li className="br-m-item wrap">
-      <Pic icon="ret" tone="teal" />
+      <Pic icon="ret" tone="blue" />
       <div className="grow">
         <b>
-          {what} · {qty(r.qty)} {r.uom}
+          {what} · {qtyUnit(r.qty, r.uom)}
         </b>
         <small>
           {digits(r.number)} · {t(`returnState.${r.stage}`)}

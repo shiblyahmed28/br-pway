@@ -23,7 +23,7 @@ Ledger and posting service, six stock states, categories and conditions, office 
 | Old | New | In |
 |---|---|---|
 | A separate identity server | Own login: mobile number, password and OTP on the website; mobile number, OTP and a PIN in the app | Phase 12 |
-| Green theme, sidebar shell, Ant Design default look | `docs/mockup/theme.html` | Phase 15 |
+| Green theme, sidebar shell, Ant Design default look | `docs/mockup/theme.html` | Phase 15; theme, shell and shared parts done in 15.1, each page follows in 15.2 to 15.9 |
 | MapLibre page with loose segments | Station-to-station map with panels | Phase 16 |
 | HQ dashboard | DG, ADG and CE dashboards | Phase 17 |
 | Mobile web pages `/m/` | Flutter app | Phase 18 |

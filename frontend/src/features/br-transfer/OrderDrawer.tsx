@@ -1,3 +1,4 @@
+import { Unit } from '@/components/ui/Qty';
 import { App as AntApp, Button, Checkbox, Drawer, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -198,7 +199,7 @@ function LineRow(props: {
         {l.item_code} · {name}
         <div className="br-out-hint">
           {t('order.needed', { left: num(left(l)), spare: num(Math.max(best?.spare ?? 0, 0)) })}{' '}
-          {l.uom}
+          <Unit code={l.uom} />
         </div>
       </div>
       <Input

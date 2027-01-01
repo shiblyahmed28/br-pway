@@ -1,3 +1,4 @@
+import { Qty } from '@/components/ui/Qty';
 import { App as AntApp, Button, Drawer, Popconfirm, Select, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -148,7 +149,10 @@ export default function ReceiptsPage() {
                   render: (_: unknown, l) =>
                     `${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en}`,
                 },
-                { title: t('in.list.qty'), render: (_: unknown, l) => `${l.qty} ${l.uom}` },
+                {
+                  title: t('in.list.qty'),
+                  render: (_: unknown, l) => <Qty value={l.qty} unit={l.uom} />,
+                },
                 { title: t('in.list.pool'), render: (_: unknown, l) => `${l.pool}/${l.grade}` },
               ]}
             />

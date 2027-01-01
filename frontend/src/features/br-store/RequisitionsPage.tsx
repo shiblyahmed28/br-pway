@@ -1,3 +1,4 @@
+import { Qty } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input, Popconfirm, Select, Tabs } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,6 @@ import { errorText } from '@/api/errors';
 import { useCan } from '@/auth/useCan';
 import { ErrorState, LoadingState } from '@/components/states';
 import { useStatusWords } from '@/features/br-common/ReqStatus';
-import { formatQty } from '@/i18n/decimal';
 import { localizeDigits } from '@/i18n/digits';
 import { DoneModal } from './direct-out/DoneModal';
 import { OtpModal } from './direct-out/OtpModal';
@@ -360,7 +360,7 @@ function Detail({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
               .map((l) => (
                 <li key={l.line_no}>
                   {l.item_code} · {bn ? l.item_name_bn : l.item_name_en} ·{' '}
-                  {formatQty(d.ready?.quantities[l.line_no] ?? '', i18n.language, l.uom)} {l.uom}
+                  <Qty value={d.ready?.quantities[l.line_no]} unit={l.uom} />
                 </li>
               ))}
           </ul>

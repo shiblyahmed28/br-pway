@@ -11,6 +11,7 @@ from typing import Any
 from django.db.models import Count
 from django.utils import timezone
 
+from apps.br_items.selectors import said_qty
 from apps.br_org.models import Office
 from apps.br_reports.numwords import bn_digits, money
 from apps.workflow import registry
@@ -85,10 +86,13 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
     for unused in BrReturn.objects.filter(
         organization=organization, pk__in=ids.get("br_unused_return", [])
     ).select_related("line__item__base_uom", "item__base_uom"):
-        qty, uom = f"{unused.qty.normalize():f}", unused.what.base_uom.code
         out[unused.pk] = (
-            " · ".join(x for x in (unused.what.code, f"{bn_digits(qty)} {uom}", unused.reason) if x),
-            " · ".join(x for x in (unused.what.code, f"{qty} {uom}", unused.reason) if x),
+            " · ".join(
+                x for x in (unused.what.code, said_qty(unused.qty, unused.what.base_uom, "bn"), unused.reason) if x
+            ),
+            " · ".join(
+                x for x in (unused.what.code, said_qty(unused.qty, unused.what.base_uom, "en"), unused.reason) if x
+            ),
         )
     for back in ReversalRequest.objects.filter(organization=organization, pk__in=ids.get("br_reversal", [])):
         name_bn, name_en = REVERSED_KIND[back.kind]
@@ -103,12 +107,13 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         ):
             every = list(o.lines.all())
             missing = [x for x in every if x.qty_short + x.qty_damaged > 0] or every
-            counts = [f"{((x.qty_short + x.qty_damaged) or x.qty).normalize():f}" for x in missing[:2]]
+            counts = [(x.qty_short + x.qty_damaged) or x.qty for x in missing[:2]]
             said = [
                 "; ".join(
-                    f"{x.item.code} · {show(n)} {x.item.base_uom.code}" for x, n in zip(missing, counts, strict=False)
+                    f"{x.item.code} · {said_qty(n, x.item.base_uom, lang)}"
+                    for x, n in zip(missing, counts, strict=False)
                 )
-                for show in (bn_digits, str)
+                for lang in ("bn", "en")
             ]
             more = len(missing) - len(counts)
             out[o.pk] = (
@@ -139,8 +144,9 @@ def _details(organization: Organization, instances: list[ApprovalInstance]) -> d
         if not asked:
             continue
         first, more = asked[0], len(asked) - 1
-        what = f"{first.item.code} · {f'{first.base_qty.normalize():f}'} {first.item.base_uom.code}"
-        what_bn = f"{first.item.code} · {bn_digits(f'{first.base_qty.normalize():f}')} {first.item.base_uom.code}"
+        what_bn, what = (
+            f"{first.item.code} · {said_qty(first.base_qty, first.item.base_uom, lang)}" for lang in ("bn", "en")
+        )
         out[req.requisition_id] = (
             " · ".join(
                 x

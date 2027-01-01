@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import {
   Alert,
   App as AntApp,
@@ -31,7 +32,7 @@ interface Values {
   reason: string;
 }
 
-const COLOR = { NOW: 'blue', PLANNED: 'orange', OVER: 'default' } as const;
+const COLOR = { NOW: 'blue', PLANNED: 'gold', OVER: 'default' } as const;
 
 /** Who acts for whom, from when to when. The Admin and the officer one level up name them (docs/WORKFLOW.md). */
 export function ActingPage() {
@@ -176,7 +177,7 @@ export function ActingPage() {
           </Form.Item>
           <div className="br-org-grid">
             <Form.Item name="starts_on" label={t('acting.from')} rules={required}>
-              <Input type="date" min={today} />
+              <DateField min={today} />
             </Form.Item>
             <Form.Item
               name="ends_on"
@@ -192,7 +193,7 @@ export function ActingPage() {
                 }),
               ]}
             >
-              <Input type="date" min={today} />
+              <DateField min={today} />
             </Form.Item>
           </div>
           <Form.Item name="reason" label={t('acting.reason')} rules={required}>

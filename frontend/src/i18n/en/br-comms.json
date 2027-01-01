@@ -166,8 +166,8 @@
       "attemptsLabel": "Tries"
     },
     "bell": {
-      "title": "Notifications",
-      "label": "Notifications",
+      "title": "Messages",
+      "label": "Messages",
       "markAll": "Mark all read",
       "empty": "Nothing new.",
       "emptyText": "New messages will appear here.",

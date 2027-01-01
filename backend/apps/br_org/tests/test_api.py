@@ -135,6 +135,8 @@ def test_me_scope_for_a_store_keeper(org, settings):
     assert (role["code"], role["post"], role["office"], role["role_type"], role["dashboard_type"]) == (
         "SK-CML", "SK", "SSAE/WAY-CML", "END_USER", "KEEPER",
     )  # fmt: skip
+    office = next(o for o in body["offices"] if o["key"] == "SSAE/WAY-CML")
+    assert (role["office_name_bn"], role["office_name_en"]) == (office["name_bn"], office["name_en"])
 
 
 def test_me_scope_names_a_role_that_belongs_to_no_office(org):

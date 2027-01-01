@@ -70,16 +70,6 @@
     "PET": "Petty Stock",
     "RLF": "Relief Train Stock"
   },
-  "unit": {
-    "NOS": "Number (nos)",
-    "SET": "Set",
-    "DOZEN": "Dozen",
-    "LITRE": "Litre",
-    "POUND": "Pound",
-    "GALLON": "Gallon",
-    "CUFT": "Cubic foot",
-    "FT": "Foot (ft-in)"
-  },
   "settings": {
     "title": "Store settings",
     "subtitle": "Change the rules without changing code. Every change is kept in the audit log.",

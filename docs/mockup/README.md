@@ -23,8 +23,30 @@ Colours come from the paint of Bangladesh Railway locomotive 6519. **There is no
 
 Chart colours: `docs/KPI.md`. Map line colours: broad gauge `#B5341C`, metre gauge `#26323B`, dual gauge `#1C6796`, double line drawn as two rails.
 
+The values live in `frontend/src/theme/br/tokens.ts`; `ThemeProvider` sets them on the document as the CSS variables of the same names. Tests hold every text and background pair at 4.5:1 or more and refuse any green value in `frontend/src`.
+
+More colours the mockup uses inside its parts, named in the same file: `--amber` `#8A5A00` (yellow as text), `--head` (table heads), `--field` (border of inputs), `--hover`, `--track` (back of a bar), `--on-loco` (second text on the blue bar), `--warn-bg`/`--warn-ink`, `--bad-bg`/`--bad-ink`.
+
+## Shared parts
+All of them are on the page `/dev/ui`, which opens only while the server is in debug mode. Use them, do not draw them again.
+
+| Part | Code | In the mockup |
+|---|---|---|
+| Page title with actions | `components/PageHead` | `.ttl` |
+| Sheet, list with the paper beside it | `components/ui/parts`: `Sheet`, `Register` | `.sheet`, `.split` |
+| State dot, warning line | `StateDot`, `Notice` | `.lamp`, `.warn/.bad/.good` |
+| Names and values, bar, steps of a paper | `KeyValue`, `Bar`, `StepTrack` | `.kv`, `.bar`, `.steps` |
+| Quantity stepper, code boxes | `QtyStepper`, `OtpBox` | `.q`, `.otp` |
+| KPI tiles | `KpiRow`, `KpiTile` | `.kpis` |
+| Line chart, paired bars | `components/ui/Chart` (ECharts) | `lines`, `bars2` |
+| Paper with signatures | `PaperFrame` | `.paper`, `.sig` |
+| Loading, empty, error | `components/states` | none |
+| Date or month in the language of the screen | `components/ui/DateField` | `.f` |
+| Quantity with its unit | `components/ui/Qty` | none |
+| Table, tabs, select, dialog, buttons | Ant Design with `theme/br/antdTheme.ts`. The one yellow button: `className="br-main-action"` | `table`, `.tabs`, `.btn` |
+
 ## Layout rules
-- Top bar, yellow stripe, then one row of menu words. No sidebar, no icon tiles.
+- Top bar, yellow stripe, then one row of menu words. No sidebar, no icon tiles. Pages the mockup has no word for stand behind "আরও" and "মাস্টার সেটিংস" at the end of the row; text size, language and sign-out stand behind the name.
 - List on the left, the chosen paper on the right. The paper looks like the real BR paper.
 - White sheets with thin lines. No shadows, no gradients, no rounded cards, no coloured top borders on cards.
 - One yellow button per page. Reject and send back are red outline.

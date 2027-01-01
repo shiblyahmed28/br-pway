@@ -759,7 +759,7 @@ services_hrm.create_login(e, [BrRoleProfile.objects.get(role__code="SK-KST")], a
   await person.getByLabel('Mobile number').fill(mobile);
   const asked = Date.now() - 1000;
   await person.getByRole('button', { name: 'Send the code' }).click();
-  await person.locator('.ant-otp input').first().waitFor();
+  await person.locator('.ui-otp input').waitFor();
   await enterCode(person, await codeFor(person, mobile, asked));
   const choose = async (password: string) => {
     await person.getByLabel('New password').fill(password);

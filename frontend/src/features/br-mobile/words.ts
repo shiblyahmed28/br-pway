@@ -1,3 +1,4 @@
+import { qtyText } from '@/components/ui/Qty';
 import { useTranslation } from 'react-i18next';
 import { localizeDigits } from '@/i18n/digits';
 import { formatNumber } from '@/features/br-common/format';
@@ -19,6 +20,7 @@ export function useWords() {
     digits: (v: string | number) => localizeDigits(v, lang),
     qty: (v: string | number | null | undefined) =>
       formatNumber(Number(v ?? 0), lang, Number.isInteger(Number(v ?? 0)) ? 0 : 3),
+    qtyUnit: (v: string | number | null | undefined, unit: string) => qtyText(v, unit, lang),
     km: (from: string | number | null | undefined, to: string | number | null | undefined) =>
       [from, to]
         .map((v) => localizeDigits(formatKm(v), lang))
@@ -27,11 +29,11 @@ export function useWords() {
   };
 }
 
-export type ChipTone = 'green' | 'gold' | 'blue' | 'red' | 'grey';
+export type ChipTone = 'blue' | 'gold' | 'blue' | 'red' | 'grey';
 
 /** How a request stands, for the coloured word on the lists. */
 export function statusOf(r: Pick<MobileReq, 'state' | 'handing'>): { key: string; tone: ChipTone } {
-  if (r.handing === 'READY') return { key: 'ready', tone: 'green' };
+  if (r.handing === 'READY') return { key: 'ready', tone: 'blue' };
   if (r.state === 'PENDING_APPROVAL') return { key: 'waiting', tone: 'gold' };
   if (r.state === 'REJECTED' || r.state === 'CANCELLED' || r.state === 'EXPIRED')
     return { key: r.state.toLowerCase(), tone: 'red' };

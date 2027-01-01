@@ -26,6 +26,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
+from apps.br_items.selectors import said_qty
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Employee, Gang, Office
 from apps.br_org.rules import setting
@@ -44,7 +45,7 @@ from apps.inventory.services import posting, reservations
 from apps.inventory.services.documents import drafts, stock_out
 from apps.masterdata import selectors as masterdata_selectors
 from apps.masterdata import services as masterdata_services
-from apps.masterdata.models import Item, Party, PartyType, Tracking
+from apps.masterdata.models import UOM, Item, Party, PartyType, Tracking
 from apps.workflow import registry as workflow_registry
 from apps.workflow import selectors as workflow_selectors
 from apps.workflow.models import ApprovalInstance, InstanceStatus
@@ -755,26 +756,21 @@ def summary(info: BrIssueInfo) -> dict[str, str]:
         out[f"who_{lang}"] = (
             ((person.name_bn if lang == "bn" else person.name_en) or person.name_bn) if person else office_use
         )
-        count = _said_qty(Decimal(len(lines)), lang)
-        given = [(x.item, x.qty, x.uom.code) for x in lines]
+        count = bangla_digits(str(len(lines))) if lang == "bn" else str(len(lines))
+        given = [(x.item, x.qty, x.uom) for x in lines]
         main = item_words(given[:1], lang)  # the first line is the main item
         out[f"items_{lang}"] = f"{count}টি মাল: {main}" if lang == "bn" else f"{count} item(s): {main}"
         out[f"all_{lang}"] = item_words(given, lang)
     return out
 
 
-def item_words(lines: Sequence[tuple[Item, Decimal, str]], lang: str) -> str:
+def item_words(lines: Sequence[tuple[Item, Decimal, UOM]], lang: str) -> str:
     """`(item, quantity, unit)` as people say it, one after the other."""
     return ", ".join(
         f"{(item.name_bn if lang == 'bn' else item.name_en) or item.name_bn or item.name_en}"
-        f" {_said_qty(qty, lang)} {unit}"
+        f" {said_qty(qty, unit, lang)}"
         for item, qty, unit in lines
     )
-
-
-def _said_qty(qty: Decimal, lang: str) -> str:
-    text = f"{qty.normalize():f}"
-    return bangla_digits(text) if lang == "bn" else text
 
 
 def _code_paper(info: BrIssueInfo) -> services_code.CodePaper:

@@ -1,3 +1,4 @@
+import { Qty } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input, Popconfirm, Select, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -151,7 +152,7 @@ export default function TransferDetailPage() {
                   {l.reason && <div className="br-out-hint">{l.reason}</div>}
                 </td>
                 <td className="num">
-                  {num(l.qty)} {l.uom}
+                  <Qty value={l.qty} unit={l.uom} />
                 </td>
                 <td className="num">{num(l.qty_received)}</td>
                 <td className="num">{num(l.qty_short)}</td>

@@ -4,6 +4,16 @@ Newest first. Each closed phase is a git tag (`phase-NN-done`). Add entries unde
 
 ## Unreleased
 
+### 15.1 Theme, shell and shared parts
+- New look from `docs/mockup/theme.html`: blue bar with emblem, system name and office, yellow line, one row of menu words. The side menu, the green and the old themes are gone. One font for everything: Noto Sans Bengali, bundled.
+- Text size, language, help and sign-out are in the menu behind the name. Pages the mockup has no word for are behind "More" and "Master settings".
+- Shared parts for all coming screens, shown on `/dev/ui` in debug mode only.
+- Date fields show Bangla digits and months on a Bangla screen, also in an English browser, and can be typed with digits of either kind (CO-221).
+- A quantity is written with its unit in the language of the screen: "২৫টি", "25 NOS" (CO-256). Messages by bell, SMS, push and e-mail do the same (CO-262).
+- The organogram has no green any more; the layer list and the legend of the map no longer cover each other.
+- "Page not found", "not allowed" and "something went wrong" are plain messages without a drawing.
+- Fixed: the six boxes for a code caught the Tab key, so the keyboard could not leave them (BUG-237).
+
 ### 14.99 Audit of phase 14
 - Fixed: the message "items handed out" of a requisition names the challan number and the items (BUG-232).
 - Fixed: numbers of papers stand in Bangla digits in Bangla messages (BUG-233).

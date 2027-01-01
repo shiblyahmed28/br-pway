@@ -1,3 +1,4 @@
+import { Unit } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -427,7 +428,7 @@ function Form({ office, start }: { office: string; start?: ReceiptFull }) {
                 placeholder={line.item?.ft_in ? t('in.lines.ftIn') : ''}
                 value={line.qty}
                 onChange={(e) => patch(line.key, { qty: e.target.value })}
-                addonAfter={line.item?.uom}
+                addonAfter={line.item && <Unit code={line.item.uom} />}
               />
             </label>
             <label className="br-out-field">

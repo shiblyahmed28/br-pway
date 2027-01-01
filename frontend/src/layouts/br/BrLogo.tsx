@@ -12,7 +12,7 @@ export function BrLogo({ src }: { src: string }) {
           <path
             d="M6 20 10 4M18 20 14 4M8 9h8M7 14h10"
             fill="none"
-            stroke="var(--card)"
+            stroke="var(--white)"
             strokeWidth="2"
           />
         </svg>

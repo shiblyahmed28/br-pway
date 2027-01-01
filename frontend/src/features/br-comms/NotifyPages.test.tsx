@@ -404,7 +404,7 @@ describe('BellDrawer', () => {
     );
     renderApp(<BellDrawer />);
     expect(await screen.findByTestId('unread-count')).toHaveTextContent('3');
-    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Messages/ }));
     await userEvent.click(await screen.findByText('Opening stock locked'));
     await waitFor(() => expect(read).toBe('m1'));
   });
@@ -421,7 +421,7 @@ describe('BellDrawer', () => {
     );
     await i18n.changeLanguage('en');
     renderApp(<BellDrawer />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Messages/ }));
     await waitFor(() => expect(asked).toEqual(['en']));
     await act(async () => {
       await i18n.changeLanguage('bn');
@@ -441,7 +441,7 @@ describe('BellDrawer', () => {
       }),
     );
     renderApp(<BellDrawer />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Messages/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mark all read' }));
     await waitFor(() => expect(all).toBe(true));
     expect(await screen.findByText('Nothing new.')).toBeInTheDocument();

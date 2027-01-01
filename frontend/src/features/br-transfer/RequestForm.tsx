@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { App as AntApp, Button, Input, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,11 +96,11 @@ export function RequestForm({
         </label>
         <label className="br-out-field">
           <span>{t('form.neededBy')}</span>
-          <Input
+          <DateField
+            allowClear
             aria-label={t('form.neededBy')}
-            type="date"
             value={needed}
-            onChange={(e) => setNeeded(e.target.value)}
+            onChange={setNeeded}
           />
         </label>
       </div>

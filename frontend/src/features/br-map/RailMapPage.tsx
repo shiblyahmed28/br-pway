@@ -129,13 +129,13 @@ export default function RailMapPage() {
     if (map.getLayer('seg-case')) return;
     const gauge: unknown[] = ['match', ['get', 'gauge']];
     for (const [k, c] of Object.entries(GAUGE_COLOR)) gauge.push(k, c);
-    gauge.push(BR_TOKENS.muted);
+    gauge.push(BR_TOKENS.mut);
     map.addLayer({
       id: 'seg-case',
       type: 'line',
       source: 'segments',
       paint: {
-        'line-color': BR_TOKENS.card,
+        'line-color': BR_TOKENS.white,
         'line-width': ['interpolate', ['linear'], ['zoom'], 5, 3, 12, 9],
       },
       layout: { 'line-cap': 'round' },
@@ -156,7 +156,7 @@ export default function RailMapPage() {
       source: 'segments',
       filter: ['==', ['get', 'track'], 'D'],
       paint: {
-        'line-color': BR_TOKENS.card,
+        'line-color': BR_TOKENS.white,
         'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 12, 1.4],
         'line-dasharray': [2, 2],
       },
@@ -166,13 +166,13 @@ export default function RailMapPage() {
       type: 'line',
       source: 'segments',
       filter: ['==', ['get', 'id'], ''],
-      paint: { 'line-color': BR_TOKENS.violet600, 'line-opacity': 0.55, 'line-width': 12 },
+      paint: { 'line-color': BR_TOKENS.mut, 'line-opacity': 0.55, 'line-width': 12 },
     });
     map.addLayer({
       id: 'seg-hit',
       type: 'line',
       source: 'segments',
-      paint: { 'line-color': BR_TOKENS.card, 'line-opacity': 0, 'line-width': 14 },
+      paint: { 'line-color': BR_TOKENS.white, 'line-opacity': 0, 'line-width': 14 },
     });
     map.addLayer({
       id: 'st-circle',
@@ -181,13 +181,13 @@ export default function RailMapPage() {
       paint: {
         'circle-radius': ['match', ['get', 'type'], ['JUNCTION', 'TERMINAL'], 5.5, 3.6],
         'circle-opacity': ['case', ['==', ['get', 'active'], false], 0.35, 1],
-        'circle-color': BR_TOKENS.card,
+        'circle-color': BR_TOKENS.white,
         'circle-stroke-width': ['match', ['get', 'type'], ['JUNCTION', 'TERMINAL'], 2.4, 1.6],
         'circle-stroke-color': [
           'match',
           ['get', 'type'],
           ['JUNCTION', 'TERMINAL'],
-          BR_TOKENS.red600,
+          BR_TOKENS.red,
           BR_TOKENS.ink,
         ],
       },
@@ -201,8 +201,8 @@ export default function RailMapPage() {
       paint: {
         'circle-radius': 4,
         'circle-opacity': ['case', ['==', ['get', 'active'], false], 0.35, 1],
-        'circle-color': BR_TOKENS.gold600,
-        'circle-stroke-color': BR_TOKENS.card,
+        'circle-color': BR_TOKENS.yel,
+        'circle-stroke-color': BR_TOKENS.white,
         'circle-stroke-width': 1.5,
       },
     });
@@ -326,7 +326,7 @@ export default function RailMapPage() {
     vis('places', layers.places);
     const gauge: unknown[] = ['match', ['get', 'gauge']];
     for (const [k, c] of Object.entries(GAUGE_COLOR)) gauge.push(k, c);
-    gauge.push(BR_TOKENS.muted);
+    gauge.push(BR_TOKENS.mut);
     map.setPaintProperty(
       'seg-line',
       'line-color',
@@ -383,28 +383,6 @@ export default function RailMapPage() {
       {failed && <div role="alert">{t('loadFailed')}</div>}
       <div className="br-map-wrap">
         <MapView height="100%" onReady={setMap} />
-        <div className="br-map-panel br-map-layers">
-          <h4>{t('layers.title')}</h4>
-          {layerRows.map(([k, label]) => (
-            <Checkbox
-              key={k}
-              checked={layers[k]}
-              onChange={() => toggle(k)}
-              style={{ display: 'flex', marginInlineStart: 0 }}
-            >
-              {t(label)}
-            </Checkbox>
-          ))}
-          {can('br.map.edit') && (
-            <Checkbox
-              checked={showHidden}
-              onChange={() => setShowHidden((v) => !v)}
-              style={{ display: 'flex', marginInlineStart: 0 }}
-            >
-              {t('layers.hidden')}
-            </Checkbox>
-          )}
-        </div>
         <div className="br-map-panel br-map-search">
           <Input
             allowClear
@@ -436,39 +414,63 @@ export default function RailMapPage() {
             </ul>
           )}
         </div>
-        <div className="br-map-panel br-map-legend">
-          {Object.entries(GAUGE_COLOR).map(([g, c]) => (
-            <span key={g}>
-              <i style={{ background: c }} />
-              {t(`legend.${g}`)}
-            </span>
-          ))}
-          <span>
-            <i className="dash" />
-            {t('legend.double')}
-          </span>
-          {Object.keys(OFFICE_SHAPE).flatMap((level) =>
-            (level === 'SSAEWAY' ? Object.keys(ZONE_COLOR) : ['']).map((zone) => (
-              <span
-                key={`${level}${zone}`}
-                className="br-map-legend-office"
-                style={{ color: officeColor(level, zone) || OFFICE_COLOR[level] }}
+        <div className="br-map-panel br-map-side">
+          <div className="br-map-layers">
+            <h4>{t('layers.title')}</h4>
+            {layerRows.map(([k, label]) => (
+              <Checkbox
+                key={k}
+                checked={layers[k]}
+                onChange={() => toggle(k)}
+                style={{ display: 'flex', marginInlineStart: 0 }}
               >
-                <b
-                  aria-hidden
-                  dangerouslySetInnerHTML={{
-                    __html: SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '',
-                  }}
-                />
-                <em>
-                  {zone ? `${t(`level.${level}`)} · ${t(`zone.${zone}`)}` : t(`level.${level}`)}
-                </em>
+                {t(label)}
+              </Checkbox>
+            ))}
+            {can('br.map.edit') && (
+              <Checkbox
+                checked={showHidden}
+                onChange={() => setShowHidden((v) => !v)}
+                style={{ display: 'flex', marginInlineStart: 0 }}
+              >
+                {t('layers.hidden')}
+              </Checkbox>
+            )}
+          </div>
+          <div className="br-map-legend">
+            {Object.entries(GAUGE_COLOR).map(([g, c]) => (
+              <span key={g}>
+                <i style={{ background: c }} />
+                {t(`legend.${g}`)}
               </span>
-            )),
-          )}
-          <Button size="small" onClick={() => map?.fitBounds(BD_BOUNDS, { padding: 8 })}>
-            {t('fit')}
-          </Button>
+            ))}
+            <span>
+              <i className="dash" />
+              {t('legend.double')}
+            </span>
+            {Object.keys(OFFICE_SHAPE).flatMap((level) =>
+              (level === 'SSAEWAY' ? Object.keys(ZONE_COLOR) : ['']).map((zone) => (
+                <span
+                  key={`${level}${zone}`}
+                  className="br-map-legend-office"
+                  style={{ color: officeColor(level, zone) || OFFICE_COLOR[level] }}
+                >
+                  <b
+                    aria-hidden
+                    dangerouslySetInnerHTML={{
+                      __html: SHAPES[OFFICE_SHAPE[level] ?? 'square'] ?? '',
+                    }}
+                  />
+                  <em>
+                    {zone ? `${t(`level.${level}`)} · ${t(`zone.${zone}`)}` : t(`level.${level}`)}
+                  </em>
+                </span>
+              )),
+            )}
+            <Button size="small" onClick={() => map?.fitBounds(BD_BOUNDS, { padding: 8 })}>
+              {t('fit')}
+            </Button>
+          </div>
         </div>
         {sel && (
           <InfoPanel

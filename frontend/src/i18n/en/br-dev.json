@@ -1,0 +1,82 @@
+{
+  "title": "Design parts",
+  "note": "The shared parts of every page, with sample words and figures. This page opens in debug mode only.",
+  "actions": {
+    "main": "Main action",
+    "primary": "Save",
+    "plain": "Print",
+    "danger": "Send back",
+    "small": "Small",
+    "link": "Show the list"
+  },
+  "part": {
+    "buttons": "Buttons",
+    "register": "List with the paper beside it",
+    "states": "State dots",
+    "notices": "Warning lines",
+    "tabs": "Tabs",
+    "kv": "Names and values",
+    "qty": "Quantity",
+    "otp": "Code boxes",
+    "steps": "Steps of a paper",
+    "bar": "Bars",
+    "kpi": "KPI tiles",
+    "fields": "Form fields",
+    "page": "The three states of a page",
+    "lines": "Line chart",
+    "bars": "Paired bars"
+  },
+  "sample": {
+    "item": "Sample item {{n}}",
+    "store": "Sample store",
+    "person": "Sample person",
+    "paper": "Sample paper",
+    "remark": "Remark",
+    "number": "Number",
+    "date": "Date",
+    "name": "Item",
+    "amount": "Quantity",
+    "state": "State",
+    "empty": "Nothing here",
+    "emptyText": "A new paper will show up here.",
+    "error": "The list could not be loaded",
+    "errorText": "Check the internet connection and try again.",
+    "code": "Six digit code",
+    "got": "Code entered: {{code}}",
+    "on": "On",
+    "choose": "Choose",
+    "dialog": "Dialog",
+    "stock": "Stock",
+    "need": "{{have}} in stock, {{need}} needed",
+    "month": "Month"
+  },
+  "tone": {
+    "good": "Approved",
+    "wait": "Waiting for approval",
+    "bad": "Sent back",
+    "off": "Handed over"
+  },
+  "notice": {
+    "good": "The month is closed.",
+    "wait": "Above the limit, needs approval.",
+    "bad": "There is not enough in stock."
+  },
+  "step": {
+    "draft": "Draft",
+    "check": "Check",
+    "send": "Submitted",
+    "close": "Month closed"
+  },
+  "chart": {
+    "west": "West",
+    "east": "East",
+    "received": "Received",
+    "issued": "Issued",
+    "note": "Sample figures",
+    "percent": "{{n}}%"
+  },
+  "sign": {
+    "receiver": "Receiver",
+    "giver": "Supplier"
+  }
+}

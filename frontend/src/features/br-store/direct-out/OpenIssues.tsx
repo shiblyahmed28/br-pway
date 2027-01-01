@@ -1,3 +1,4 @@
+import { Qty } from '@/components/ui/Qty';
 import { App as AntApp, Button, Popconfirm, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +14,6 @@ import {
 } from '@/api/brDirectOut';
 import { errorText } from '@/api/errors';
 import { formatDay } from '@/features/br-common/date';
-import { formatQty } from '@/i18n/decimal';
 import { BR_STORE_NS } from '../i18n';
 import { OtpModal } from './OtpModal';
 
@@ -73,12 +73,12 @@ export function OpenIssues({ office, editing, typed, onCorrect, onPosted }: Prop
                 {r.items.map((x) => (
                   <div key={x.code}>
                     {x.code} · {bn ? x.name_bn : x.name_en || x.name_bn} ·{' '}
-                    {formatQty(String(x.qty), i18n.language, x.uom)} {x.uom}
+                    <Qty value={x.qty} unit={x.uom} />
                   </div>
                 ))}
               </td>
               <td>
-                <Tag color={r.stage === 'READY' ? 'green' : 'gold'}>{t(`out.open.${r.stage}`)}</Tag>
+                <Tag color={r.stage === 'READY' ? 'blue' : 'gold'}>{t(`out.open.${r.stage}`)}</Tag>
                 {r.stage === 'DRAFT' && r.note && (
                   <div>{t('out.open.reason', { reason: r.note })}</div>
                 )}

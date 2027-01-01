@@ -1,3 +1,4 @@
+import { Unit } from '@/components/ui/Qty';
 import {
   Alert,
   App as AntApp,
@@ -135,7 +136,7 @@ export default function OpeningStockPage() {
     { title: t('opening.col.pool'), render: (_: unknown, row) => <PoolChip code={row.pool} /> },
     {
       title: t('opening.col.unit'),
-      render: (_: unknown, row) => t(`unit.${row.item.unit}`, { defaultValue: row.item.unit }),
+      render: (_: unknown, row) => <Unit code={row.item.unit} />,
     },
     ...GRADES.map((g) => ({
       title: t(`opening.grade.${g}`),
@@ -212,7 +213,7 @@ export default function OpeningStockPage() {
             <span>{label}</span>
           </div>
         ))}
-        <Tag color={status === 'LOCKED' ? 'green' : status === 'SUBMITTED' ? 'blue' : 'default'}>
+        <Tag color={status === 'LOCKED' ? 'blue' : status === 'SUBMITTED' ? 'blue' : 'default'}>
           {t(`opening.status.${status}`)}
         </Tag>
       </div>

@@ -30,7 +30,7 @@ export function GoLivePanel({ officeKey }: { officeKey: string }) {
       <ul className="br-org-checks">
         {checks.map((c) => (
           <li key={c.code}>
-            <Tag color={c.ok ? 'blue' : 'orange'}>{t(c.ok ? 'live.ok' : 'live.missing')}</Tag>
+            <Tag color={c.ok ? 'blue' : 'gold'}>{t(c.ok ? 'live.ok' : 'live.missing')}</Tag>
             {i18n.language === 'bn' ? c.name_bn : c.name_en}
           </li>
         ))}

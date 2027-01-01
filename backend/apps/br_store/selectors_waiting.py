@@ -12,6 +12,7 @@ from typing import Any
 
 from django.db.models import Q
 
+from apps.br_items.selectors import said_qty
 from apps.br_reports.numwords import bn_digits, money
 from apps.inventory.models import StockGrade, StockPool
 from apps.masterdata.models import Item
@@ -197,13 +198,10 @@ def _transfer(organization: Organization, pk: uuid.UUID) -> Found | None:
     lines = list(info.lines.select_related("item__base_uom", "pool", "grade").order_by("line_no"))
     missing = [x for x in lines if x.qty_short + x.qty_damaged > 0]
     for x in missing:  # what the AEN/SAEN decides about, item by item
-        short, damaged = (f"{q.normalize():f} {x.item.base_uom.code}" for q in (x.qty_short, x.qty_damaged))
-        facts += _fact("short", f"{x.item.code}: {bn_digits(short)}", f"{x.item.code}: {short}") if x.qty_short else []
-        facts += (
-            _fact("damaged", f"{x.item.code}: {bn_digits(damaged)}", f"{x.item.code}: {damaged}")
-            if x.qty_damaged
-            else []
-        )
+        for label, qty in (("short", x.qty_short), ("damaged", x.qty_damaged)):
+            if qty:
+                bn, en = (f"{x.item.code}: {said_qty(qty, x.item.base_uom, lang)}" for lang in ("bn", "en"))
+                facts += _fact(label, bn, en)
         facts += _fact("reason", f"{x.item.code}: {x.reason}")
     return facts, [
         _line(x.item, (x.qty_short + x.qty_damaged) or x.qty, pool=x.pool, grade=x.grade) for x in missing or lines

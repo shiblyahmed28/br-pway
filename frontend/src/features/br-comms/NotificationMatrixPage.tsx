@@ -34,7 +34,7 @@ function Provider({ state }: { state: ChannelState }) {
     );
   const mock = state.provider === 'mock';
   return (
-    <Tag color={mock ? 'gold' : 'green'}>
+    <Tag color={mock ? 'gold' : 'blue'}>
       {mock ? t('notify.matrix.providerMock') : state.provider}
     </Tag>
   );

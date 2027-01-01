@@ -1,3 +1,4 @@
+import { unitName } from '@/components/ui/Qty';
 import { App as AntApp, Button, Input } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -83,7 +84,7 @@ export function LowItems({ office }: { office: string }) {
                 <td>
                   <b>{lang === 'bn' ? x.item_name_bn : x.item_name_en || x.item_name_bn}</b>{' '}
                   <PoolChip code={x.pool} />
-                  <div className="br-out-hint">{`${x.item_code} · ${x.uom}`}</div>
+                  <div className="br-out-hint">{`${x.item_code} · ${unitName(x.uom, lang)}`}</div>
                 </td>
                 <td className="num">{shown(x, x.stock)}</td>
                 <td className="num">{shown(x, x.reorder_level)}</td>

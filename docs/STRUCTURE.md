@@ -58,9 +58,10 @@ backend/apps/
 backend/config/settings/br.py   BR apps and settings, included by base.py (env-driven)
 frontend/src/
   features/br-login (login, first login, forgotten password), br-org, br-comms, br-items, br-store, br-transfer, br-purchase, br-reports, br-dash, br-map, br-help, br-mobile
-  theme/br/      tokens.ts (from docs/mockup/README.md), antd theme, fonts (Hind Siliguri, bundled)
+  theme/br/      tokens.ts (from docs/mockup/README.md), antd theme; the font comes from @fontsource-variable/noto-sans-bengali
+  components/ui/ shared parts of the mockup, charts, DateField, Qty; all on the page /dev/ui (features/br-dev)
   routes/        router.tsx (public pages, sign-in, the shell), pageRoutes.tsx (every page of a signed-in person, with its permission)
-  layouts/br/    BrShell (gov strip, header, sidebar from menu registry), MobileShell (the frame of /m)
+  layouts/br/    BrShell (blue bar), MenuRow (words from menu.ts), PersonMenu (text size, language, sign out), MobileShell (the frame of /m)
   api/br*.ts     typed clients
   i18n/{bn,en}/br-*.json
 deploy/br/       br.mk (make targets seed-br, seed-br-reset, mail-test, test-own), nginx snippet for /maps, maps/fetch.sh
@@ -75,6 +76,7 @@ docs/            this documentation set; docs/data/ seed data
 | Organisation | `br_org` | `br-org` | core orgs/rbac/accounts/warehouses | `modules/br_org.md` |
 | Comms & OTP | `br_comms` | `br-comms` | core notifications, br_org | `modules/br_comms.md` |
 | Items | `br_items` | `br-items` | core masterdata/inventory, br_org | `modules/br_items.md` |
+| Web shell and shared parts | none | `layouts/br`, `components/ui`, `br-dev` | all features | `modules/web-shell.md` |
 | Login | `br_login` | `br-login` | core accounts and audit, br_org, br_comms | `modules/login.md` |
 | Store work | `br_store` | `br-store` | core inventory/workflow, br_items, br_comms | `modules/br_store.md` |
 | Transfers | `br_transfer` | `br-transfer` | br_store | `modules/br_transfer.md` |

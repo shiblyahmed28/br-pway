@@ -293,7 +293,7 @@ def test_a_partial_issue_leaves_the_rest_open_with_its_own_challan_numbers(org, 
         asked = issue.requisition.number
         bn, en = (message.body, message.body_alt) if "চালান" in message.body else (message.body_alt, message.body)
         assert issue.challan_no in en and asked in en and f" {qty} " in en
-        for number in (issue.challan_no, asked, f" {qty} "):  # numbers follow the language
+        for number in (issue.challan_no, asked, f" {qty}টি"):  # numbers follow the language
             assert bangla_digits(number) in bn
 
 

@@ -9,9 +9,9 @@ const POOL_VAR: Record<string, string> = {
   PET: 'var(--pool-pet)',
   RLF: 'var(--pool-rlf)',
 };
-const SPARE = ['var(--g-700)', 'var(--blue-600)', 'var(--orange-600)', 'var(--violet-600)'];
+const SPARE = ['var(--loco)', 'var(--rail)', 'var(--amber)', 'var(--mut)'];
 export const poolColor = (code: string, index: number): string =>
-  POOL_VAR[code] ?? SPARE[index % SPARE.length] ?? 'var(--g-700)';
+  POOL_VAR[code] ?? SPARE[index % SPARE.length] ?? 'var(--loco)';
 
 export interface Bars {
   label: string;
@@ -66,7 +66,7 @@ export function TrendBars({
               width={bw}
               height={pad.t + ih - y(r.a)}
               rx={3}
-              fill="var(--g-700)"
+              fill="var(--loco)"
             >
               <title>{`${names[0]}: ${formatNumber(r.a, lang)}`}</title>
             </rect>
@@ -76,7 +76,7 @@ export function TrendBars({
               width={bw}
               height={pad.t + ih - y(r.b)}
               rx={3}
-              fill="var(--orange-600)"
+              fill="var(--amber)"
             >
               <title>{`${names[1]}: ${formatNumber(r.b, lang)}`}</title>
             </rect>

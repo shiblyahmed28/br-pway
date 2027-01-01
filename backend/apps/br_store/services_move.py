@@ -19,6 +19,7 @@ from typing import Any
 from django.db import transaction
 
 from apps.br_comms.notify.services import emit
+from apps.br_items.selectors import unit_words
 from apps.br_org.models import Office
 from apps.inventory.models import ItemPool, StockGrade, StockPool
 from apps.inventory.services import reservations
@@ -85,7 +86,7 @@ def _words(lines: list[Line]) -> dict[str, str]:
     return {
         "item_name_bn": first.item.name_bn + (f" (আরও {bangla_digits(str(more))}টি আইটেম)" if more else ""),
         "item_name_en": (first.item.name_en or first.item.name_bn) + (f" (and {more} more)" if more else ""),
-        "qty": str(first.qty), "uom": first.item.base_uom.code,
+        "qty": str(first.qty), "uom": first.item.base_uom.code, **unit_words(first.item.base_uom),
     }  # fmt: skip
 
 

@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { App as AntApp, Button, Input, Modal, Select, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
@@ -240,11 +241,10 @@ function MemoModal({
       </div>
       <label className="br-set-field">
         <span>{t('settings.memo.from')}</span>
-        <Input
-          type="date"
+        <DateField
           aria-label={t('settings.memo.from')}
           value={from}
-          onChange={(e) => change(() => setFrom(e.target.value))}
+          onChange={(day) => change(() => setFrom(day))}
         />
       </label>
       <label className="br-set-field">

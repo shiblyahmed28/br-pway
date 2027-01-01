@@ -10,10 +10,10 @@ import { OFFICE_COLOR, name } from './mapLogic';
 import { BR_MAP_NS } from './i18n';
 
 const KIND_COLOR: Record<string, string> = {
-  segment: 'var(--blue-600)',
-  line: 'var(--blue-600)',
-  station: 'var(--red-600)',
-  place: 'var(--gold-600)',
+  segment: 'var(--rail)',
+  line: 'var(--rail)',
+  station: 'var(--red)',
+  place: 'var(--yel)',
 };
 
 function Person({ p, lang, profile }: { p: MapPerson; lang: string; profile: boolean }) {
@@ -88,7 +88,7 @@ export default function InfoPanel({
 
   let title = '';
   let sub = t(`kind.${data?.kind ?? kind}`);
-  let color = KIND_COLOR[data?.kind ?? ''] ?? 'var(--g-700)';
+  let color = KIND_COLOR[data?.kind ?? ''] ?? 'var(--loco)';
   let rows: [string, string | number | null | undefined][] = [];
   let people: MapPerson[] = [];
   let gangs: (string | number)[] = [];

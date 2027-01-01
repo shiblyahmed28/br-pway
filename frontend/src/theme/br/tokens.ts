@@ -1,146 +1,128 @@
-// BR government theme tokens ("br-gov"). Source: docs/mockup/README.md. The only place BR colour values live.
-import { cssVariables } from '../tokens';
+// The theme of docs/mockup/theme.html (tokens: docs/mockup/README.md). The only place where colour values live.
+// The names are those of the mockup; there is no green in the interface.
 export const BR_TOKENS = {
-  g50: '#EEF8F3',
-  g100: '#D7F0E5',
-  g700: '#006A4E',
-  g800: '#00553D',
-  g900: '#00412F',
-  red50: '#FDECEE',
-  red600: '#D7263D',
-  red700: '#B3122B',
-  gold600: '#C98A00',
-  gold700: '#8F6200',
-  gold50: '#FFF6DB',
-  blue50: '#EAF1FD',
-  blue600: '#1D63D8',
-  violet50: '#F1ECFD',
-  violet600: '#6D3FD6',
-  orange50: '#FEF0E6',
-  orange600: '#E0610F',
-  // stock category colours (docs/mockup/theme.html DEMO.categories)
-  poolImp: '#0F766E',
-  poolSar: '#7C3AED',
-  poolCon: '#D97706',
-  poolPet: '#2563EB',
-  poolRlf: '#DC2626',
-  ink: '#1C2430',
-  muted: '#6B7584',
-  bg: '#F3F6F4',
-  card: '#FFFFFF',
-  line: '#E3E8E5',
-  gaugeMetre: '#1F5FAD',
-  gaugeDual: '#7A3FD1',
-  gaugeBroad: '#D9480F',
+  loco: '#0F3B5C',
+  locoD: '#0A2A43',
+  rail: '#1C6796',
+  yel: '#E3A32B',
+  yelD: '#C98A14',
+  red: '#B5341C',
+  ink: '#17212A',
+  mut: '#54616C',
+  ln: '#CBD2D8',
+  ln2: '#E3E7EA',
+  bg: '#EFF1F3',
+  tint: '#E8F0F5',
+  white: '#FFFFFF',
+  /** Text of a table head and of small headings. */
+  head: '#33404B',
+  /** Border of an input. */
+  field: '#8996A1',
+  hover: '#F5F8FA',
+  track: '#E4E8EB',
+  /** Text on the blue bar that is not the main text. */
+  onLoco: '#C8D8E3',
+  locoLine: '#4A7393',
+  /** Yellow as text: the yellow of the stripe cannot be read on white. */
+  amber: '#8A5A00',
+  warnBg: '#FCF1DA',
+  warnInk: '#4F3500',
+  badBg: '#F9E9E5',
+  badInk: '#7A2010',
+  /** Charts (docs/KPI.md): issued. Received is `received`, West is `rail`, East is `yelD`. */
+  issued: '#4C9FD1',
+  received: '#1B5A8E',
+  gaugeBroad: '#B5341C',
+  gaugeMetre: '#26323B',
+  gaugeDual: '#1C6796',
+  poolImp: '#0F3B5C',
+  poolSar: '#1C6796',
+  poolCon: '#C98A14',
+  poolPet: '#4C9FD1',
+  poolRlf: '#B5341C',
 } as const;
+export type BrToken = keyof typeof BR_TOKENS;
+const T = BR_TOKENS;
 
-export const BR_POOL_COLORS = {
-  imprest: '#0F766E',
-  sa_return: '#7C3AED',
-  consumable: '#D97706',
-  petty: '#2563EB',
-  relief_train: '#DC2626',
-} as const;
+/** Every pair of text and background that the theme uses; a test holds each at 4.5:1 or more. */
+export const BR_TEXT_PAIRS: readonly (readonly [text: BrToken, background: BrToken])[] = [
+  ['ink', 'white'],
+  ['ink', 'bg'],
+  ['ink', 'tint'],
+  ['ink', 'hover'],
+  ['ink', 'yel'],
+  ['mut', 'white'],
+  ['mut', 'bg'],
+  ['mut', 'tint'],
+  ['mut', 'hover'],
+  ['head', 'white'],
+  ['loco', 'white'],
+  ['loco', 'tint'],
+  ['rail', 'white'],
+  ['rail', 'bg'],
+  ['rail', 'tint'],
+  ['red', 'white'],
+  ['red', 'bg'],
+  ['amber', 'white'],
+  ['amber', 'warnBg'],
+  ['warnInk', 'warnBg'],
+  ['badInk', 'badBg'],
+  ['white', 'loco'],
+  ['white', 'locoD'],
+  ['white', 'rail'],
+  ['white', 'red'],
+  ['onLoco', 'loco'],
+  ['onLoco', 'locoD'],
+];
+
+export const BR_CHART_COLORS = [T.rail, T.yelD, T.received, T.issued, T.mut] as const;
 
 export const BR_OFFICE_STATUS_COLORS = {
-  live: '#BFE3FA',
-  proposed: '#F59E0B',
-  preparing: '#FFF6DB',
+  live: T.tint,
+  proposed: T.yel,
+  preparing: T.warnBg,
 } as const;
 
 /** Organogram drawing colours that are not office-level data (the level and status colours come from the API and above). */
 export const BR_ORG_COLORS = {
-  link: '#5B6573',
-  inactive: '#D5D9DD',
-  onDark: '#FFFFFF',
-  onLight: '#1C2430',
+  link: T.mut,
+  inactive: T.ln,
+  onDark: T.white,
+  onLight: T.ink,
 } as const;
+/** The organogram, from the headquarters down to the store: each level a step lighter. */
+export const BR_LEVEL_COLORS: readonly string[] = [T.loco, T.rail, T.issued, T.onLoco, T.tint];
+export const BR_LEVEL_BANDS: readonly string[] = [T.white, T.hover];
 
-export const BR_RADIUS = 12;
-export const BR_RADIUS_SM = 8;
+/** Buttons and inputs; sheets have square corners. */
+export const BR_RADIUS = 2;
 export const BR_FONT_SIZE = { default: 15, min: 13, max: 19 } as const;
-export const BR_CONTROL_HEIGHT = 44;
-export const BR_CONTROL_HEIGHT_MAIN = 48;
-export const BR_FONT_FAMILY =
-  "'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', sans-serif";
+export const BR_CONTROL_HEIGHT = 42;
+export const BR_FONT_FAMILY = "'Noto Sans Bengali Variable', system-ui, sans-serif";
 
-/** CSS custom properties set on the shell root, named like the mockup. */
+const kebab = (s: string) =>
+  s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/(\d)$/, '$1');
+
+/** CSS custom properties, set once on the document: `--loco`, `--loco-d`, `--warn-bg` … */
 export function brCssVariables(): Record<string, string> {
-  const t = BR_TOKENS;
-  return {
-    '--g-50': t.g50,
-    '--g-100': t.g100,
-    '--g-700': t.g700,
-    '--g-800': t.g800,
-    '--g-900': t.g900,
-    '--red-600': t.red600,
-    '--gold-600': t.gold600,
-    '--gold-50': t.gold50,
-    '--gold-700': t.gold700,
-    '--blue-50': t.blue50,
-    '--blue-600': t.blue600,
-    '--violet-600': t.violet600,
-    '--orange-600': t.orange600,
-    '--pool-imp': t.poolImp,
-    '--pool-sar': t.poolSar,
-    '--pool-con': t.poolCon,
-    '--pool-pet': t.poolPet,
-    '--pool-rlf': t.poolRlf,
-    '--ink': t.ink,
-    '--muted': t.muted,
-    '--bg': t.bg,
-    '--card': t.card,
-    '--line': t.line,
-    '--org-shadow': 'rgba(0, 0, 0, 0.08)',
-    '--org-shadow-hover': 'rgba(0, 0, 0, 0.14)',
-    '--radius': `${BR_RADIUS}px`,
-    '--radius-sm': `${BR_RADIUS_SM}px`,
-  };
-}
-
-/** SI's own CSS variable names (`--color-primary`…) filled with BR values, so core pages inside BrShell look BR. */
-export function brSiVariables(): Record<string, string> {
-  const t = BR_TOKENS;
-  const tint = (c: string) => `color-mix(in srgb, ${c} 10%, ${t.card})`;
-  const vars = cssVariables({
-    primary: t.g700,
-    primaryDark: t.g800,
-    primarySoft: t.g50,
-    secondary: t.red600,
-    bg: t.bg,
-    surface: t.card,
-    surface2: t.g50,
-    text: t.ink,
-    muted: t.muted,
-    border: t.line,
-    sidebarBg: t.card,
-    sidebarText: t.ink,
-    sidebarActive: t.card,
-    sidebarActiveBg: t.g700,
-    success: t.g700,
-    warning: t.gold600,
-    danger: t.red600,
-    info: t.blue600,
-    successSoft: t.g50,
-    warningSoft: t.gold50,
-    dangerSoft: tint(t.red600),
-    infoSoft: tint(t.blue600),
-    chart: [t.g700, t.blue600, t.gold600, t.violet600, t.orange600],
-  });
-  vars['--font-sans'] = BR_FONT_FAMILY;
+  const vars: Record<string, string> = {};
+  for (const [name, value] of Object.entries(T)) vars[`--${kebab(name)}`] = value;
+  BR_CHART_COLORS.forEach((c, i) => (vars[`--chart-${i + 1}`] = c));
+  vars['--radius'] = `${BR_RADIUS}px`;
+  vars['--font'] = BR_FONT_FAMILY;
+  vars['--scrim'] = 'rgba(23, 33, 42, 0.45)';
+  vars['--tip-shadow'] = 'rgba(0, 0, 0, 0.2)';
   return vars;
 }
 
-/** Base map colours (docs/prompts/phase-08-02): land, water and neighbouring countries; roads and boundaries use the
- *  theme greys. */
+/** The base map: water and neighbours as in the mockup, the country white with a blue outline. */
 export const BR_MAP_COLORS = {
   land: '#F6F3EA',
-  water: '#CFE3EC',
-  neighbours: '#E7EBE3',
-  road: BR_TOKENS.line,
-  roadCase: '#D3D9D5',
-  boundary: BR_TOKENS.muted,
-  /** Bangladesh itself: a light green fill and a green outline, so the border is easy to see (D-BR-111). */
-  bangladesh: BR_TOKENS.g100,
-  bangladeshEdge: BR_TOKENS.g700,
+  water: '#D3DFE6',
+  neighbours: T.ln2,
+  road: T.ln,
+  roadCase: T.ln,
+  boundary: T.mut,
+  bangladesh: T.white,
+  bangladeshEdge: T.loco,
 } as const;

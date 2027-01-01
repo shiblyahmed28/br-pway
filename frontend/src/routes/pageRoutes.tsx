@@ -183,6 +183,7 @@ const DESKTOP_ROUTES: RouteObject[] = [
     children: [{ path: '/br/settings/deliveries', element: <DeliveriesPage /> }],
   },
   { path: '/br/messages', element: <MyMessagesPage /> },
+  { path: '/dev/ui', lazy: () => import('@/features/br-dev/DevUiPage') },
   {
     // The mock SMS outbox: while the demo bar is on, or with `br.notify.log`.
     element: <DevGate />,

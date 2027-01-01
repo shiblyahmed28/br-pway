@@ -1,29 +1,22 @@
+import { Suspense, useEffect, useState } from 'react';
+import { App as AntApp, ConfigProvider } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { Link, Outlet, useLocation } from 'react-router';
+import { useBrConfig } from '@/api/brConfig';
 import { useMyScope } from '@/api/brScope';
 import { useInbox } from '@/api/brStock';
-import { App as AntApp, ConfigProvider, Dropdown } from 'antd';
-import bnBD from 'antd/locale/bn_BD';
-import enGB from 'antd/locale/en_GB';
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { useBrConfig } from '@/api/brConfig';
 import { errorText } from '@/api/errors';
 import { useMe } from '@/api/me';
 import { setErrorNotifier } from '@/api/queryClient';
-import { useAuth } from '@/auth/AuthProvider';
 import { useCan } from '@/auth/useCan';
 import { LoadingState } from '@/components/states';
-import { BellDrawer } from './BellDrawer';
 import { TerminologyOverlay } from '@/features/settings_registry/TerminologyOverlay';
-import { setLanguage } from '@/i18n';
-import { brAntdTheme } from '@/theme/br/antdTheme';
-import '@/theme/br/fonts';
-import { brCssVariables, brSiVariables, BR_FONT_SIZE } from '@/theme/br/tokens';
-import { localizeDigits } from '@/i18n/digits';
-import { Icon } from '../icons';
 import { PreferencesSync } from '../PreferencesSync';
+import { BellDrawer } from './BellDrawer';
 import { BrLogo } from './BrLogo';
+import { MenuRow } from './MenuRow';
 import { isPhonePath, MobileShell } from './MobileShell';
+import { PersonMenu } from './PersonMenu';
 import { registerBrShellStrings } from './i18n';
 import { visibleMenu } from './menu';
 import { loadTextSize, saveTextSize } from './textSize';
@@ -35,48 +28,17 @@ registerBrShellStrings();
 
 const DEFAULT_LOGO = '/br/br-logo.png';
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return (
-    (parts[0]?.[0] ?? '') + (parts.length > 1 ? (parts.at(-1)?.[0] ?? '') : '')
-  ).toUpperCase();
-}
-
-/** Day and date in the active language, Asia/Dhaka (stored UTC, shown Dhaka). */
-export function formatShellDate(date: Date, lang: string): string {
-  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Asia/Dhaka',
-  }).format(date);
-}
-
-/** BR government shell: government strip, white header with the flag stripe, and the grouped sidebar (docs/mockup/README.md). */
+/** The frame of every page (docs/mockup/theme.html, `shell`): blue bar with emblem, system name and office, messages
+ *  and person; the yellow stripe; one row of menu words. */
 export function BrShell() {
   const { t, i18n } = useTranslation('br-shell');
-  const navigate = useNavigate();
   const phone = isPhonePath(useLocation().pathname);
   const { notification } = AntApp.useApp();
-  const { signOut } = useAuth();
   const me = useMe();
   const can = useCan();
   const config = useBrConfig();
-  const [navOpen, setNavOpen] = useState(false);
   const [fs, setFs] = useState(loadTextSize);
-  const lang = i18n.language === 'bn' ? 'bn' : 'en';
-  const antdTheme = useMemo(() => brAntdTheme(), []);
-
-  // Core pages and portals (drawers, modals) read SI's --color-* variables: point them at BR values on <body>,
-  // which sits below ThemeProvider's values on <html>.
-  useEffect(() => {
-    const vars = brSiVariables();
-    for (const [k, v] of Object.entries(vars)) document.body.style.setProperty(k, v);
-    return () => {
-      for (const k of Object.keys(vars)) document.body.style.removeProperty(k);
-    };
-  }, []);
+  const bn = i18n.language === 'bn';
 
   useEffect(() => {
     setErrorNotifier((error) =>
@@ -89,32 +51,29 @@ export function BrShell() {
     document.title = systemName;
   }, [systemName]);
 
-  const rootStyle = { ...brCssVariables(), '--fs': `${fs}px` } as React.CSSProperties;
-  const sections = visibleMenu(can);
   const scope = useMyScope();
-  const person = scope.data?.person;
-  const name =
-    (person && (lang === 'bn' ? person.name_bn : person.name_en)) ||
-    me.data?.display_name ||
-    me.data?.username ||
-    '';
   const inbox = useInbox('');
   const waiting = Object.values(inbox.data?.counts ?? {}).reduce((a, b) => a + b, 0);
-  const first = scope.data?.roles[0] ?? scope.data?.title;
-  const roleName = first
-    ? i18n.language === 'bn'
-      ? first.name_bn || first.name_en
-      : first.name_en
-    : '';
-  const role = me.data?.profile.designation || roleName || t('roleUnknown');
-  const logo = config.data?.logo_url || DEFAULT_LOGO;
+  const sections = visibleMenu(can);
+  const named = (x?: { name_bn: string; name_en: string } | null) =>
+    (bn ? x?.name_bn || x?.name_en : x?.name_en) ?? '';
+  const name = named(scope.data?.person) || me.data?.display_name || me.data?.username || '';
+  const role =
+    me.data?.profile.designation ||
+    named(scope.data?.roles[0] ?? scope.data?.title) ||
+    t('roleUnknown');
 
-  const setSize = (n: number) => setFs(saveTextSize(n));
+  const post = scope.data?.roles[0];
+  // a person of no office (the administrator) works for the whole railway
+  const office = (bn ? post?.office_name_bn : post?.office_name_en) || t('railway');
 
+  const rootStyle = { '--fs': `${fs}px` } as React.CSSProperties;
+  // tables, fields and dialogs of Ant Design grow with the rest
+  const sized = { cssVar: { key: `br-${fs}` }, token: { fontSize: fs } };
   if (phone)
     return (
-      <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
-        <div style={rootStyle} data-theme="br-gov">
+      <ConfigProvider theme={sized}>
+        <div style={rootStyle}>
           <PreferencesSync />
           <TerminologyOverlay />
           <MobileShell />
@@ -123,143 +82,41 @@ export function BrShell() {
     );
 
   return (
-    <ConfigProvider theme={antdTheme} locale={i18n.language === 'bn' ? bnBD : enGB}>
-      <div
-        className={`br-shell${navOpen ? ' nav-open' : ''}`}
-        style={rootStyle}
-        data-theme="br-gov"
-      >
+    <ConfigProvider theme={sized}>
+      <div className="br-shell" style={rootStyle}>
         <PreferencesSync />
         <TerminologyOverlay />
         <a className="br-skip" href="#content">
           {t('skipToContent')}
         </a>
-        <div className="br-strip">
-          <span>
-            {t('govStrip')} · <time>{formatShellDate(new Date(), lang)}</time>
-          </span>
-          <div className="br-size" role="group" aria-label={t('textSize')}>
-            <button type="button" aria-label={t('smaller')} onClick={() => setSize(fs - 1)}>
-              {t('sizeDown')}
-            </button>
-            <button
-              type="button"
-              aria-label={t('normal')}
-              onClick={() => setSize(BR_FONT_SIZE.default)}
-            >
-              {t('sizeNormal')}
-            </button>
-            <button type="button" aria-label={t('larger')} onClick={() => setSize(fs + 1)}>
-              {t('sizeUp')}
-            </button>
+        <header className="br-top">
+          <Link to="/br/dashboard" aria-label={t('menu.dashboard')}>
+            <BrLogo src={config.data?.logo_url || DEFAULT_LOGO} />
+          </Link>
+          <div>
+            <div className="br-brand">{systemName}</div>
+            <div className="br-office">{office}</div>
           </div>
-        </div>
-        <header className="br-header">
-          <button
-            type="button"
-            className="br-icon-btn br-menu-btn"
-            aria-label={navOpen ? t('closeMenu') : t('openMenu')}
-            aria-expanded={navOpen}
-            onClick={() => setNavOpen((v) => !v)}
-          >
-            <Icon name="menu" />
-          </button>
-          <BrLogo src={logo} />
-          <div className="br-title">{t('systemName')}</div>
-          <div className="br-spacer" />
-          <div className="br-lang" role="group" aria-label={t('language')}>
-            <button
-              type="button"
-              aria-pressed={lang === 'bn'}
-              onClick={() => setLanguage('bn')}
-              lang="bn"
-            >
-              {t('langBn')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={lang === 'en'}
-              onClick={() => setLanguage('en')}
-              lang="en"
-            >
-              {t('langEn')}
-            </button>
-          </div>
-          <div className="br-bell">
+          <div className="br-top-side">
             <BellDrawer />
+            <PersonMenu
+              name={name}
+              role={role}
+              entries={sections.find((s) => s.group === 'person')?.entries ?? []}
+              size={fs}
+              onSize={(n) => setFs(saveTextSize(n))}
+            />
           </div>
-          <Dropdown
-            trigger={['click']}
-            menu={{
-              items: [
-                { key: 'messages', label: t('myMessages'), icon: <Icon name="bell" /> },
-                { key: 'signout', label: t('signOut'), icon: <Icon name="logout" /> },
-              ],
-              onClick: ({ key }) => {
-                if (key === 'messages') navigate('/br/messages');
-                if (key === 'signout') void signOut();
-              },
-            }}
-          >
-            <button
-              type="button"
-              className="br-user"
-              aria-label={t('user')}
-              data-testid="user-menu"
-            >
-              <span className="br-avatar">{initials(name)}</span>
-              <span>
-                <b>{name}</b>
-                <small>{role}</small>
-              </span>
-            </button>
-          </Dropdown>
         </header>
-        <div className="br-flag" aria-hidden="true" />
-        <div className="br-body">
-          <aside className="br-sidebar" aria-label={t('mainNavigation')}>
-            <nav>
-              {sections.map((s) => (
-                <div key={s.group}>
-                  <div className="br-nav-group">{t(`group.${s.group}`)}</div>
-                  {s.entries.map((e) => (
-                    <NavLink
-                      key={e.key}
-                      to={e.route}
-                      end={e.route === '/'}
-                      data-nav={e.key}
-                      onClick={() => setNavOpen(false)}
-                    >
-                      <Icon name={e.icon} />
-                      {t(e.label_key)}
-                      {e.badgeSource === 'approvals.pending' && waiting > 0 && (
-                        <span
-                          className="br-nav-badge"
-                          aria-label={t('waitingBadge', {
-                            n: localizeDigits(waiting, i18n.language),
-                          })}
-                        >
-                          {localizeDigits(waiting, i18n.language)}
-                        </span>
-                      )}
-                    </NavLink>
-                  ))}
-                </div>
-              ))}
-            </nav>
-          </aside>
-          {navOpen && (
-            <div className="br-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />
-          )}
-          <main className="br-content" id="content">
-            <Link to="/m" className="br-phone-link">
-              {t('phoneApp')}
-            </Link>
-            <Suspense fallback={<LoadingState />}>
-              <Outlet />
-            </Suspense>
-          </main>
-        </div>
+        <MenuRow sections={sections} waiting={waiting} />
+        <main className="br-content" id="content">
+          <Link to="/m" className="br-phone-link">
+            {t('phoneApp')}
+          </Link>
+          <Suspense fallback={<LoadingState />}>
+            <Outlet />
+          </Suspense>
+        </main>
       </div>
     </ConfigProvider>
   );

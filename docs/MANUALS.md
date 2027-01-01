@@ -62,7 +62,7 @@ The switches, limits and chains are business settings (Store settings page), not
 ### How to sign in
 1. Open the system (local demo: `http://localhost:38080`).
 2. Enter your **mobile number** (11 digits, Bangla digits are fine) and **password**.
-3. Enter the **six-digit code**. It comes by SMS. As long as no SMS provider is set up it comes by e-mail (local demo: Mailpit, `http://localhost:38025`), or, for a person without an e-mail address, in the mock SMS outbox (`br.admin` → Administration → Mock SMS outbox; no real SMS is sent).
+3. Enter the **six-digit code**. It comes by SMS. As long as no SMS provider is set up it comes by e-mail (local demo: Mailpit, `http://localhost:38025`), or, for a person without an e-mail address, in the mock SMS outbox (`br.admin` → Master settings → Mock SMS outbox; no real SMS is sent).
 4. No code after a minute? Ask for a **new code**, or press **Send the code by e-mail**.
 5. Five wrong passwords or codes lock the login for 15 minutes. It opens by itself.
 6. The page logs out after 30 minutes without use.
@@ -99,7 +99,7 @@ Password for all: `Demo@BR-12345`.
 | AEN | `01715000789` | `aen.cml` | AEN/SAEN Cumilla | Approves over-limit issues (tier 1), recommends purchase requisitions, finds stock and orders transfers, approves damage and audit differences. |
 | SAEN | `01713000332` | `saen.cml` | AEN/SAEN Cumilla | Same office as the AEN, second role. Who approves (AEN, SAEN or either) is a setting. |
 | Store In-Charge (SSAE) | `01711000121` | `ssae.cml` | SSAE/WAY Cumilla | Everything in the store; approves the keeper's work when the switch is on; asks for transfers; creates purchase requisitions; checks and submits the monthly return. |
-| Store Keeper (SK) | `01819000456` | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. Can open the item list read only (Stock and reports > Item master). |
+| Store Keeper (SK) | `01819000456` | `sk.cml` | SSAE/WAY Cumilla | Direct stock out, stock in, requisition hand-over, returns, drafts, challans; issues only after approval. Can open the item list read only (More > Item master). |
 | Store In-Charge / Keeper, Laksam | `01711000122`, `01819000457` | `ssae.lkm`, `sk.lkm` | SSAE/WAY Laksam | The other store of the transfer story: dispatch, challan, gate pass. |
 | Requester (Mate, Gang 74) | `01730000228` | `01730000228` | Gang 74, Cumilla | Phone app only: makes requests, tracks them, sees own requests. Code arrives by SMS (mock outbox). |
 
@@ -107,8 +107,9 @@ Password for all: `Demo@BR-12345`.
 
 ## 3. Screen basics
 
-- **Header:** **বাংলা / EN** switch (every label, number and date changes; Bangla digits in Bangla), text size **A- A A+**, the bell (notification inbox), your name and the sign-out menu.
-- **Left menu:** shows only what your role may use. Daily work first, then Stock and reports, then Monitoring, then Help.
+- **Blue bar:** emblem, name of the system, your office, **Messages** with the number of unread ones, and your name. Click your name for the text size **A- A A+**, the language **বাংলা / EN** (every label, number and date changes), your messages, the sign-in code, help and **Sign out**.
+- **Row of words under the yellow line:** shows only what your role may use. The word of the open page is underlined. Pages used less often are behind **More**, the pages of the Admin behind **Master settings**. On a narrow screen the row can be pushed sideways.
+- **Dates:** pick a day, or type it as dd/mm/yyyy with Bangla or English digits.
 - **Approvals page:** one inbox for everything that waits for your answer. Each row has **View**, **Approve**, **Send back** and **Reject**. A comment typed above the list is kept with your answer.
 - **Help** (`/br/help`) has a short guide for each task inside the system.
 - Quantities may have decimals. Rails are entered and printed as feet-inches (for example `712'-0"`).
@@ -118,24 +119,24 @@ Password for all: `Demo@BR-12345`.
 ## 4. Guide by role
 
 ### 4.1 Store Keeper (SK)
-Menu: Dashboard, Direct stock out, Stock In, Requisitions, Returns, Store-to-Store Transfer, Purchase requisition, Monthly return, Approvals, Reports, Current stock, Physical audit, Opening stock, Rail map, Organogram.
+Menu: Home, Approvals, Stock out, Requisitions, Stock in, Transfer, Current stock, Monthly return, Returns and recovered, Damage, Purchase requisition, Stock count, Reports, Rail map. Behind More: Memo register, Opening stock, Item master, Organogram.
 
 | Task | Where | Short steps |
 |---|---|---|
-| Give material to a gang by phone | Direct stock out | Receiver → items and quantity → work → Issue with OTP → type the code the SSAE got; lines over the limit later from "Issues in progress" |
-| Receive material | Stock In | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
+| Give material to a gang by phone | Stock out | Receiver → items and quantity → work → Issue with OTP → type the code the SSAE got; lines over the limit later from "Issues in progress" |
+| Receive material | Stock in | Choose the source (purchase requisition, project, contract, return after work, direct) → items, rate → attach papers → Submit |
 | Hand over an approved requisition | Requisitions → To issue | Open → Items are ready → Issue with OTP → type the code the SSAE got → Confirm → Print |
-| Take back material | Returns | Return unused / Recovered / Damage / Category move |
-| Receive a transfer | Store-to-Store Transfer → Open | Count each item: received good, damaged; short or damaged needs a reason → Received |
-| Send a transfer | Store-to-Store Transfer → Open | Choose the carrier → Items ready, send the code to the SSAE → type the code → Print challan and gate pass |
-| Count the store | Physical audit | Start count → type counted figures → Save counts → Send for approval |
+| Take back material | Returns and recovered, or Damage | Return unused / Recovered / Damage / Category move |
+| Receive a transfer | Transfer → Open | Count each item: received good, damaged; short or damaged needs a reason → Received |
+| Send a transfer | Transfer → Open | Choose the carrier → Items ready, send the code to the SSAE → type the code → Print challan and gate pass |
+| Count the store | Stock count | Start count → type counted figures → Save counts → Send for approval |
 | Prepare the monthly return | Monthly return | Check the month → Mark as checked |
 
 ### 4.2 Store In-Charge (SSAE)
 Same menu plus approval work. Approves what the keeper sends (when the switch is on), asks for transfers (Requisitions → Ask for a transfer), writes purchase requisitions, submits the monthly return. What an In-Charge writes goes to the AEN/SAEN; nobody approves an own paper.
 
 ### 4.3 AEN / SAEN
-Approvals (over-limit issues, purchase requisitions step 1, damage, audit differences), Store-to-Store Transfer (find stock in other stores, order), Reports, Current stock, Rail map, Organogram.
+Approvals (over-limit issues, purchase requisitions step 1, damage, audit differences), Transfer (find stock in other stores, order), Reports, Current stock, Rail map, Organogram.
 
 ### 4.4 DEN, Chief Engineer, HQ
 Dashboards of the division, zone or whole railway; reports; rail map; approvals of the final step (DEN). They see only their own subtree.
@@ -174,7 +175,7 @@ Notes
 - The warning "Above the limit. Limit 500 per issue, asked 800" shows before sending; the over-limit part goes up, the rest is not held.
 - The code goes to the SSAE, or to the person who acts for them, also when the SSAE writes the paper. The keeper asks for it (by phone) and types it.
 - SSAE not reachable: press **Later**. The paper stays under "Issues in progress"; ask for a new code there with **Issue with OTP**.
-- SSAE did not order it: open Direct stock out (on the phone: Quick stock out) → "Issues in progress" → **Not my instruction**.
+- SSAE did not order it: open Stock out (on the phone: Quick stock out) → "Issues in progress" → **Not my instruction**.
 - "Day the material left the store" is today unless you change it.
 - Each morning the AEN and SAEN get the list of everything that left their stores the day before.
 - The Admin decides under Master settings whether the AEN/SAEN is asked never, above the limit or always.
@@ -355,6 +356,8 @@ flowchart TD
 
 ## 6. Administration (`br.admin`)
 
+All these pages are behind **Master settings** at the end of the menu row.
+
 | Page | Use |
 |---|---|
 | Organogram `/br/org` | Offices by level. **New office** (level, name, code, parent); the office card shows its roles (`SSAE-TST`, `SK-TST`) and **Assign user**. Offices are never deleted. |
@@ -452,7 +455,7 @@ Chrome offers the install only on HTTPS or on `localhost`, so the computer's net
 
 1. Phone: Settings > About phone, tap **Build number** seven times; then Developer options > **USB debugging** on. Connect the cable and allow the computer on the phone.
 2. Computer: `adb devices` must list the phone as `device`; then `adb reverse tcp:38080 tcp:38080` (again after every reconnect).
-3. Phone, in Chrome: open `http://localhost:38080/m/start` and sign in as `01730000228`. The code is on the computer: `br.admin`, Administration > Mock SMS outbox.
+3. Phone, in Chrome: open `http://localhost:38080/m/start` and sign in as `01730000228`. The code is on the computer: `br.admin`, Master settings > Mock SMS outbox.
 4. On the phone home page: Chrome menu (three dots) > **Install app** (or **Add to Home screen** > **Install**).
 5. Open **P-Way MMS** from the home screen: it opens without the address bar.
 6. Afterwards: `adb reverse --remove tcp:38080`, and switch USB debugging off.

@@ -263,6 +263,8 @@ class MyScopeView(APIView):
                         "name_bn": p.role.name_bn,
                         "post": p.post,
                         "office": p.office.key,
+                        "office_name_bn": p.office.name_bn,
+                        "office_name_en": p.office.name_en,
                         "role_type": p.role_type,
                         "dashboard_type": p.dashboard_type,
                         "own_records_only": p.own_records_only,

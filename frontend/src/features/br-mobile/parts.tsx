@@ -49,7 +49,7 @@ export function Chip({ tone, children }: { tone: ChipTone; children: ReactNode }
   return <span className={`br-m-chip ${tone}`}>{children}</span>;
 }
 
-export function Pic({ icon, tone = 'green' }: { icon: MIconName; tone?: string }) {
+export function Pic({ icon, tone = 'blue' }: { icon: MIconName; tone?: string }) {
   return (
     <span className={`br-m-pic ${tone}`}>
       <MIcon name={icon} size={22} />

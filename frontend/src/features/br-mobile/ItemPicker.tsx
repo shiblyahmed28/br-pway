@@ -16,7 +16,7 @@ export function ItemPicker({
   action: (item: MobileItem) => React.ReactNode;
   note?: (item: MobileItem) => React.ReactNode;
 }) {
-  const { t, pick, qty } = useWords();
+  const { t, pick, qtyUnit } = useWords();
   const [q, setQ] = useState('');
   const [group, setGroup] = useState('');
   const [page, setPage] = useState(1);
@@ -68,7 +68,7 @@ export function ItemPicker({
             <div className="grow">
               <b>{pick(i.name_bn, i.name_en)}</b>
               <small>
-                {i.code} · {i.qty === null ? t(`level.${i.level}`) : `${qty(i.qty)} ${i.uom}`}
+                {i.code} · {i.qty === null ? t(`level.${i.level}`) : qtyUnit(i.qty, i.uom)}
               </small>
               {note?.(i)}
             </div>

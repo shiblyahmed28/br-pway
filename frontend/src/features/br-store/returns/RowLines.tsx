@@ -1,6 +1,6 @@
+import { Qty } from '@/components/ui/Qty';
 import { useTranslation } from 'react-i18next';
 import type { MoveRowLine } from '@/api/brMove';
-import { formatQty } from '@/i18n/decimal';
 import { PoolChip } from '@/features/br-items/PoolChip';
 import { BR_STORE_NS } from '../i18n';
 
@@ -13,7 +13,9 @@ export function RowLines({ lines }: { lines: MoveRowLine[] }) {
       {lines.map((l, i) => (
         <div key={i}>
           {`${l.item_code} · ${bn ? l.item_name_bn : l.item_name_en || l.item_name_bn}, `}
-          <b>{`${formatQty(String(l.qty), i18n.language, l.uom)} ${l.uom}`}</b>{' '}
+          <b>
+            <Qty value={l.qty} unit={l.uom} />
+          </b>{' '}
           <PoolChip code={l.pool} /> {t(`out.grade.${l.grade}`)}
           {l.to_pool && (
             <>

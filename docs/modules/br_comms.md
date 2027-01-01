@@ -45,7 +45,7 @@ sequenceDiagram
 | Templates editor + preview | /br/settings/templates | — | /br/notify/templates/ |
 | Delivery log + resend | /br/settings/deliveries | — | /br/notify/deliveries/ |
 | Mock SMS outbox | /br/dev/sms-outbox | — | /br/dev/sms-outbox/ |
-| Bell inbox drawer | header | theme.html (bell) | /br/notify/inbox/ |
+| Inbox drawer, button "Messages" | blue bar | theme.html (bell) | /br/notify/inbox/ |
 
 ## Settings (core settings registry)
 | Key | Default | Meaning |
@@ -109,8 +109,8 @@ Links and values of a message: D-BR-089 (`notify/links.py`; `ref` is a number pe
 - `/br/settings/notifications` (`NotificationMatrixPage`, `br.notify.manage`): modules, events with bn/en names, recipient rows, a switch per channel, SMS provider indicator, changes saved together (each real change is written to the audit log: `br_comms.matrix.changed`, `br_comms.template.changed`, `br_comms.template.reset`).
 - `/br/settings/templates` (`TemplatesPage`, `br.notify.manage`): event, channel and language pickers, variable list, live preview (debounced, calls `templates/preview/`), SMS part counter, save, back to default.
 - `/br/settings/deliveries` (`DeliveriesPage`, `br.notify.log`): filters (event, channel, status, from, to, search), detail drawer, Send again.
-- Bell (`layouts/br/BellDrawer.tsx`, replaces core's bell in `BrShell`): BR unread count (polled every 30 s) plus core's own unread count; drawer lists the BR inbox in the language of the screen (the list is asked for again when the language is switched; an in-app row keeps both languages, `subject_alt`/`body_alt`, rows from before keep the one they were written in); a message opens its `link` (paths inside the app only); "Other notifications" opens core's page.
-- Menu: three entries in the Admin group.
+- Messages in the blue bar (`layouts/br/BellDrawer.tsx`): BR unread count (polled every 30 s) plus core's own unread count; drawer lists the BR inbox in the language of the screen (the list is asked for again when the language is switched; an in-app row keeps both languages, `subject_alt`/`body_alt`, rows from before keep the one they were written in); a message opens its `link` (paths inside the app only); "Other notifications" opens core's page.
+- Menu: three entries in Master settings.
 
 ## Open points
 - Masked SMS sender registration with BTRC goes through the chosen gateway (later).

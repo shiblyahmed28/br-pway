@@ -12,7 +12,7 @@ export const BORDER_PATH = '/br/bangladesh-border.geojson';
 const borderSource = () =>
   ({ type: 'geojson', data: `${window.location.origin}${BORDER_PATH}` }) as const;
 
-/** The light green country and its outline: the fill goes under the water, the outline on top. */
+/** The white country and its outline: the fill goes under the water, the outline on top. */
 const countryFill = {
   id: 'bangladesh-fill',
   type: 'fill',

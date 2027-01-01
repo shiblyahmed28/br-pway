@@ -1,3 +1,4 @@
+import { Unit } from '@/components/ui/Qty';
 import { Button, Input, Select, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
@@ -51,7 +52,7 @@ export default function ItemMasterPage() {
     {
       title: t('master.col.unit'),
       dataIndex: 'unit',
-      render: (u: string) => t(`cleanup.units.${u}`, { defaultValue: u }),
+      render: (u: string) => <Unit code={u} />,
     },
     {
       title: t('master.col.sanction'),

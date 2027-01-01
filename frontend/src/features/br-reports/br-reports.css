@@ -12,9 +12,9 @@
   gap: 12px;
 }
 .br-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  background: var(--white);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
   padding: 14px 16px;
 }
 .br-card h3 {
@@ -23,5 +23,5 @@
 }
 .br-card p {
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--mut);
 }

@@ -85,6 +85,7 @@ def _words(info: TransferOrderInfo, lines: list[TransferOrderLine] | None = None
     first, more = lines[0], len(lines) - 1
     return {
         "challan_no": info.challan_no, "qty": f"{first.qty.normalize():f}", "uom": first.item.base_uom.code,
+        **item_selectors.unit_words(first.item.base_uom),
         "source_name_bn": info.source.name_bn, "source_name_en": info.source.name_en or info.source.name_bn,
         "destination_name_bn": info.destination.name_bn, "destination_name_en": info.destination.name_en or info.destination.name_bn,
         "item_name_bn": first.item.name_bn + (f" (আরও {_bn(str(more))}টি আইটেম)" if more else ""),

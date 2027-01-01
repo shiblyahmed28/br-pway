@@ -7,7 +7,7 @@ export function usePhoneApp(): void {
     const undo = [
       swap('link[rel="manifest"]', 'href', '/br/manifest.json'),
       swap('link[rel="apple-touch-icon"]', 'href', '/br/icon-192.png'),
-      swap('meta[name="theme-color"]', 'content', BR_TOKENS.g800),
+      swap('meta[name="theme-color"]', 'content', BR_TOKENS.locoD),
     ];
     return () => undo.forEach((f) => f());
   }, []);

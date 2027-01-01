@@ -2,10 +2,10 @@ import { PREF, readPref, writePref } from './storage';
 
 describe('preferences storage', () => {
   it('round-trips a value', () => {
-    writePref(PREF.theme, 'dark');
-    expect(readPref(PREF.theme)).toBe('dark');
-    writePref(PREF.theme, null);
-    expect(readPref(PREF.theme)).toBeNull();
+    writePref(PREF.language, 'bn');
+    expect(readPref(PREF.language)).toBe('bn');
+    writePref(PREF.language, null);
+    expect(readPref(PREF.language)).toBeNull();
   });
 
   it('never throws when storage is blocked', () => {
@@ -15,8 +15,8 @@ describe('preferences storage', () => {
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    expect(readPref(PREF.theme)).toBeNull();
-    expect(() => writePref(PREF.theme, 'dark')).not.toThrow();
+    expect(readPref(PREF.language)).toBeNull();
+    expect(() => writePref(PREF.language, 'bn')).not.toThrow();
     spy.mockRestore();
     set.mockRestore();
   });

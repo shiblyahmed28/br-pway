@@ -233,11 +233,14 @@ def _low_stock_context(payload: Mapping[str, Any]) -> EventContext | None:
     return EventContext(
         data={
             "item_code": row.item.code,
-            "item_name": row.item.name_en,
+            "item_name": row.item.name_en or row.item.name_bn,
+            "item_name_bn": row.item.name_bn or row.item.name_en,
             "warehouse_name": row.warehouse.name_en,
+            "warehouse_name_bn": row.warehouse.name_bn or row.warehouse.name_en,
             "available": f"{row.available_at_trigger.normalize():f}",
             "reorder_point": f"{row.reorder_point.normalize():f}",
             "uom": row.item.base_uom.code,
+            "uom_bn": row.item.base_uom.name_bn or row.item.base_uom.code,
         },
         warehouse_id=row.warehouse_id,
         link="/br/stock",
@@ -268,10 +271,13 @@ def _expiring_context(payload: Mapping[str, Any]) -> EventContext | None:
 LOW_STOCK_VARIABLES = (
     "item_code",
     "item_name",
+    "item_name_bn",
     "warehouse_name",
+    "warehouse_name_bn",
     "available",
     "reorder_point",
     "uom",
+    "uom_bn",
     "organization_name",
     "recipient_name",
 )
@@ -294,8 +300,9 @@ register(
                 "(reorder point {{ reorder_point }}).",
             ),
             "bn": Text(
-                "মজুত কম: {{ warehouse_name }} গুদামে {{ item_code }}",
-                "{{ warehouse_name }} গুদামে {{ item_code }} {{ item_name }} এর মজুত {{ available }} {{ uom }} এ নেমেছে "
+                "মজুত কম: {{ warehouse_name_bn }} স্টোরে {{ item_code }}",
+                "{{ warehouse_name_bn }} স্টোরে {{ item_code }} {{ item_name_bn }} এর মজুত "
+                "{{ available }} {{ uom_bn }} এ নেমেছে "
                 "(পুনঃক্রয় সীমা {{ reorder_point }})।",
             ),
         },

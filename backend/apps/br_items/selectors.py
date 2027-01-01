@@ -10,7 +10,9 @@ from decimal import Decimal
 from django.db.models import Q, QuerySet
 
 from apps.br_org.models import Office
-from apps.masterdata.models import UOM, Item
+from apps.masterdata.models import UOM, DisplayFormat, Item
+from core.common.digits import bangla_digits
+from core.common.lengths import format_ft_in
 from core.organizations.models import Organization
 
 from .cleanup import normalize
@@ -353,3 +355,18 @@ def opening_overview(organization: Organization, offices: QuerySet[Office]) -> l
 def unit_bn(unit: UOM) -> str:
     """The unit as a BR paper names it (14.2): in Bangla. The code only when nobody gave a Bangla name."""
     return unit.name_bn or unit.code
+
+
+def unit_words(unit: UOM) -> dict[str, str]:
+    """The unit of a message, in both languages. English uses the short code, as BR does (25 NOS)."""
+    return {"uom_bn": unit_bn(unit), "uom_en": unit.code}
+
+
+def said_qty(qty: Decimal, unit: UOM, lang: str) -> str:
+    """A quantity as a message says it: ২৫টি, ২৫ সেট, ৭১২'-৬"; 25 NOS (CO-262). Feet and inches name themselves."""
+    is_ft = unit.display_format == DisplayFormat.FT_IN
+    number = format_ft_in(qty) if is_ft else f"{qty.normalize():f}"
+    if lang != "bn":
+        return number if is_ft else f"{number} {unit.code}"
+    name = "" if is_ft else unit_bn(unit)
+    return bangla_digits(number) + (name if name == "টি" else f" {name}").rstrip()

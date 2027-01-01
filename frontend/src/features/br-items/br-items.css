@@ -15,21 +15,21 @@
   margin: 12px 0;
 }
 .br-cleanup-tile {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  background: var(--white);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
   padding: 10px 12px;
   display: grid;
   gap: 2px;
 }
 .br-cleanup-tile strong {
   font-size: 1.25rem;
-  color: var(--g-800);
+  color: var(--loco-d);
 }
 .br-cleanup-tile span,
 .br-cleanup-decision small,
 .br-cleanup-variants small {
-  color: var(--muted);
+  color: var(--mut);
 }
 .br-cleanup-decision {
   display: grid;
@@ -40,18 +40,22 @@
   padding-left: 18px;
 }
 .br-cleanup-empty {
-  color: var(--muted);
+  color: var(--mut);
 }
 .br-pool-chip {
   display: inline-block;
-  margin: 1px 2px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  margin: 1px 12px 1px 0;
   font-size: 0.8125rem;
   font-weight: 600;
 }
+.br-pool-chip i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 5px;
+}
 .br-muted-small {
-  color: var(--muted);
+  color: var(--mut);
   font-size: 0.8125rem;
 }
 .br-drawer-grid {
@@ -62,7 +66,7 @@
 .br-drawer-section {
   margin: 16px 0 6px;
   font-weight: 600;
-  color: var(--g-800);
+  color: var(--loco-d);
 }
 .br-drawer-pools {
   display: flex;
@@ -70,8 +74,8 @@
   gap: 6px;
 }
 .br-drawer-pools label {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
   padding: 4px 10px;
 }
 .br-similar {

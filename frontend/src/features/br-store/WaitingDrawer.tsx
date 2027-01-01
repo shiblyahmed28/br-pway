@@ -1,3 +1,4 @@
+import { Qty } from '@/components/ui/Qty';
 import { Alert, Button, Drawer, Input, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useWaiting, type InboxRow } from '@/api/brStock';
@@ -80,7 +81,7 @@ export function WaitingDrawer({ id, comment, busy, onComment, onAnswer, onClose 
                     {counted && <td className="num">{qty(l.system_qty, l.uom)}</td>}
                     {counted && <td className="num">{qty(l.counted_qty, l.uom)}</td>}
                     <td className="num">
-                      {qty(l.qty, l.uom)} {l.uom}
+                      <Qty value={l.qty} unit={l.uom} />
                     </td>
                     {moved && (
                       <td>

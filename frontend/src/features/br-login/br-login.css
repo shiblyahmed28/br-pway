@@ -4,7 +4,7 @@
   place-content: center;
   grid-template-columns: min(440px, 100%);
   gap: 16px;
-  background: var(--g-50);
+  background: var(--tint);
   padding: 24px;
 }
 .br-login-head {
@@ -17,23 +17,23 @@
   height: 56px;
 }
 .br-login-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  background: var(--white);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
   padding: 28px 24px;
   color: var(--ink);
 }
 .br-login-card h1 {
   margin: 0 0 16px;
   font-size: 1.25rem;
-  color: var(--g-800);
+  color: var(--loco-d);
 }
 .br-login-card p {
   margin: 0 0 16px;
-  color: var(--muted);
+  color: var(--mut);
 }
 .br-login-card .br-login-error {
-  color: var(--red-600);
+  color: var(--red);
 }
 .br-login-boxes {
   display: flex;

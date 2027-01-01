@@ -17272,7 +17272,10 @@ components:
           $ref: '#/components/schemas/DefaultLangEnum'
         logo_url:
           type: string
+        debug:
+          type: boolean
       required:
+      - debug
       - default_lang
       - demo_mode
       - logo_url

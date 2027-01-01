@@ -6,8 +6,6 @@ import { setLanguage } from '@/i18n';
 import { BrLogo } from '@/layouts/br/BrLogo';
 import { registerBrShellStrings } from '@/layouts/br/i18n';
 import { usePhoneApp } from '@/layouts/br/phoneApp';
-import { brCssVariables } from '@/theme/br/tokens';
-import '@/theme/br/fonts';
 import { registerBrMobileStrings } from './i18n';
 import { useWords } from './words';
 import './br-mobile.css';
@@ -25,7 +23,7 @@ export function Component() {
   }, [t]);
   if (status === 'authenticated') return <Navigate to="/m" replace />;
   return (
-    <main className="br-m br-m-start" style={brCssVariables() as React.CSSProperties}>
+    <main className="br-m br-m-start">
       <BrLogo src="/br/br-logo.png" />
       <h1>{t('start.railway')}</h1>
       <p>{t('start.system')}</p>

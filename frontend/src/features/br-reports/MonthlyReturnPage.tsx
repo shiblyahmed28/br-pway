@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { App as AntApp, Button, Input, Modal, Select, Tabs, Tag } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,11 +40,11 @@ const STATUSES: ReturnStatus[] = [
 const TAG: Record<ReturnStatus, string> = {
   DRAFT: 'default',
   CHECKED: 'blue',
-  SUBMITTED: 'green',
-  LOCKED: 'green',
+  SUBMITTED: 'blue',
+  LOCKED: 'blue',
   NOT_SUBMITTED: 'red',
-  REOPEN_REQUESTED: 'orange',
-  REOPENED: 'orange',
+  REOPEN_REQUESTED: 'gold',
+  REOPENED: 'gold',
 };
 const STEP: Record<ReturnStatus, number> = {
   DRAFT: 0,
@@ -412,12 +413,13 @@ export default function MonthlyReturnPage() {
           })),
         ]}
       />
-      <Input
-        type="month"
+      <DateField
+        kind="month"
+        allowClear
         aria-label={t('list.month')}
         value={month}
         style={{ width: 170 }}
-        onChange={(e) => setMonth(e.target.value)}
+        onChange={setMonth}
       />
       {list.isError ? (
         <p role="alert">{errorText(list.error)}</p>

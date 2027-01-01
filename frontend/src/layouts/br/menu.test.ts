@@ -1,46 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { BR_MENU, visibleMenu } from './menu';
+import { BR_MENU, isHere, visibleMenu } from './menu';
 import type { BrMenuEntry } from './menu';
 
 const entry = (
   key: string,
   group: BrMenuEntry['group'],
   permission: string | null,
-): BrMenuEntry => ({
-  key,
-  route: `/${key}`,
-  icon: 'item',
-  label_key: `menu.${key}`,
-  permission,
-  group,
-});
+): BrMenuEntry => ({ key, route: `/${key}`, label_key: `menu.${key}`, permission, group });
+const keys = (can: (p: string) => boolean) =>
+  visibleMenu(can).flatMap((s) => s.entries.map((e) => `${s.group}:${e.key}`));
 
 describe('visibleMenu', () => {
-  it('shows Dashboard and Help to everyone', () => {
-    const keys = visibleMenu(() => false).flatMap((s) => s.entries.map((e) => e.key));
-    expect(keys).toEqual(['dashboard', 'approvals', 'otp-preference', 'help']);
+  it('shows home, approvals and the own pages to everyone', () => {
+    expect(keys(() => false)).toEqual([
+      'row:dashboard',
+      'row:approvals',
+      'person:otp-preference',
+      'person:help',
+    ]);
   });
 
   it('hides entries without the permission and drops empty groups', () => {
-    const entries = [entry('a', 'daily', null), entry('b', 'admin', 'br.admin.view')];
-    expect(visibleMenu(() => false, entries).map((s) => s.group)).toEqual(['daily']);
+    const entries = [entry('a', 'row', null), entry('b', 'admin', 'br.admin.view')];
+    expect(visibleMenu(() => false, entries).map((s) => s.group)).toEqual(['row']);
     expect(visibleMenu((p) => p === 'br.admin.view', entries).map((s) => s.group)).toEqual([
-      'daily',
+      'row',
       'admin',
     ]);
   });
 
-  it('keeps the mockup group order whatever the entry order', () => {
-    const entries = [
-      entry('x', 'help', null),
-      entry('y', 'stock', null),
-      entry('z', 'daily', null),
-    ];
-    expect(visibleMenu(() => true, entries).map((s) => s.group)).toEqual([
-      'daily',
-      'stock',
-      'help',
-    ]);
+  it('puts the words of a store in the order of the mockup', () => {
+    const row = visibleMenu(() => true).find((s) => s.group === 'row')?.entries ?? [];
+    const seen = row.map((e) => e.key).filter((k) => !k.startsWith('transfer-'));
+    expect(seen).toEqual(
+      (
+        'dashboard approvals direct-out requisitions stock-in transfer stock monthly returns damage ' +
+        'purchase audit reports map'
+      ).split(' '),
+    );
   });
 
   it('has unique keys and routes', () => {
@@ -51,27 +48,41 @@ describe('visibleMenu', () => {
   });
 });
 
-describe('organogram entries', () => {
-  const keys = (can: (p: string) => boolean) =>
-    visibleMenu(can).flatMap((s) => s.entries.map((e) => `${s.group}:${e.key}`));
+describe('isHere', () => {
+  const at = (pathname: string, search = '') => ({ pathname, search });
+  const of = (key: string) => BR_MENU.find((e) => e.key === key) as BrMenuEntry;
 
-  it('shows the editing entry under Administration to an admin and no read-only twin', () => {
-    expect(keys((p) => ['br.org.view', 'br.org.manage'].includes(p))).toContain('admin:org');
-    expect(keys((p) => ['br.org.view', 'br.org.manage'].includes(p))).not.toContain(
-      'monitoring:org-view',
-    );
+  it('marks a word on its page and the pages under it, not on a page that only starts alike', () => {
+    expect(isHere(of('stock'), at('/br/stock'))).toBe(true);
+    expect(isHere(of('requisitions'), at('/br/requisitions/12'))).toBe(true);
+    expect(isHere(of('stock'), at('/br/stock-in'))).toBe(false);
+  });
+
+  it('marks damage alone on its tab, and returns on the other tabs', () => {
+    expect(isHere(of('damage'), at('/br/returns', '?tab=damage'))).toBe(true);
+    expect(isHere(of('returns'), at('/br/returns', '?tab=damage'))).toBe(false);
+    expect(isHere(of('returns'), at('/br/returns', '?tab=issue'))).toBe(true);
+    expect(isHere(of('damage'), at('/br/returns'))).toBe(false);
+  });
+});
+
+describe('an entry for editing and its read-only twin', () => {
+  it('shows the editing entry of the organogram to an admin and no twin', () => {
+    const admin = keys((p) => ['br.org.view', 'br.org.manage'].includes(p));
+    expect(admin).toContain('admin:org');
+    expect(admin).not.toContain('more:org-view');
   });
 
   it('shows the item list read-only to a keeper and the editing entry to the admin only', () => {
-    expect(keys((p) => p === 'br.items.view')).toContain('stock:item-list');
+    expect(keys((p) => p === 'br.items.view')).toContain('more:item-list');
     expect(keys((p) => p === 'br.items.view')).not.toContain('admin:item-master');
     expect(keys((p) => ['br.items.manage', 'br.items.view'].includes(p))).not.toContain(
-      'stock:item-list',
+      'more:item-list',
     );
   });
 
-  it('shows a read-only entry under Monitoring to a viewer', () => {
-    expect(keys((p) => p === 'br.org.view')).toContain('monitoring:org-view');
+  it('shows the organogram read-only to a viewer', () => {
+    expect(keys((p) => p === 'br.org.view')).toContain('more:org-view');
     expect(keys((p) => p === 'br.org.view')).not.toContain('admin:org');
   });
 });

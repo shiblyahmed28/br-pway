@@ -72,10 +72,18 @@ export async function codeFor(page: Page, username: string, after: number): Prom
   throw new Error(`no code for ${username}`);
 }
 
-/** The language belongs to the person, so it is chosen after signing in: in the header, or on the phone's profile. */
+/** Choose the language in the menu behind the name. */
+export async function speak(page: Page, language: 'EN' | 'বাংলা') {
+  await page.getByTestId('user-menu').click();
+  await page.getByRole('button', { name: language, exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.br-person').waitFor({ state: 'hidden' });
+}
+
+/** The language belongs to the person, so it is chosen after signing in: in the menu behind the name, or on the phone's profile. */
 async function inEnglish(page: Page, path: string) {
   await page.getByRole('navigation').first().waitFor();
-  if (!path.startsWith('/m')) return page.getByRole('button', { name: 'EN', exact: true }).click();
+  if (!path.startsWith('/m')) return speak(page, 'EN');
   await page.goto('/m/profile');
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await page.getByRole('navigation', { name: 'Bottom menu' }).waitFor();
@@ -98,9 +106,8 @@ export async function enterPassword(page: Page, username: string, password = dem
 }
 
 export async function enterCode(page: Page, code = FIXED_CODE) {
-  const boxes = page.locator('.ant-otp input');
-  await boxes.first().click();
-  await page.keyboard.type(code); // typed like a person: the boxes hand the focus on, the last one sends it
+  await page.locator('.ui-otp input').click();
+  await page.keyboard.type(code); // typed like a person: the sixth digit sends it
 }
 
 /** Open `path` as the demo user, in English. */
@@ -109,7 +116,7 @@ export async function signInAs(page: Page, username: string, path = '/') {
   await page.goto(path);
   await enterPassword(page, username);
   await enterCode(page);
-  await page.locator('.ant-otp').waitFor({ state: 'detached' });
+  await page.locator('.ui-otp').waitFor({ state: 'detached' });
   await inEnglish(page, path);
 }
 

@@ -68,6 +68,6 @@ describe('the page table', () => {
     const paths = PAGE_ROUTES.flatMap(function own(r): string[] {
       return [...(r.path ? [r.path] : []), ...(r.children ?? []).flatMap(own)];
     });
-    for (const entry of BR_MENU) expect(paths, entry.key).toContain(entry.route);
+    for (const entry of BR_MENU) expect(paths, entry.key).toContain(entry.route.split('?')[0]);
   });
 });

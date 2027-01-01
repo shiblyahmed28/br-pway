@@ -37,6 +37,7 @@ class BrConfig(TypedDict):
     demo_mode: bool
     default_lang: str
     logo_url: str
+    debug: bool
 
 
 def get_public_config() -> BrConfig:
@@ -46,6 +47,7 @@ def get_public_config() -> BrConfig:
         "demo_mode": bool(getattr(settings, "BR_DEMO_MODE", False)),
         "default_lang": lang if lang in ("bn", "en") else "bn",
         "logo_url": str(getattr(settings, "BR_LOGO_URL", "/br/br-logo.png")),
+        "debug": bool(settings.DEBUG),  # the page of the shared parts, /dev/ui; production refuses to start with it
     }
 
 

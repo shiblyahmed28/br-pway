@@ -1,9 +1,9 @@
+import { qtyText } from '@/components/ui/Qty';
 import { Button, Input, Select } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStock } from '@/api/brDirectOut';
 import type { StockItem } from '@/api/brDirectOut';
-import { localizeDigits } from '@/i18n/digits';
 import { BR_STORE_NS } from '../i18n';
 import { newLine } from './state';
 import type { LineState } from './state';
@@ -96,9 +96,7 @@ export function LineEditor({ office, lines, items, onItems, onChange }: Props) {
             <div className="br-out-field">
               <span>{t('out.items.available')}</span>
               <div className="br-out-avail" data-testid={`avail-${index}`}>
-                {place
-                  ? `${localizeDigits(Number(place.available), i18n.language)} ${item?.uom ?? ''}`
-                  : '—'}
+                {place ? qtyText(place.available, item?.uom, i18n.language) : '—'}
               </div>
             </div>
             <label className="br-out-field">

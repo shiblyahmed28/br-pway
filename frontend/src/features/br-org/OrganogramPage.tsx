@@ -10,7 +10,7 @@ import { BR_ORG_COLORS, BR_OFFICE_STATUS_COLORS } from '@/theme/br/tokens';
 import { BR_ORG_NS, registerBrOrgStrings } from './i18n';
 import { allowedActions, OfficeDrawer } from './OfficeDrawer';
 import { OfficeForm } from './OfficeForm';
-import { filterZone, layoutOrganogram, readableOn, topNode } from './orgLayout';
+import { filterZone, layoutOrganogram, levelColor, readableOn, topNode } from './orgLayout';
 import { flattenOffices, storeCounts } from './officeTree';
 import { printScale, useViewport } from './useViewport';
 import './br-org.css';
@@ -160,7 +160,10 @@ export function OrganogramPage() {
                   : o.status === 'PREPARING'
                     ? BR_OFFICE_STATUS_COLORS.preparing
                     : null;
-              const bg = o.status === 'CLOSED' ? BR_ORG_COLORS.inactive : (status ?? o.node_color);
+              const bg =
+                o.status === 'CLOSED'
+                  ? BR_ORG_COLORS.inactive
+                  : (status ?? levelColor(o.level_rank));
               return (
                 <button
                   type="button"

@@ -106,7 +106,7 @@ export function GangsPage() {
     {
       title: t('users.status'),
       render: (_, g) => (
-        <Tag color={g.is_active ? 'green' : 'default'}>
+        <Tag color={g.is_active ? 'blue' : 'default'}>
           {g.is_active ? t('users.active') : t('gangs.inactive')}
         </Tag>
       ),

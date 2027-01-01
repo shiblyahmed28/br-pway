@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { formatDateTime } from '@/components/datetime';
 import { registerBrCommsStrings, BR_COMMS_NS } from '@/features/br-comms/i18n';
 import { localizeDigits } from '@/i18n/digits';
-import { Icon } from '@/layouts/icons';
 
 registerBrCommsStrings();
 
@@ -71,12 +70,11 @@ export function BellDrawer() {
     <>
       <button
         type="button"
-        className="icon-btn"
-        aria-label={t('notify.bell.label')}
+        className="br-top-btn"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Icon name="bell" />
+        {t('notify.bell.label')}{' '}
         {unread > 0 && (
           <span className="dot" data-testid="unread-count">
             {localizeDigits(unread > 99 ? '99+' : unread, i18n.language)}

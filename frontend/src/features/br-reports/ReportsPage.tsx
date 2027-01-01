@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { App as AntApp, Button, Drawer, Input, Select } from 'antd';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -118,17 +119,19 @@ export default function ReportsPage() {
           style={{ width: 200 }}
           onChange={(e) => set('q')(e.target.value)}
         />
-        <Input
-          type="date"
+        <DateField
+          allowClear
           aria-label={t('reports.filters.from')}
           style={{ width: 160 }}
-          onChange={(e) => set('from')(e.target.value)}
+          value={filters.from}
+          onChange={set('from')}
         />
-        <Input
-          type="date"
+        <DateField
+          allowClear
           aria-label={t('reports.filters.to')}
           style={{ width: 160 }}
-          onChange={(e) => set('to')(e.target.value)}
+          value={filters.to}
+          onChange={set('to')}
         />
       </div>
       {reports.length === 0 && catalogue.isSuccess && <p>{t('reports.none')}</p>}

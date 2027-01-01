@@ -11,7 +11,7 @@ import { useWords } from './words';
 /** Screen 5: a request followed like a parcel. */
 export default function TrackPage() {
   const { id = '' } = useParams();
-  const { t, pick, digits, qty } = useWords();
+  const { t, pick, digits, qty, qtyUnit } = useWords();
   const words = useStatusWords();
   const { message } = AntApp.useApp();
   const req = useMobileReq(id);
@@ -45,7 +45,7 @@ export default function TrackPage() {
       <Head
         title={digits(d.number)}
         sub={d.lines
-          .map((l) => `${pick(l.item_name_bn, l.item_name_en)} ${qty(l.asked)} ${l.uom}`)
+          .map((l) => `${pick(l.item_name_bn, l.item_name_en)} ${qtyUnit(l.asked, l.uom)}`)
           .join(' · ')}
         back="/m/requests"
       />

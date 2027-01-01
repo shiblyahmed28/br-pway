@@ -16,6 +16,7 @@ class BrConfigSerializer(serializers.Serializer[selectors.BrConfig]):
     demo_mode = serializers.BooleanField()
     default_lang = serializers.ChoiceField(choices=["bn", "en"])
     logo_url = serializers.CharField()
+    debug = serializers.BooleanField()
 
 
 class OfficeSerializer(serializers.ModelSerializer[Office]):

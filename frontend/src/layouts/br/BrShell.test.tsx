@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { theme } from 'antd';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import i18n from '@/i18n';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
-import { BrShell, formatShellDate } from './BrShell';
+import { BrShell } from './BrShell';
 
 vi.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({
@@ -38,6 +39,15 @@ const me = {
   permissions_organization: null,
 };
 
+/** A page that says how big the text of Ant Design is. */
+function Page() {
+  return (
+    <p>
+      {'page body'} <i data-testid="ant-size">{theme.useToken().token.fontSize}</i>
+    </p>
+  );
+}
+
 function shell(demo = false, ...first: Parameters<typeof server.use>) {
   server.use(
     http.get('*/api/v1/me/', () => HttpResponse.json(me)),
@@ -49,7 +59,7 @@ function shell(demo = false, ...first: Parameters<typeof server.use>) {
   return renderApp(
     <Routes>
       <Route element={<BrShell />}>
-        <Route path="/page" element={<p>page body</p>} />
+        <Route path="/page" element={<Page />} />
       </Route>
     </Routes>,
     '/page', // not '/': the BR home redirects to the dashboard
@@ -61,50 +71,56 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage('bn'));
 });
 
+/** Text size, language and sign-out are behind the name. */
+async function openPerson(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByTestId('user-menu'));
+  return within(await screen.findByRole('group', { name: /^(ব্যবহারকারী|User)$/ }));
+}
+const scopeOf = (body: object) =>
+  http.get('*/api/v1/br/me/scope/', () =>
+    HttpResponse.json({ offices: [], roles: [], person: null, ...body }),
+  );
+
 describe('BrShell', () => {
-  it('renders the Bangla shell: system name, grouped menu, role in the user chip', async () => {
+  it('draws the blue bar and the row of words in Bangla, with no sidebar', async () => {
     shell();
-    expect(screen.getByText('পি-ওয়ে মালামাল ব্যবস্থাপনা পদ্ধতি')).toBeInTheDocument();
-    const side = screen.getByRole('complementary', { name: 'প্রধান মেনু' });
-    expect(within(side).getByText('দৈনন্দিন কাজ')).toBeInTheDocument();
-    expect(within(side).getByRole('link', { name: 'ড্যাশবোর্ড' })).toBeInTheDocument();
+    expect(screen.getByText('পি-ওয়ে মালামাল ব্যবস্থাপনা')).toBeInTheDocument();
+    const row = screen.getByRole('navigation', { name: 'প্রধান মেনু' });
+    expect(within(row).getByRole('link', { name: 'হোম' })).toHaveAttribute('data-nav', 'dashboard');
+    expect(screen.queryByRole('complementary')).toBeNull();
     expect(await screen.findByText('Rahim Uddin')).toBeInTheDocument();
     expect(screen.getByText('Store Keeper')).toBeInTheDocument();
     expect(screen.getByText('page body')).toBeInTheDocument();
   });
 
-  it('shows the person in the language of the screen and names the browser tab', async () => {
-    server.use(
-      http.get('*/api/v1/br/me/scope/', () =>
-        HttpResponse.json({
-          offices: [],
-          roles: [],
-          person: { name_bn: 'রহিম উদ্দিন', name_en: 'Rahim Uddin' },
-        }),
-      ),
+  it('names the office of the person under the system name, and the railway for a person of none', async () => {
+    const office = { office_name_bn: 'SSAE/WAY-কুমিল্লা', office_name_en: 'SSAE/WAY-Cumilla' };
+    const role = { code: 'SK-CML', name_bn: 'স্টোর কিপার', name_en: 'Store Keeper', post: 'SK' };
+    const { unmount } = shell(
+      false,
+      scopeOf({ roles: [{ ...role, office: 'SSAE/WAY-CML', ...office }] }),
     );
-    const user = userEvent.setup();
-    shell();
-    expect(await screen.findByText('রহিম উদ্দিন')).toBeInTheDocument();
-    expect(document.title).toBe('পি-ওয়ে মালামাল ব্যবস্থাপনা পদ্ধতি');
-    await user.click(screen.getByRole('button', { name: 'EN' }));
-    expect(await screen.findByText('Rahim Uddin')).toBeInTheDocument();
-    expect(document.title).toBe('P-Way Material Management System');
+    expect(await screen.findByText('SSAE/WAY-কুমিল্লা')).toBeInTheDocument();
+    unmount();
+    shell(false, scopeOf({}));
+    expect(await screen.findByText('বাংলাদেশ রেলওয়ে', { selector: '.br-office' })).toBeVisible();
   });
 
-  it('switches every shell string with the বাংলা/EN switch', async () => {
+  it('shows the person in the language of the screen and names the browser tab', async () => {
     const user = userEvent.setup();
-    shell();
-    await user.click(screen.getByRole('button', { name: 'EN' }));
-    expect(await screen.findByText('P-Way Material Management System')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument();
-    expect(screen.getByText('Daily work')).toBeInTheDocument();
+    shell(false, scopeOf({ person: { name_bn: 'রহিম উদ্দিন', name_en: 'Rahim Uddin' } }));
+    expect(await screen.findByText('রহিম উদ্দিন')).toBeInTheDocument();
+    expect(document.title).toBe('পি-ওয়ে মালামাল ব্যবস্থাপনা');
+    await user.click((await openPerson(user)).getByRole('button', { name: 'EN' }));
+    expect(await screen.findByText('Rahim Uddin')).toBeInTheDocument();
+    expect(document.title).toBe('P-Way Material Management');
+    expect(screen.getByText('Home', { selector: '[data-nav]' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 
   it('shows the placeholder, not a broken image, when the logo is missing', async () => {
     shell();
-    const img = screen.getByTestId('br-logo');
-    fireEvent.error(img);
+    fireEvent.error(screen.getByTestId('br-logo'));
     expect(await screen.findByRole('img', { name: 'লোগো' })).toBeInTheDocument();
     expect(screen.queryByTestId('br-logo')).toBeNull();
   });
@@ -112,35 +128,49 @@ describe('BrShell', () => {
   it('changes the text size with A-/A/A+ and remembers it', async () => {
     const user = userEvent.setup();
     const { unmount } = shell();
-    const root = () => document.querySelector('.br-shell') as HTMLElement;
-    expect(root().style.getPropertyValue('--fs')).toBe('15px');
-    await user.click(screen.getByRole('button', { name: 'বড়' }));
-    await user.click(screen.getByRole('button', { name: 'বড়' }));
-    expect(root().style.getPropertyValue('--fs')).toBe('17px');
+    const size = () =>
+      (document.querySelector('.br-shell') as HTMLElement).style.getPropertyValue('--fs');
+    expect(size()).toBe('15px');
+    const menu = await openPerson(user);
+    await user.click(menu.getByRole('button', { name: 'বড়' }));
+    await user.click(menu.getByRole('button', { name: 'বড়' }));
+    expect(size()).toBe('17px');
+    expect(screen.getByTestId('ant-size')).toHaveTextContent('17');
     unmount();
     shell();
-    expect(root().style.getPropertyValue('--fs')).toBe('17px');
-    await user.click(screen.getByRole('button', { name: 'স্বাভাবিক' }));
-    expect(root().style.getPropertyValue('--fs')).toBe('15px');
+    expect(size()).toBe('17px');
+    await user.click((await openPerson(user)).getByRole('button', { name: 'স্বাভাবিক' }));
+    expect(size()).toBe('15px');
   });
 
-  it('shows no demo strip, even in demo mode', async () => {
-    shell(true);
-    await screen.findByRole('navigation');
-    expect(screen.queryByTestId('demo-bar')).toBeNull();
-    expect(screen.queryByText(/demo environment|ডেমো পরিবেশ/i)).toBeNull();
-  });
-});
-
-describe('formatShellDate', () => {
-  it('writes the date in Bangla digits for bn and ASCII for en, in Asia/Dhaka', () => {
-    const d = new Date('2026-12-21T20:00:00Z'); // 22 Dec 02:00 in Dhaka
-    expect(formatShellDate(d, 'bn')).toMatch(/২২/);
-    expect(formatShellDate(d, 'en')).toMatch(/22/);
+  it('opens the menu of the person with the keyboard and closes it with Escape', async () => {
+    const user = userEvent.setup();
+    shell();
+    screen.getByTestId('user-menu').focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('user-menu')).toHaveAttribute('aria-expanded', 'true');
+    (await screen.findByRole('button', { name: 'বড়' })).focus();
+    await user.keyboard('{Escape}');
+    expect(screen.getByTestId('user-menu')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('user-menu')).toHaveFocus();
   });
 
-  it('shows how many approvals wait on the Approvals entry', async () => {
-    server.use(
+  it('keeps the pages without an own word behind "More" and "Master settings"', async () => {
+    const user = userEvent.setup();
+    const admin = { ...me, is_super_admin: true };
+    shell(
+      false,
+      http.get('*/api/v1/me/', () => HttpResponse.json(admin)),
+    );
+    await user.click(await screen.findByRole('button', { name: 'মাস্টার সেটিংস' }));
+    expect(await screen.findByRole('menuitem', { name: 'স্টোর সেটিংস' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'আরও' }));
+    expect(await screen.findByRole('menuitem', { name: 'স্মারক রেজিস্টার' })).toBeInTheDocument();
+  });
+
+  it('shows how many approvals wait on the Approvals word', async () => {
+    shell(
+      false,
       http.get('*/api/v1/br/approvals/inbox/', () =>
         HttpResponse.json({
           count: 0,
@@ -151,8 +181,14 @@ describe('formatShellDate', () => {
         }),
       ),
     );
-    shell();
     const badge = await screen.findByText('৩', { selector: '.br-nav-badge' });
     expect(badge.closest('a')).toHaveAttribute('data-nav', 'approvals');
+  });
+
+  it('shows no demo strip, even in demo mode', async () => {
+    shell(true);
+    await screen.findByRole('navigation');
+    expect(screen.queryByTestId('demo-bar')).toBeNull();
+    expect(screen.queryByText(/demo environment|ডেমো পরিবেশ/i)).toBeNull();
   });
 });

@@ -119,7 +119,7 @@ test('COMMS-7 and 8: the code goes by SMS; a remembered computer is asked for no
   try {
     set('br.otp.channel', '"sms"');
     const sms = await password(browser, 'saen.rb');
-    await expect(sms.page.locator('.ant-otp input').first()).toBeVisible();
+    await expect(sms.page.locator('.ui-otp input')).toBeVisible();
     await expect
       .poll(() =>
         inBackend(`

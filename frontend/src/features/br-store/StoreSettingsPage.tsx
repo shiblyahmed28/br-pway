@@ -134,7 +134,7 @@ function EnforcementSection({ data }: { data: StoreSettings }) {
       key: 'answer',
       render: (_: unknown, r) => {
         const a = toAnswer(r.txn_type === INSPECTION ? r.inspection_required : r.incharge_required);
-        return <Tag color={a === 'on' ? 'green' : 'default'}>{t(`settings.enf.answer.${a}`)}</Tag>;
+        return <Tag color={a === 'on' ? 'blue' : 'default'}>{t(`settings.enf.answer.${a}`)}</Tag>;
       },
     },
     { title: t('settings.enf.reason'), dataIndex: 'reason' },

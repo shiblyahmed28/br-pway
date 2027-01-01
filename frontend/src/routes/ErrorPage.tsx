@@ -1,4 +1,5 @@
-import { Button, Result } from 'antd';
+import { Button } from 'antd';
+import { PageMessage } from '@/components/states';
 import { useTranslation } from 'react-i18next';
 import { useRouteError } from 'react-router';
 
@@ -8,19 +9,12 @@ export function ErrorPage() {
   if (error) console.error(error);
   return (
     <div className="center-screen">
-      <Result
-        status="500"
-        title={t('error.title')}
-        subTitle={t('error.text')}
-        extra={[
-          <Button key="retry" onClick={() => window.location.reload()}>
-            {t('retry')}
-          </Button>,
-          <Button key="home" type="primary" href="/">
-            {t('notFound.back')}
-          </Button>,
-        ]}
-      />
+      <PageMessage title={t('error.title')} text={t('error.text')}>
+        <Button onClick={() => window.location.reload()}>{t('retry')}</Button>
+        <Button type="primary" href="/">
+          {t('notFound.back')}
+        </Button>
+      </PageMessage>
     </div>
   );
 }

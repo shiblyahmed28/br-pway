@@ -68,8 +68,7 @@ def outs(organization: Organization, day: date) -> list[Out]:
         assert transaction.posted_at is not None
         lines = list(transaction.lines.select_related("item", "item__base_uom").order_by("line_no"))
         bn, en = (
-            services_out.item_words([(x.item, x.base_qty, x.item.base_uom.code) for x in lines], g)
-            for g in ("bn", "en")
+            services_out.item_words([(x.item, x.base_qty, x.item.base_uom) for x in lines], g) for g in ("bn", "en")
         )
         number = row.requisition.number
         found.append(

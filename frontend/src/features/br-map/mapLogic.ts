@@ -8,29 +8,29 @@ export const GAUGE_COLOR: Record<string, string> = {
 };
 /** The colours of the jurisdiction mode, one per SSAE/WAY in turn. */
 export const JURIS_PALETTE = [
-  BR_TOKENS.g700,
-  BR_TOKENS.blue600,
-  BR_TOKENS.gold600,
-  BR_TOKENS.violet600,
-  BR_TOKENS.orange600,
-  BR_TOKENS.poolImp,
-  BR_TOKENS.poolCon,
-  BR_TOKENS.poolRlf,
+  BR_TOKENS.loco,
+  BR_TOKENS.rail,
+  BR_TOKENS.yelD,
+  BR_TOKENS.issued,
+  BR_TOKENS.mut,
+  BR_TOKENS.red,
+  BR_TOKENS.ink,
+  BR_TOKENS.yel,
 ];
 export const OFFICE_COLOR: Record<string, string> = {
-  HQ: BR_TOKENS.red600,
-  ZONE: BR_TOKENS.orange600,
-  DIV: BR_TOKENS.orange600,
-  SUBDIV: BR_TOKENS.blue600,
-  SSAEWAY: BR_TOKENS.g700,
+  HQ: BR_TOKENS.loco,
+  ZONE: BR_TOKENS.loco,
+  DIV: BR_TOKENS.loco,
+  SUBDIV: BR_TOKENS.mut,
+  SSAEWAY: BR_TOKENS.rail,
 };
-/** An SSAE/WAY shows the colour of its zone: East keeps the green, West is violet (D-BR-111). Other levels keep theirs. */
+/** An SSAE/WAY shows the colour of its zone, the same as in the charts (docs/KPI.md). Other levels keep theirs. */
 export const ZONE_COLOR: Record<string, string> = {
-  'CE-E': BR_TOKENS.g700,
-  'CE-W': BR_TOKENS.violet600,
+  'CE-E': BR_TOKENS.yelD,
+  'CE-W': BR_TOKENS.rail,
 };
 export function officeColor(level: string, zone: string): string {
-  return (level === 'SSAEWAY' && ZONE_COLOR[zone]) || OFFICE_COLOR[level] || BR_TOKENS.muted;
+  return (level === 'SSAEWAY' && ZONE_COLOR[zone]) || OFFICE_COLOR[level] || BR_TOKENS.mut;
 }
 
 /** Marker shape of an office level (mockup): star HQ, square division, diamond sub-division, pin SSAE/WAY. */

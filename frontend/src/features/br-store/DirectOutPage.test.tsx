@@ -159,7 +159,7 @@ describe('DirectOutPage', () => {
       expect(screen.getAllByText(step).length).toBeGreaterThan(0);
     }
     await choose(user, 'Item', 'PW-ERC-1 · Elastic rail clip');
-    expect(screen.getByTestId('avail-0')).toHaveTextContent('1850 NOS');
+    expect(screen.getByTestId('avail-0')).toHaveTextContent('1,850 NOS');
   });
 
   it('numbers its steps in Bangla digits on the Bangla page (BUG-220)', async () => {

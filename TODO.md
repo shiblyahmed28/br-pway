@@ -106,7 +106,7 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-218 | gap | first build | 15.8 | An approver cannot open some papers they approve, for example a count sheet | every row of the approval list opens its paper, read only | open |
 | CO-219 | gap | first build | 15.6 | The stock list is put together in memory and leaves out items that were never received | a query for all 49 stores answers within 2 seconds on full demo data, and out of stock includes items with a reorder level and no receipt | open |
 | CO-220 | gap | first build | 15.7 | Reports filter by store, category, condition, text and dates only; the mockup also draws other filters | the filters equal those of the mockup | open |
-| CO-221 | gap | first build | 15.1 | Date fields follow the language of the browser, not of the screen | a date field shows Bangla digits and months in Bangla on an English browser | open |
+| CO-221 | gap | first build | 15.1 | Date fields follow the language of the browser, not of the screen | a date field shows Bangla digits and months in Bangla on an English browser | done |
 | CO-222 | gap | first build | 16.1 | Junction marks come from the demo file only, `km_start` of a line is never applied, and a track lists all gangs of the store | real data marks the junctions, kilometres start where the line says, and a track shows the gangs of its own kilometres | open |
 | CO-223 | gap | first build | 17.1 | Goods sent back from the road are counted as a receipt in the daily figures | a test with a returned transfer leaves the receipts of both stores unchanged | open |
 | CO-224 | manual-test | first build | 19.3 | No real SMS was ever sent through CloudXino (Shibly gives the key and the word) | `sms_check` passes and one real SMS arrives | open |
@@ -141,13 +141,15 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | CO-253 | gap | 13.7 | 13.99 | Unused items that came back before 13.7 lie in the state "returned"; no page of BR brings them back to free stock | such stock can be found and brought back to free stock (or written off) with an approval, or it is shown that no store has any, with a test | done |
 | CO-254 | gap | 13.99 | 13.99 | Nobody can ask for items for a store that is not live and has no users yet, so a transfer to it (docs/WORKFLOW.md, "Sending to a store that is not live yet") can never start from the screens | the officer who orders for that store can write the request in its name, a live store still asks for itself, with tests, and TC-TRANSFER-17 is walked in Chrome | done |
 | CO-255 | gap | 13.99 | 14.2 | The wording of a transfer order, which is printed on the challan, names the unit in English ("৫০ NOS"). The Bangla name of that unit itself holds English letters: "টা (nos)" | order wording and every BR paper print the unit in Bangla only, with a test | done |
-| CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | open |
+| CO-256 | gap | 13.99 | 15.1 | The screens show the code of the unit (NOS, SET, FT) in Bangla too | one shared part shows the unit in the language of the screen, with a screen test in both languages | done |
 | CO-257 | gap | 13.99 | 14.3 | The stock list warns when stock is above the sanction scale (`br.stock.over_sanction_warn` is on as delivered). docs/WORKFLOW.md: the scale is printed only, no warning until BR confirms what it means | no page or message warns about the scale, the setting is gone or off, with a test | done |
 | CO-258 | gap | 13.99 | 19.3 | After an update the roles get new rights only when somebody runs `br_sync_roles` by hand. When it is forgotten people silently miss rights: on the demo here the CE could not order transfers from 13.6 on | the update command does it itself, or the health check reports missing rights, with a test | open |
 | CO-259 | gap | 13.99 | 19.3 | `.env.example` has three lines that nothing reads: `SENTRY_DSN`, `OLLAMA_URL`, `AI_MODEL`. Errors on the server are therefore reported to nobody | the unused lines are gone, and the watch of 19.3 also reports errors of the application | open |
 | CO-260 | gap | 13.99 | 14.2 | The monthly return names who checked and who sent it by the account name, which is in English | the page and the paper show the Bangla name in Bangla, as the approvals do (`selectors_status.names`), with a test | done |
 | CO-261 | gap | 13.99 | 14.3 | `GET /br/reports/bre1730/` has no screen: the monthly return page uses its own address | the address is used by a screen or gone, and `docs/API.md` says so | done |
-| CO-262 | gap | 14.99 | 15.1 | Messages in Bangla show the code of the unit too ("ফিস প্লেট ২৫ NOS") | bell, SMS, push and e-mail in Bangla name the unit in Bangla, as the papers do since CO-255, with a test | open |
+| CO-262 | gap | 14.99 | 15.1 | Messages in Bangla show the code of the unit too ("ফিস প্লেট ২৫ NOS") | bell, SMS, push and e-mail in Bangla name the unit in Bangla, as the papers do since CO-255, with a test | done |
+| CO-263 | gap | 15.1 | 15.9 | The line above the title of the Admin pages still names the old menu ("Administration / Organogram", "Daily work / Gangs") | the line is gone or names the word of the new menu, in Bangla and English | open |
+| CO-264 | gap | 15.1 | 15.10 | The server still keeps colours that the web no longer reads: `band_color`, `node_color` of an office level (with green), theme and colours of a person | fields, columns and their tests are removed with a new migration, or the reason to keep them is in DECISIONS | open |
 
 ## Bugs
 | ID | Title | Steps / expected / actual | Target | Status |
@@ -188,6 +190,9 @@ Every gap goes here the moment it is found, with a target step from the plan. In
 | BUG-234 | The English memo register gives the cause of a cancelled number in Bangla | reverse a stock out, open the register in English / "Reversed: …" / "রিভার্স: …" | 14.99 | done |
 | BUG-235 | A browser test clicks beside the button of a dialog that is still opening | `make e2e` while other projects load the machine / the transfer request is sent / the button was 24 by 9 pixels at the click (trace of `br-demo.spec.ts` step 7); dialogs now open at once for a browser that asks for less motion, and the browser tests ask for it | 14.99 | done |
 | BUG-236 | The rail map does not go to a place that is searched while the map still loads | open the rail map on a slow machine, search Kushtia at once / the map goes there / the details open, the map stays on the whole country (found by the browser test of demo step 11) | 14.99 | done |
+| BUG-237 | The keyboard cannot leave the six boxes for a code | on the login page, at the code, press Tab / the next button has the focus / the focus jumps back to the first empty box (found by the keyboard test of 15.1) | 15.1 | done |
+| BUG-238 | The organogram is still green | open the organogram / no green, as docs/mockup says / green bands and boxes, the colours came from the server (found in the walk of 15.1) | 15.1 | done |
+| BUG-239 | On the rail map the legend covers the end of the layer list | open the map as Admin on a screen 760 px high / both can be read / "Show hidden stations" lies under the legend (found in the walk of 15.1) | 15.1 | done |
 
 ## Blocked (waiting for a decision)
 - none. Work can go on with phase 14. The questions below have a date by which the answer is needed.
@@ -331,6 +336,9 @@ Work goes on with the value in the third column.
 - 14.5 (D-BR-143): at most 1000 SMS parts a day, a warning at 80%. Above it only codes are sent. The Admin can change the number.
 - 14.5 (D-BR-143): a person whose phone did not report in for 60 days gets SMS again.
 - 14.5 (D-BR-143): the Store Keeper is no longer told of low stock, only the SSAE and AEN/SAEN, as the table in docs/WORKFLOW.md says.
+- 15.1 (D-BR-144): one look for everybody. The old themes and the own colour of a person are gone.
+- 15.1 (D-BR-144): the mockup has 14 words in the menu row, the system has more pages. "Approvals" stands after "Home"; the other pages are behind "More" and "Master settings" at the end of the row.
+- 15.1 (D-BR-144): in Bangla a quantity is written "২৫টি", in English "25 NOS", on the screens and in messages.
 - 14.99: the issue number starts at 1 again each January, but the file number before it stays until the Admin sets a new one. So the same full number can stand on a paper of 2026 and one of 2027. If BR changes the file number each year, the Admin has to enter the new one for 1 January.
 
 ## Change requests

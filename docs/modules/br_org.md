@@ -103,10 +103,10 @@ How settings work, who changes them and the API: `docs/modules/settings.md`.
 - Gang membership comes from the Daily Note counts. Real names are entered by the SSAE.
 
 ## Shell configuration endpoint (built in 0.2)
-`GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`) and `settings.BR_LOGO_URL`. It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.
+`GET /api/v1/br/config/` (any signed-in user; core requires every `/api/v1` route to be authenticated) returns `{demo_mode, default_lang, logo_url, debug}` from env (`BR_DEMO_MODE`, `BR_DEFAULT_LANG`), `settings.BR_LOGO_URL` and `settings.DEBUG` (opens `/dev/ui`). It holds no office data. Selector: `br_org.selectors.get_public_config()`. Used by `BrShell` and `DemoBar`.
 
 ## `br_setup` (built in 0.3)
-`python manage.py br_setup [--dry-run]` applies BR's defaults and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand green), one terminology override (SSAE/WAY on the numbering page; BR's own pages carry their words themselves), module flags of the base switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested.
+`python manage.py br_setup [--dry-run]` applies BR's defaults and is safe to run again: the **Bangladesh Railway** organisation (`BR`; Bangla default language, Asia/Dhaka, BDT, brand blue `#0F3B5C`), one terminology override (SSAE/WAY on the numbering page; BR's own pages carry their words themselves), module flags of the base switched off for BR (`procurement`, `outbound`, `custody`, `rfid`, `ble`, `ai`), and the permission registry sync. Data: `br_profile.py`. A value an admin changed is never overwritten: it is printed as `CONFLICT`. All settings and permissions of the module docs are listed in `settings_index.py` and tested.
 
 ## Permissions added after the first seed
 Seed step `later_template_codes` (order 31) gives a permission added later (today `br.items.view`, to the posts SK and SSAE) to the templates of those posts and to their existing roles, except roles the admin changed by hand. `role_templates` only creates what is missing, so without this step an old database would not get the new code. Test: `test_later_template_codes.py`.
@@ -140,21 +140,21 @@ Seed step `organogram` (order 20) and `python manage.py import_offices --file x.
 **Open points**: km notation `298/1` (asked under "Waiting for Bangladesh Railway" in `TODO.md`). The keeper may write a requisition for a requester (`br.req.raise_for`, 13.4).
 
 ## Organogram screen (built in 1.5)
-**Route** `/br/org`, in the page table `frontend/src/routes/pageRoutes.tsx`. Menu: Administration for `br.org.manage`, Monitoring (read-only) for `br.org.view` without manage.
-**Layout** (`orgLayout.ts`, pure and unit-tested): bands from the offices' levels (colours from the API), a parent centred over its children, an office with no children takes a column, stores stacked under their sub-division with an elbow link. AEN and SAEN are one office, drawn as one box in one band (the mockup draws two).
+**Route** `/br/org`, in the page table `frontend/src/routes/pageRoutes.tsx`. Menu: Master settings for `br.org.manage`, More (read-only) for `br.org.view` without manage.
+**Layout** (`orgLayout.ts`, pure and unit-tested): bands from the offices' levels (colours by level from `theme/br/tokens.ts`; those in the API are not used, D-BR-144), a parent centred over its children, an office with no children takes a column, stores stacked under their sub-division with an elbow link. AEN and SAEN are one office, drawn as one box in one band (the mockup draws two).
 **Viewport** (`useViewport.ts`): wheel zoom at the cursor, drag to pan, +/−/fit, opening view fits the height. Zone filter lists the top office's children. Legend counts come from the data. PDF/PNG uses the browser print dialog (print stylesheet shows only the chart).
 **Drawer**: information for everyone with `br.org.view`; roles with holders need `br.roles.manage`; New office, Child office, Edit, Close and "Turn the store live" need `br.org.manage`; New role needs `br.roles.manage`; Assign user (makes the login) needs `br.hrm.manage`.
 **Open points**: a role-template list endpoint (New role takes the post code as text).
 
 ## Users, roles and gangs screens (built in 1.6)
-**Routes** (in `pageRoutes.tsx`): `/br/users` (`br.hrm.manage`; Users tab, Roles tab when `br.roles.manage`) and `/br/gangs` (either HRM permission). Menu: Administration > Users & roles; Daily work > Gangs for `br.hrm.manage_own`, an Administration entry for `br.hrm.manage` without it.
+**Routes** (in `pageRoutes.tsx`): `/br/users` (`br.hrm.manage`; Users tab, Roles tab when `br.roles.manage`) and `/br/gangs` (either HRM permission). Menu: Master settings > Users & roles; More > Gangs for `br.hrm.manage_own`, an entry in Master settings for `br.hrm.manage` without it.
 **Users**: table (name, designation, mobile, role chips, Active / Locked / No login), search, office and role-type filters, paged by the server. `UserForm` adds the employee and, with a role chosen and `br.hrm.manage`, the login (the message goes through the notifier). New password and Lock login per row.
 **Role editor** (`RoleEditor.tsx`): dashboard, role type, scope mode, SSAE/WAY tree (ticks start from the scope default; the difference is saved as `extra_offices` and `excluded_offices`), auto-include, permission matrix built from the registry (module x view/create/approve, other codes as extra ticks; needs `rbac.role.view` to read the registry), map view/edit. Saving changes the role's core scope at once (D-BR-017).
 **Gangs**: sections and gangs of a store; a person who reaches one store sees no picker.
 **Photo and signature** (`PicturesDrawer.tsx`, `services_pictures.py`, D-BR-093): chosen in the new-user form or added later with the row's button; `br.hrm.manage` only.
 
 ## Acting persons screen (built in 12.3)
-**Route** `/br/acting` (`br.acting.manage`), menu Administration. A table of who acts for whom, and one form: post, person, first and last day, reason. Going live is a part of the office drawer of the organogram (`GoLivePanel.tsx`).
+**Route** `/br/acting` (`br.acting.manage`), menu Master settings. A table of who acts for whom, and one form: post, person, first and last day, reason. Going live is a part of the office drawer of the organogram (`GoLivePanel.tsx`).
 
 ## Role changes in 12.3
 CE, ACE, DEN, AEN and SAEN get `br.acting.manage`. SSAE gets `br.return.check`, which counts only in a store without a keeper. Run `br_sync_roles` on an installed system.

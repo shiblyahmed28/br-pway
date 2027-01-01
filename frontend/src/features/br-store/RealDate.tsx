@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { Input } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { todayInDhaka } from '@/features/br-common/date';
@@ -27,12 +28,11 @@ export function RealDate({ label, value, reason, lateDays, onChange }: Props) {
     <>
       <label className="br-out-field">
         <span>{label}</span>
-        <Input
-          type="date"
+        <DateField
           aria-label={label}
           max={today}
           value={value || today}
-          onChange={(e) => onChange({ day: e.target.value })}
+          onChange={(day) => onChange({ day })}
         />
       </label>
       {isLate(value, lateDays, today) && (

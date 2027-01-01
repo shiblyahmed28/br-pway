@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { App as AntApp, Button, Input, Modal, Select, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -122,11 +123,11 @@ export function SourceBatches() {
             </label>
             <label className="br-out-field">
               <span>{t('in.list.date')}</span>
-              <Input
-                type="date"
+              <DateField
+                allowClear
                 aria-label={t('in.list.date')}
                 value={edit.date ?? ''}
-                onChange={(e) => setEdit({ ...edit, date: e.target.value })}
+                onChange={(date) => setEdit({ ...edit, date })}
               />
             </label>
           </div>

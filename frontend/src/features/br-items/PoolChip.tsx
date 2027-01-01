@@ -4,15 +4,13 @@ import { POOL_COLOR } from './poolColors';
 
 registerBrItemsStrings();
 
-/** A stock category chip in its pool colour (a tint of the colour behind, the colour as text), as in the mockup. */
+/** A stock category: a mark in its colour and the name in ink, because not every colour can be read as text. */
 export function PoolChip({ code }: { code: string }) {
   const { t } = useTranslation(BR_ITEMS_NS);
-  const color = POOL_COLOR[code] ?? 'var(--muted)';
+  const color = POOL_COLOR[code] ?? 'var(--mut)';
   return (
-    <span
-      className="br-pool-chip"
-      style={{ color, background: `color-mix(in srgb, ${color} 10%, var(--card))` }}
-    >
+    <span className="br-pool-chip">
+      <i style={{ background: color }} aria-hidden="true" />
       {t(`cleanup.pool.${code}`, { defaultValue: code })}
     </span>
   );

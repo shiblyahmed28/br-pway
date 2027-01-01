@@ -10,6 +10,7 @@ import {
   leave,
   pickItem,
   shot,
+  speak,
 } from './br-helpers';
 
 // Prompt 10.2: steps 1 to 12 of the demo script (docs/MANUALS.md), clicked as the people of the story.
@@ -445,9 +446,11 @@ test('11 and 12. the rail map tells who is responsible, in both languages', asyn
     .click();
   await expect(details.getByText('Stock value')).toBeVisible();
   await shot(page, '11-office');
-  await page.getByText('বাংলা', { exact: true }).first().click();
+  await speak(page, 'বাংলা');
   await page.goto('/br/dashboard');
-  await expect(page.getByText('ড্যাশবোর্ড').first()).toBeVisible();
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'হোম', exact: true }),
+  ).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(page.locator('main')).toContainText(/[০-৯]/);
   await expect(page.locator('main')).not.toContainText(/[0-9]/); // every number in Bangla digits
@@ -455,6 +458,8 @@ test('11 and 12. the rail map tells who is responsible, in both languages', asyn
   await page.goto('/m');
   await expect(page.getByRole('navigation', { name: 'নিচের মেনু' })).toBeVisible();
   await page.goto('/br/dashboard');
-  await page.getByText('EN', { exact: true }).first().click();
-  await expect(page.getByText('Dashboard').first()).toBeVisible();
+  await speak(page, 'EN');
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true }),
+  ).toBeVisible();
 });

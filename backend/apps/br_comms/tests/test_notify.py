@@ -519,7 +519,7 @@ def test_html_in_values_is_not_run(org, boss, probe):
     assert Delivery.objects.get(event_code=probe).body == "<b>x</b> & y"  # plain text kept as typed
     page = services._html("<b>x</b>")
     assert "<p>&lt;b&gt;x&lt;/b&gt;</p>" in page and "<b>x</b>" not in page  # escaped when it goes into a mail
-    assert "Bangladesh Railway" in page and "#006A4E" in page  # D-BR-064: the BR layout round it
+    assert "Bangladesh Railway" in page and "#0F3B5C" in page  # D-BR-064: the BR layout round it
 
 
 def test_inbox_marks_read_for_the_owner_only(org):
@@ -637,10 +637,11 @@ def test_a_message_speaks_the_readers_language_and_shows_no_internal_id(org):
     """Chrome walk 6: messages printed raw ids, "40.000000" and the wrong store."""
     ids = {"approver_user_ids": [str(User.objects.get(username="aen.cml").pk)]}
     with_words = {**ids, "item_name_bn": "ফিস প্লেট", "item_name_en": "Fish plate", "qty": "40.000000", "uom": "NOS"}
+    with_words |= {"uom_bn": "টি", "uom_en": "NOS"}
     pk = str(uuid.uuid4())
     emit("br.damage.submitted", office=office(org), ref=("br_store.damage", pk), context=with_words)
     row = Delivery.objects.get(event_code="br.damage.submitted", channel="IN_APP")
-    assert "ফিস প্লেট ৪০ NOS" in row.body and pk not in row.body
+    assert "ফিস প্লেট ৪০ টি" in row.body and pk not in row.body
     assert row.link == f"/br/approvals?id={pk}"
     emit("br.audit.submitted", office=office(org), ref=("br_store.audit", pk), context={**ids, "no": "PV-1"})
     assert "PV-১" in Delivery.objects.get(event_code="br.audit.submitted", channel="IN_APP").body

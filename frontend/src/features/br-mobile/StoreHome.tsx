@@ -33,11 +33,7 @@ export default function StoreHome() {
         {dash.data && <ReturnBanner data={dash.data} lang={lang} />}
         {dash.data && (
           <div className="br-m-stats">
-            <Stat
-              value={formatTaka(kpi('stock_value'), lang)}
-              label={t('kpi.value')}
-              tone="green"
-            />
+            <Stat value={formatTaka(kpi('stock_value'), lang)} label={t('kpi.value')} tone="blue" />
             <Stat
               value={formatNumber(kpi('below_reorder'), lang)}
               label={t('kpi.below')}

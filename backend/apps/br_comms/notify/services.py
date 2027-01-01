@@ -283,17 +283,20 @@ def _queue(delivery_ids: Iterable[str]) -> None:
 
 
 # ---------------------------------------------------------------- sending
-_MAIL_CSS = "font-family:'Hind Siliguri',Arial,sans-serif;max-width:560px;margin:0 auto;background:#fff;color:#1C2430"
+_MAIL_CSS = (
+    "font-family:'Noto Sans Bengali',Arial,sans-serif;max-width:560px;margin:0 auto;background:#fff;color:#17212A"
+)
 
 
 def _html(text: str) -> str:
-    """The e-mail body in the BR layout (green header, the message, a footer). Only escaped text goes in (D-BR-064)."""
+    """The e-mail body in the BR layout (header, message, footer). Only escaped text goes in (D-BR-064)."""
     body = "<p>" + html.escape(text).replace("\n\n", "</p><p>").replace("\n", "<br>") + "</p>"
     return (
-        f'<div style="{_MAIL_CSS}"><div style="background:#006A4E;color:#fff;padding:12px 18px;font-size:18px">'
+        f'<div style="{_MAIL_CSS}"><div style="background:#0F3B5C;color:#fff;border-bottom:4px solid #E3A32B;'
+        'padding:12px 18px;font-size:18px">'
         "বাংলাদেশ রেলওয়ে · Bangladesh Railway</div>"
         f'<div style="padding:16px 18px">{body}</div>'
-        '<div style="padding:10px 18px;font-size:12px;color:#5B6675;border-top:1px solid #e3e8e5">'
+        '<div style="padding:10px 18px;font-size:12px;color:#54616C;border-top:1px solid #CBD2D8">'
         "BR P-Way MMS · এটি স্বয়ংক্রিয় বার্তা / automatic message</div></div>"
     )
 

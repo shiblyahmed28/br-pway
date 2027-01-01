@@ -1,4 +1,4 @@
-// WCAG contrast. A brand or user colour is accepted only if it reaches 4.5:1 against white (docs/mockup/README.md).
+// WCAG contrast. Every text of the theme reaches 4.5:1 on its background (docs/mockup/README.md).
 export const MIN_CONTRAST = 4.5;
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -25,17 +25,4 @@ export function contrastRatio(foreground: string, background = '#FFFFFF'): numbe
   if (!f || !b) return 0;
   const [hi, lo] = [luminance(f), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
-}
-
-export function isAcceptableBrand(color: string, background = '#FFFFFF'): boolean {
-  return contrastRatio(color, background) >= MIN_CONTRAST;
-}
-
-export function normalizeHex(color: string): string | null {
-  const rgb = parseHex(color);
-  if (!rgb) return null;
-  return `#${rgb
-    .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase()}`;
 }

@@ -66,7 +66,7 @@ export default function AlertsPage() {
                 className={`br-m-item${r.read_at ? '' : ' unread'}`}
                 onClick={() => open(r)}
               >
-                <Pic icon="bell" tone={r.read_at ? 'grey' : 'green'} />
+                <Pic icon="bell" tone={r.read_at ? 'grey' : 'blue'} />
                 <span className="grow">
                   <b>{r.subject || r.event_code}</b>
                   <small>{r.body}</small>

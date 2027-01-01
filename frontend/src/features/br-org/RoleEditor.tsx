@@ -108,7 +108,7 @@ function Body({
     <div className="br-org-roleeditor">
       <p className="br-org-sub">
         {t('roleEditor.office', { office: role.office })}{' '}
-        <Tag color={roleType === 'END_USER' ? 'green' : 'purple'}>
+        <Tag color={roleType === 'END_USER' ? 'blue' : 'default'}>
           {t(`roleType.${roleType}`, { defaultValue: roleType })}
         </Tag>
       </p>

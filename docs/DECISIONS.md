@@ -279,3 +279,14 @@ Context: step 14.5 builds "Messages" of docs/WORKFLOW.md. These details were ope
 - SMS are counted in parts, because the gateway charges per part. Default limit 1000 parts a day, warning at 80% once a day. Above it, a message is not sent later either: the bell has it. Codes and login links always go and are counted.
 - Firebase is called directly over HTTPS with the existing `cryptography` package; no new package.
 - BulkSMSBD, MiM SMS and SendMySMS are removed (CO-209). They never sent anything.
+
+### D-BR-144: The shell, one theme, and the shared parts  (2027-01-01) · Status: accepted
+- One theme. The four old themes, the own colour of a person and of the organization are no longer used by the web. The columns in the database stay, unused.
+- The mockup has 14 menu words; the system has more pages. Words of the mockup come first, in its order, with "Approvals" after "Home". The other pages stand behind "More" and "Master settings" at the end of the row. 15.9 builds the real settings page.
+- "Damage" is a word of its own and opens the tab of the page "Returns and recovered".
+- Font package `@fontsource-variable/noto-sans-bengali` (OFL, named in the mockup README) replaces three font packages. `dayjs` was already inside Ant Design and is now named in `package.json`, because the date field uses it for Bangla digits.
+- The code is one field drawn as six boxes instead of Ant Design's six fields: those caught the Tab key, and one field can be filled by the phone.
+- A unit in English is its short code (25 NOS), as BR writes it; in Bangla its name (২৫টি, ৩ সেট). Feet and inches name themselves. A unit added later without a name on the screens shows its code.
+- The colours of the office levels in the organogram come from the theme. The server still holds the old ones, with green in them; the web no longer reads them.
+- A stock category is a coloured mark with its name in ink. As text, the light blue and the yellow could not be read well.
+- On the map the stores of the West are blue and those of the East amber, the same as in the charts (`docs/KPI.md`).

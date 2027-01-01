@@ -659,7 +659,7 @@ def summary(info: BrReqInfo) -> dict[str, str]:
     """What the code message says: for whom, how many items and the main one, in both languages."""
     lines = _line_map(info.requisition)
     given = [
-        (lines[int(n)].item, Decimal(q), lines[int(n)].item.base_uom.code)
+        (lines[int(n)].item, Decimal(q), lines[int(n)].item.base_uom)
         for n, q in sorted(info.ready_qty.items(), key=lambda x: int(x[0]))
     ]
     person = info.requester_employee

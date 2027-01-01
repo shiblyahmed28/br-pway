@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OfficeNode } from '@/api/brOrg';
-import { filterZone, layoutOrganogram, readableOn, topNode } from './orgLayout';
+import { contrastRatio } from '@/theme/contrast';
+import { filterZone, layoutOrganogram, levelColor, readableOn, topNode } from './orgLayout';
 import { fitView, printScale, startView, zoomAt } from './useViewport';
 
 let n = 0;
@@ -126,11 +127,25 @@ describe('filterZone', () => {
   });
 });
 
+describe('levelColor', () => {
+  it('gives each level its own colour, and text on it can be read', () => {
+    const colors = [1, 2, 3, 4, 5].map(levelColor);
+    expect(new Set(colors).size).toBe(5);
+    for (const c of colors) expect(contrastRatio(readableOn(c), c)).toBeGreaterThanOrEqual(4.5);
+    expect(levelColor(9)).toBe(colors[4]);
+  });
+
+  it('does not take colours from the server, where the old green still is', () => {
+    const [root] = layoutOrganogram([office('HQ', 1, [], { band_color: '#E3F4E6' })]).bands;
+    expect(root?.color).not.toBe('#E3F4E6');
+  });
+});
+
 describe('readableOn', () => {
   it('picks white on dark and ink on light backgrounds', () => {
     expect(readableOn('#0D3B66')).toBe('#FFFFFF');
-    expect(readableOn('#BFE3FA')).toBe('#1C2430');
-    expect(readableOn('nonsense')).toBe('#1C2430');
+    expect(readableOn('#BFE3FA')).toBe('#17212A');
+    expect(readableOn('nonsense')).toBe('#17212A');
   });
 });
 

@@ -16,6 +16,7 @@ from typing import Any
 
 from django.db import IntegrityError, transaction
 
+from apps.br_items.selectors import unit_words
 from apps.br_org import selectors as org_selectors
 from apps.br_org.models import Office
 from apps.inventory.models import LineDirection
@@ -287,7 +288,7 @@ def cancel(actor: User, organization: Organization, pk: uuid.UUID) -> BrReturn:
 def _words(row: BrReturn) -> dict[str, Any]:
     item = row.what
     return {
-        "qty": row.qty, "uom": item.base_uom.code, "item_name_bn": item.name_bn,
+        "qty": row.qty, "uom": item.base_uom.code, **unit_words(item.base_uom), "item_name_bn": item.name_bn,
         "item_name_en": item.name_en or item.name_bn,
     }  # fmt: skip
 

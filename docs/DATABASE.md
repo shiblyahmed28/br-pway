@@ -39,7 +39,7 @@ erDiagram
 | code | varchar(20) unique | `HQ`, `ZONE`, `DIV`, `SUBDIV`, `SSAEWAY` (seeded; admin can add) |
 | name_bn / name_en | varchar | band label in the organogram |
 | rank | smallint | 1 = top; used for band order |
-| band_color, node_color | varchar(9) | band background and office box colour, from `docs/mockup/theme.html` (`LV`, `NC`) |
+| band_color, node_color | varchar(9) | old band and box colour of the organogram; the web takes its colours from the theme now (D-BR-144, CO-264) |
 | is_store | bool | true for SSAE/WAY (creates a core warehouse) |
 
 ### br_org_office
@@ -330,7 +330,7 @@ Abstract bases (no tables) every module inherits: `BaseModel` (`id` UUID `db_def
 | user_profiles (**built in 1.2**) | user (1:1, CASCADE), designation, phone, photo_path (plain path until the files app, 2.1), org_unit_id. The employee link lives on `employees.user_id` (a user may be an employee of several organizations), so the profile has no `employee_id`. | 1.2 |
 | employees (**built in 1.2**) | org, employee_no, name_en/bn, designation, org_unit (PROTECT), phone, email, user_id NULL (FK PROTECT), is_active + soft-delete columns. UNIQUE(org, employee_no); UNIQUE(org, user) where user is not null. `external_ref` comes with the HR sync (13.2). | 1.2 |
 | organization_memberships (**built in 1.1**) | user, org, is_default, joined_at, is_active. UNIQUE(user, org); **partial unique index** one `is_default` per user | 1.1 |
-| user_preferences (**built in 1.2**) | user (1:1, CASCADE), language (en/bn), theme (classic/light/dark/green), primary/background/text colour (hex or empty), density, dashboard_layout_id, saved_filters JSONB. Defaults are returned when no row exists; the row is created by the first PATCH. | 1.2 |
+| user_preferences (**built in 1.2**) | user (1:1, CASCADE), language (en/bn), theme (classic/light/dark/green), primary/background/text colour (hex or empty), density, dashboard_layout_id, saved_filters JSONB. The web uses language and density only (D-BR-144, CO-264). Defaults are returned when no row exists; the row is created by the first PATCH. | 1.2 |
 | permissions (**built in 1.3**, table `rbac_permission`) | code UNIQUE (e.g. `inventory.stock_in.post`), module, name_en/bn, description, alias (concept name), is_sensitive, is_active. Rows mirror the code registry (`sync_permissions`); removed codes are deactivated, never deleted. | 1.3 |
 | roles (**built in 1.3**, `rbac_role`) | org, code, name_en/bn, description, is_system, is_customized (permissions edited by an admin: the seeder stops topping it up), is_active, default_scope_type (NONE/ORGANIZATION/ORG_UNIT/WAREHOUSES), default_org_unit_id NULL (an ORG_UNIT role without a unit takes it per assignment). UNIQUE(org, code). | 1.3 |
 | role_permissions (**built in 1.3**, `rbac_rolepermission`) | role, permission. UNIQUE | 1.3 |

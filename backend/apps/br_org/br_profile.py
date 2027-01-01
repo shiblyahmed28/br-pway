@@ -7,7 +7,7 @@ ORG_FIELDS = {
     "default_language": "bn",
     "timezone": "Asia/Dhaka",
     "base_currency": "BDT",
-    "brand_color": "#006A4E",
+    "brand_color": "#0F3B5C",
 }
 
 # Modules of the base that BR does not use. Off for the BR organization. Not listed (left at their default):

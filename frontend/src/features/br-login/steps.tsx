@@ -1,3 +1,4 @@
+import { OtpBox } from '@/components/ui/parts';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Form, Input } from 'antd';
 import { useEffect, useState } from 'react';
@@ -92,11 +93,8 @@ export function CodeStep({
       {step.sent && (
         <>
           <div className="br-login-boxes">
-            <Input.OTP
-              length={6}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              aria-label={t('code.label')}
+            <OtpBox
+              label={t('code.label')}
               value={code}
               disabled={confirm.isPending}
               onChange={(value) => {

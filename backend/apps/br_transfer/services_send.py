@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.br_comms.notify.services import emit
+from apps.br_items.selectors import said_qty
 from apps.br_org import services as org_services
 from apps.br_org.models import OfficeStatus
 from apps.br_store import services_code, services_memo
@@ -44,12 +45,12 @@ OPEN = (TransferStage.ORDERED, TransferStage.WAITING_DISPATCH, TransferStage.REA
 
 def summary(info: TransferOrderInfo) -> dict[str, str]:
     """What the SSAE reads next to the code: to which store, and what."""
-    words, count = _words(info), info.lines.count()
-    first = f"{words['qty']} {words['uom']}"
+    words, lines = _words(info), lines_of(info)
+    count, first = len(lines), lines[0]
     return {
         "who_bn": words["destination_name_bn"], "who_en": words["destination_name_en"],
-        "items_bn": f"{_bn(count)}টি মাল: {words['item_name_bn']} {_bn(first)}",
-        "items_en": f"{count} item(s): {words['item_name_en']} {first}",
+        "items_bn": f"{_bn(count)}টি মাল: {words['item_name_bn']} {said_qty(first.qty, first.item.base_uom, 'bn')}",
+        "items_en": f"{count} item(s): {words['item_name_en']} {said_qty(first.qty, first.item.base_uom, 'en')}",
     }  # fmt: skip
 
 

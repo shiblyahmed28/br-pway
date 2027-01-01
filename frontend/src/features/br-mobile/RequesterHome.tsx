@@ -24,7 +24,7 @@ export default function RequesterHome() {
     );
   const name = pick(d.person?.name_bn, d.person?.name_en);
   const tiles: { to: string; icon: MIconName; tone: string; title: string; sub: string }[] = [
-    { to: '/m/new', icon: 'plus', tone: 'orange', title: t('tile.new'), sub: t('tile.newSub') },
+    { to: '/m/new', icon: 'plus', tone: 'gold', title: t('tile.new'), sub: t('tile.newSub') },
     {
       to: '/m/requests',
       icon: 'req',
@@ -35,14 +35,14 @@ export default function RequesterHome() {
     {
       to: '/m/return',
       icon: 'ret',
-      tone: 'teal',
+      tone: 'blue',
       title: t('tile.return'),
       sub: t('tile.returnSub'),
     },
     {
       to: '/m/stock',
       icon: 'box',
-      tone: 'violet',
+      tone: 'grey',
       title: t('tile.stock'),
       sub: t('tile.stockSub'),
     },
@@ -70,7 +70,7 @@ export default function RequesterHome() {
           <Link key={r.id} to={`/m/requests/${r.id}`} className="br-m-card br-m-ready">
             <span className="row">
               <b>{t('readyTitle')}</b>
-              <Chip tone="green">{t('status.ready')}</Chip>
+              <Chip tone="blue">{t('status.ready')}</Chip>
             </span>
             <small>
               {digits(r.number)} · {pick(r.items_bn.join(', '), r.items_en.join(', '))}

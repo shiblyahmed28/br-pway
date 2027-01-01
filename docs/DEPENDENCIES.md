@@ -26,7 +26,8 @@ Application packages (Python, npm) are added from 0.2 / 0.4 onward.
 | Dev: vite 8, @vitejs/plugin-react, typescript 6.0, eslint 10 + typescript-eslint + eslint-plugin-react-hooks + eslint-plugin-i18next, prettier | MIT / Apache-2.0 / BSD | build, lint, types, no literal strings in JSX |
 | Dev: vitest, jsdom, @testing-library/*, msw 3 | MIT | unit tests |
 | Dev: @playwright/test | Apache-2.0 | end-to-end tests |
-| Fonts (files copied to `public/fonts/`, packages kept as dev dependencies): @fontsource-variable/inter, @fontsource/noto-sans-bengali | SIL OFL 1.1 | bundled fonts, no network fonts |
+| Font: @fontsource-variable/noto-sans-bengali | SIL OFL 1.1 | the one font of the web, bundled, no network fonts (D-BR-144) |
+| dayjs | MIT | dates of the date field in Bangla digits; comes with antd (D-BR-144) |
 
 ## Tooling
 | Component | Version | Licence | Used for |

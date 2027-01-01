@@ -99,7 +99,7 @@ export function UsersPage() {
         e.roles.length === 0
           ? '—'
           : e.roles.map((r) => (
-              <Tag key={r.code} color={r.role_type === 'END_USER' ? 'green' : 'purple'}>
+              <Tag key={r.code} color={r.role_type === 'END_USER' ? 'blue' : 'default'}>
                 {r.code}
               </Tag>
             )),
@@ -110,7 +110,7 @@ export function UsersPage() {
         !e.has_login ? (
           <Tag>{t('users.noLogin')}</Tag>
         ) : e.login_active ? (
-          <Tag color="green">{t('users.active')}</Tag>
+          <Tag color="blue">{t('users.active')}</Tag>
         ) : (
           <Tag color="red">{t('users.locked')}</Tag>
         ),

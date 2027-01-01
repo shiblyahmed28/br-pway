@@ -159,11 +159,11 @@ export function TrendCard({
           </table>
           <div className="br-dash-legend">
             <span>
-              <i style={{ background: 'var(--g-700)' }} />
+              <i style={{ background: 'var(--loco)' }} />
               {t('trend.receipts')}
             </span>
             <span>
-              <i style={{ background: 'var(--orange-600)' }} />
+              <i style={{ background: 'var(--amber)' }} />
               {t('trend.issues')}
             </span>
           </div>

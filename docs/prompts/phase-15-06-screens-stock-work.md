@@ -11,6 +11,7 @@ BR P-Way MMS is the material system of Bangladesh Railway for its 49 permanent w
 - `docs/mockup/theme.html` (বর্তমান মজুদ, ফেরত ও উদ্ধার, ক্ষতি, ক্রয় চাহিদা, মজুদ গণনা)
 - `frontend/src/features/br-store/`
 - `frontend/src/features/br-purchase/`
+- `docs/modules/web-shell.md` (shell and shared parts, made in 15.1)
 
 The decisions are already made in `docs/WORKFLOW.md`. Do not ask for them again and do not change them.
 

@@ -20,7 +20,7 @@ export function DevGate() {
   return <RequirePermission anyOf={['br.notify.log']} />;
 }
 
-const STATUS_COLOR = { MOCKED: 'gold', SENT: 'green', FAILED: 'red' } as const;
+const STATUS_COLOR = { MOCKED: 'gold', SENT: 'blue', FAILED: 'red' } as const;
 
 /** What the mock SMS adapter "sent": newest first, refreshed every few seconds. */
 export default function SmsOutboxPage() {

@@ -60,7 +60,7 @@ test('a new user chooses a password at the first login, forgets it and chooses a
   const person = await (
     await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' })
   ).newPage();
-  const boxes = person.locator('.ant-otp input');
+  const boxes = person.locator('.ui-otp input');
   const save = async (password: string) => {
     await person.getByLabel('New password').fill(password);
     await person.getByLabel('The same again').fill(password);
@@ -195,7 +195,7 @@ test('messages: matrix, wording, delivery log, SMS outbox and the bell', async (
   await shot(admin, 'admin-sms-outbox');
 
   const officer = await as(browser, 'aen.rb', '/');
-  await officer.getByRole('button', { name: 'Notifications' }).click();
+  await officer.getByRole('button', { name: /^Messages/ }).click();
   await expect(officer.locator('.notification').first()).toBeVisible();
   await officer.waitForTimeout(600); // the drawer slides in
   await shot(officer, 'admin-bell');
@@ -209,14 +209,14 @@ test('messages: matrix, wording, delivery log, SMS outbox and the bell', async (
   await officer.reload();
   const before = await counted;
   expect(before).toBeGreaterThan(1);
-  await officer.getByRole('button', { name: 'Notifications' }).click();
+  await officer.getByRole('button', { name: /^Messages/ }).click();
   counted = unread();
   await officer.locator('.notification.unread').first().click();
   expect(await counted).toBe(before - 1);
-  await expect(officer.getByRole('dialog', { name: 'Notifications' })).toBeHidden();
+  await expect(officer.getByRole('dialog', { name: /^Messages/ })).toBeHidden();
   await expect(officer).not.toHaveURL(/\/dashboard|localhost\/$/); // the page of the message
   await officer.goto('/'); // its document may lie open over the bell
-  await officer.getByRole('button', { name: 'Notifications' }).click();
+  await officer.getByRole('button', { name: /^Messages/ }).click();
   counted = unread();
   await officer.getByRole('button', { name: 'Mark all read' }).click();
   expect(await counted).toBe(0);

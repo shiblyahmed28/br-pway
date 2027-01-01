@@ -73,7 +73,7 @@ export default function QuickOutPage() {
 }
 
 function Form({ office, store }: { office: string; store: React.ReactNode }) {
-  const { t, pick, digits, qty } = useWords();
+  const { t, pick, digits, qty, qtyUnit } = useWords();
   const { message } = AntApp.useApp();
   const navigate = useNavigate();
   const lookup = useLookup(office);
@@ -308,7 +308,7 @@ function Form({ office, store }: { office: string; store: React.ReactNode }) {
                   <b>{name}</b>
                   <small>
                     <PoolChip code={r.pool} /> {t(`grade.${r.grade}`)} ·{' '}
-                    {t('out.free', { n: qty(place?.available), uom: r.of.uom })}
+                    {t('out.free', { n: qtyUnit(place?.available, r.of.uom) })}
                   </small>
                   <LimitText check={limitOf(r)} />
                 </div>

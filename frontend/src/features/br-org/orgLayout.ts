@@ -1,5 +1,6 @@
 import type { OfficeNode } from '@/api/brOrg';
-import { BR_ORG_COLORS } from '@/theme/br/tokens';
+import { contrastRatio } from '@/theme/contrast';
+import { BR_LEVEL_BANDS, BR_LEVEL_COLORS, BR_ORG_COLORS } from '@/theme/br/tokens';
 
 /** Pure layout of the organogram (docs/mockup/theme.html `orgLayout`), driven by the office tree, not by fixed offices. */
 export const COL_W = 150;
@@ -84,8 +85,8 @@ export function layoutOrganogram(roots: OfficeNode[]): OrgLayout {
       levels.set(n.level_rank, {
         rank: n.level_rank,
         levelName: { bn: n.level_name_bn, en: n.level_name_en },
-        color: n.band_color,
-        labelColor: n.node_color,
+        color: BR_LEVEL_BANDS[n.level_rank % BR_LEVEL_BANDS.length] as string,
+        labelColor: levelColor(n.level_rank),
         y: 0,
         h: 0,
       });
@@ -175,13 +176,14 @@ export function layoutOrganogram(roots: OfficeNode[]): OrgLayout {
   };
 }
 
-/** Text colour (white or ink) that reads on a hex background, so band and node colours stay data-driven. */
+/** The colour of an office box by its level, 1 for the headquarters. */
+export const levelColor = (rank: number): string =>
+  BR_LEVEL_COLORS[Math.min(Math.max(rank, 1), BR_LEVEL_COLORS.length) - 1] as string;
+
+/** The text colour, white or ink, that reads best on a background. */
 export function readableOn(hex: string): string {
-  const m = /^#([0-9a-f]{6})/i.exec(hex);
-  if (!m) return BR_ORG_COLORS.onLight;
-  const n = parseInt(m[1] ?? '000000', 16);
-  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return lum < 0.6 ? BR_ORG_COLORS.onDark : BR_ORG_COLORS.onLight;
+  const { onDark, onLight } = BR_ORG_COLORS;
+  return contrastRatio(onDark, hex) > contrastRatio(onLight, hex) ? onDark : onLight;
 }
 
 /** The office at the top of the chart. The nodes come lowest first, so it is not the first of them. */

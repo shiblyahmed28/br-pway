@@ -26,12 +26,12 @@
 .br-templates-grid label {
   display: block;
   margin: 8px 0 4px;
-  color: var(--muted);
+  color: var(--mut);
 }
 .br-templates-preview {
-  background: var(--g-50);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  background: var(--tint);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius);
   padding: 12px;
 }
 .br-templates-preview pre,

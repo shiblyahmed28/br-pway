@@ -5,6 +5,7 @@ import type { SorterResult } from 'antd/es/table/interface';
 import { useMemo, useState } from 'react';
 import type { Key, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { openRow } from '@/components/ui/openRow';
 import { EmptyState, ErrorState } from './states';
 
 export interface TableState {
@@ -183,11 +184,7 @@ export function DataTable<T extends object>({
         }}
         onChange={handle}
         summary={footer ? () => footer : undefined}
-        onRow={
-          onRowClick
-            ? (row) => ({ onClick: () => onRowClick(row), style: { cursor: 'pointer' } })
-            : undefined
-        }
+        onRow={onRowClick ? (row) => openRow(() => onRowClick(row)) : undefined}
       />
       {error ? (
         <ErrorState title={t('table.errorTitle')} text={t('table.errorText')} onRetry={onRetry} />

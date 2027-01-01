@@ -8,7 +8,6 @@ import type { ChipTone } from './words';
 import type { MIconName } from './MIcon';
 
 const ICON: Record<ChipTone, MIconName> = {
-  green: 'box',
   gold: 'clock',
   blue: 'swap',
   red: 'alert',
@@ -21,7 +20,7 @@ export function RequestRow({ r }: { r: MobileReq }) {
   return (
     <li>
       <Link to={`/m/requests/${r.id}`} className="br-m-item">
-        <Pic icon={ICON[s.tone]} tone={s.tone} />
+        <Pic icon={s.key === 'ready' ? 'box' : ICON[s.tone]} tone={s.tone} />
         <span className="grow">
           <b>{pick(r.items_bn.join(', '), r.items_en.join(', '))}</b>
           <small>{digits(r.number)}</small>

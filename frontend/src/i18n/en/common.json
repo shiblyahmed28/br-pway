@@ -63,5 +63,26 @@
   "reasonPrompt": {
     "text": "The change counts for new papers only. The reason is kept in the history.",
     "label": "Reason for the change"
+  },
+  "noData": "No data",
+  "ui": {
+    "less": "Less",
+    "more": "More",
+    "datePlaceholder": "dd/mm/yyyy",
+    "monthPlaceholder": "Choose a month",
+    "showTable": "Show table",
+    "showChart": "Show chart",
+    "period": "Month",
+    "target": "Target"
+  },
+  "unit": {
+    "NOS": "NOS",
+    "SET": "SET",
+    "DOZEN": "DOZEN",
+    "LITRE": "LITRE",
+    "POUND": "POUND",
+    "GALLON": "GALLON",
+    "CUFT": "CUFT",
+    "FT": "FT"
   }
 }

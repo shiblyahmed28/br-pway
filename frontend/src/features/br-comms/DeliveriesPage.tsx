@@ -1,3 +1,4 @@
+import { DateField } from '@/components/ui/DateField';
 import { Alert, App as AntApp, Button, Drawer, Input, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,13 +10,14 @@ import { errorText } from '@/api/errors';
 import { localizeDigits } from '@/i18n/digits';
 import { BR_COMMS_NS, registerBrCommsStrings } from './i18n';
 import { eventName, kindLabel } from './notifyLabels';
+import { openRow } from '@/components/ui/openRow';
 import './br-comms.css';
 
 registerBrCommsStrings();
 
 const STATUS_COLOR: Record<DeliveryStatus, string> = {
   PENDING: 'blue',
-  SENT: 'green',
+  SENT: 'blue',
   FAILED: 'red',
   PENDING_DEVICE: 'default',
   SKIPPED: 'gold',
@@ -124,17 +126,19 @@ export default function DeliveriesPage() {
           onChange={(v: string | undefined) => set({ status: v })}
           options={STATUSES.map((s) => ({ value: s, label: t(`notify.deliveries.status_.${s}`) }))}
         />
-        <Input
-          type="date"
+        <DateField
+          allowClear
           aria-label={t('notify.deliveries.from')}
           style={{ width: 150 }}
-          onChange={(e) => set({ from: e.target.value || undefined })}
+          value={filters.from}
+          onChange={(day) => set({ from: day || undefined })}
         />
-        <Input
-          type="date"
+        <DateField
+          allowClear
           aria-label={t('notify.deliveries.to')}
           style={{ width: 150 }}
-          onChange={(e) => set({ to: e.target.value || undefined })}
+          value={filters.to}
+          onChange={(day) => set({ to: day || undefined })}
         />
         <Input.Search
           allowClear
@@ -154,7 +158,7 @@ export default function DeliveriesPage() {
         columns={columns}
         dataSource={log.data?.results ?? []}
         locale={{ emptyText: t('notify.deliveries.empty') }}
-        onRow={(row) => ({ onClick: () => setOpen(row), style: { cursor: 'pointer' } })}
+        onRow={(row) => openRow(() => setOpen(row), row.id === open?.id)}
         pagination={{
           current: page,
           pageSize: 20,

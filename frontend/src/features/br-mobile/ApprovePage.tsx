@@ -43,7 +43,7 @@ export default function ApprovePage() {
 }
 
 function Requisition({ d }: { d: ReqDoc }) {
-  const { t, pick, digits, qty, km } = useWords();
+  const { t, pick, digits, qty, qtyUnit, km } = useWords();
   const step = useReqStep();
   const [part, setPart] = useState<Record<number, string>>({});
   const finish = useFinish();
@@ -82,11 +82,11 @@ function Requisition({ d }: { d: ReqDoc }) {
         <ul className="br-m-list">
           {d.lines.map((l) => (
             <li key={l.line_no} className="br-m-item">
-              <Pic icon={l.short ? 'alert' : 'box'} tone={l.short ? 'gold' : 'green'} />
+              <Pic icon={l.short ? 'alert' : 'box'} tone={l.short ? 'gold' : 'blue'} />
               <div className="grow">
                 <b>{pick(l.item_name_bn, l.item_name_en)}</b>
                 <small>
-                  {t('approve.asked', { n: qty(l.asked), free: qty(l.free), uom: l.uom })}
+                  {t('approve.asked', { n: qty(l.asked), free: qtyUnit(l.free, l.uom) })}
                 </small>
                 <LimitText check={l.limit} />
                 {l.limit?.over && Number(l.limit.left) > 0 && (
@@ -118,7 +118,7 @@ function Requisition({ d }: { d: ReqDoc }) {
 }
 
 function Paper({ d }: { d: Waiting }) {
-  const { t, pick, digits, qty } = useWords();
+  const { t, pick, digits, qty, qtyUnit } = useWords();
   const answer = useAnswer();
   const finish = useFinish();
   return (
@@ -144,7 +144,7 @@ function Paper({ d }: { d: Waiting }) {
         <ul className="br-m-list">
           {d.lines.map((l, i) => (
             <li key={`${l.item_code}-${i}`} className="br-m-item">
-              <Pic icon="box" tone="green" />
+              <Pic icon="box" tone="blue" />
               <div className="grow">
                 <b>{pick(l.item_name_bn, l.item_name_en)}</b>
                 <small>{[l.item_code, l.note].filter(Boolean).join(' · ')}</small>
@@ -165,9 +165,7 @@ function Paper({ d }: { d: Waiting }) {
                   </small>
                 )}
               </div>
-              <b>
-                {qty(l.qty)} {l.uom}
-              </b>
+              <b>{qtyUnit(l.qty, l.uom)}</b>
             </li>
           ))}
         </ul>
